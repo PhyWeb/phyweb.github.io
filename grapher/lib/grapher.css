@@ -64,13 +64,6 @@
   width: 45rem;
 }
 
-.new-file-button{
-  display: flex; 
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
 #choose-curves-modal-card{
   width: 50rem;
   overflow: visible;

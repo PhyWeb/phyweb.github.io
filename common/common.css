@@ -152,6 +152,16 @@ html.is-electron .window-control:not(.is-hidden) {
   display: flex !important;
 }
 
+#window-close-button:hover {
+  background-color: #e81123 !important;
+  color: #ffffff !important;
+}
+
+#window-close-button:active {
+  background-color: #c50f1f !important;
+  color: #ffffff !important;
+}
+
 /*----------------------------------------------------------------------------------------------
 --------------------------------------------SCROLLBAR-------------------------------------------
 ----------------------------------------------------------------------------------------------*/
@@ -458,9 +468,16 @@ html.is-electron .window-control:not(.is-hidden) {
 }
 
 .empty-state-actions {
+  --h: var(--bulma-primary-h);
+  --s: var(--bulma-primary-s);
+  --l: var(--bulma-primary-l);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.empty-state-actions.is-hidden {
+  display: none !important;
 }
 
 .empty-state-actions.is-two-cols {

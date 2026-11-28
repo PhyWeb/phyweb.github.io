@@ -396,20 +396,22 @@
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <div class="columns has-text-centered">
-          <div class="column">
-            <button class="button is-fullwidth is-medium has-text-centered py-4 new-file-button" id="open-phyweb-video-button">
-              <i class="fas fa-film fa-2x mb-2" style="line-height: 1;"></i>
-              <span>Ouvrir une vidéo PhyWeb</span>
+        <div class="empty-state-actions is-two-cols">
+          <button type="button" class="empty-state-action-card" id="open-phyweb-video-button">
+            <span class="empty-state-action-icon" aria-hidden="true">
+              <i class="fas fa-photo-film fa-2x"></i>
+            </span>
+            <span class="empty-state-action-title">Vidéos PhyWeb</span>
+            <span class="empty-state-action-desc">Bibliothèque prête à l'emploi</span>
           </button>
-          </div>
-          <div class="column">
-            <label for="file-input" class="button is-fullwidth is-medium has-text-centered py-4 new-file-button">
-              <i class="fas fa-upload fa-2x mb-2" style="line-height: 1;"></i>
-              <span>Télécharger un fichier vidéo</span>
-            </label>
-            <input class="file-input" type="file" accept=".mp4, .m4v, .webm, .mkv, .avi, .mov, .flv" id="file-input" style="display: none;" />
-          </div>
+          <label for="file-input" class="empty-state-action-card">
+            <span class="empty-state-action-icon" aria-hidden="true">
+              <i class="fas fa-folder-open fa-2x"></i>
+            </span>
+            <span class="empty-state-action-title">Ouvrir une vidéo</span>
+            <span class="empty-state-action-desc">Depuis votre ordinateur</span>
+          </label>
+          <input class="file-input" type="file" accept=".mp4, .m4v, .webm, .mkv, .avi, .mov, .flv" id="file-input" style="display: none;" />
         </div>
       </section>
       <footer class="modal-card-foot is-justify-content-flex-start">

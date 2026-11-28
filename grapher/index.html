@@ -618,26 +618,29 @@
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
       </header>
       <input type="file" accept=".pw, .csv, .rw3" id="file-input" style="width:0px; display: none"/>
-      <section class="modal-card-body has-bottom-round-corner pb-2">
-        <div id="new-file-buttons" class="columns has-text-centered">
-          <div class="column">
-            <button class="button is-fullwidth is-medium has-text-centered py-4 new-file-button" id="new-file-button">
-              <i class="fas fa-file-alt fa-2x mb-2" style="line-height: 1;"></i>
-              <span>Nouveau fichier</span>
+      <section class="modal-card-body has-bottom-round-corner">
+        <div id="new-file-buttons" class="empty-state-actions">
+          <button type="button" class="empty-state-action-card" id="new-file-button">
+            <span class="empty-state-action-icon" aria-hidden="true">
+              <i class="fas fa-file-alt fa-2x"></i>
+            </span>
+            <span class="empty-state-action-title">Nouveau fichier</span>
+            <span class="empty-state-action-desc">Saisir vos mesures</span>
           </button>
-          </div>
-          <div class="column">
-            <label for="file-input" class="button is-fullwidth is-medium has-text-centered py-4 new-file-button" >
-              <i class="fas fa-folder-open fa-2x mb-2" style="line-height: 1;"></i>
-              <span>Ouvrir fichier</span>
+          <label for="file-input" class="empty-state-action-card">
+            <span class="empty-state-action-icon" aria-hidden="true">
+              <i class="fas fa-folder-open fa-2x"></i>
+            </span>
+            <span class="empty-state-action-title">Ouvrir un fichier</span>
+            <span class="empty-state-action-desc">Importer depuis le disque</span>
           </label>
-          </div>
-          <div class="column">
-            <button class="button is-fullwidth is-medium has-text-centered py-4 new-file-button" id="paste-button">
-              <i class="fas fa-paste fa-2x mb-2" style="line-height: 1;"></i>
-              <span>Coller</span>
-            </button>
-          </div>
+          <button type="button" class="empty-state-action-card" id="paste-button">
+            <span class="empty-state-action-icon" aria-hidden="true">
+              <i class="fas fa-paste fa-2x"></i>
+            </span>
+            <span class="empty-state-action-title">Coller</span>
+            <span class="empty-state-action-desc">Depuis le presse-papier</span>
+          </button>
         </div>
         <!-- Conteneur pour le spinner (caché par défaut) -->
         <div id="new-file-spinner" class="modal-spinner-container is-hidden">
