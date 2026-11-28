@@ -597,7 +597,7 @@
           <textarea id="calculation-input"></textarea>
 
           <div class="control mt-4">
-            <button class="button is-primary" id="apply-calculation-button">
+            <button class="button is-primary" id="apply-calculation-button" title="Appliquer les calculs (Ctrl+Entrée)">
                 Appliquer les calculs
             </button>
             <span id="calculation-success-checkmark" class="ml-2"></span>
@@ -1217,7 +1217,7 @@
           <ul>
             <li class="is-active" data-tab="settings-panel-general"><a>Général</a></li>
             <li data-tab="settings-panel-graph"><a>Graphe</a></li>
-            <li data-tab="settings-panel-derivatives"><a>Dérivées</a></li>
+            <li data-tab="settings-panel-derivatives"><a>Calculs</a></li>
           </ul>
         </div>
         <div class="settings-scroll-container">
@@ -1261,8 +1261,8 @@
                 </div>
               </div>
             </div>
-            <div class="field">
-              <label class="label">Mettre en évidence les axes à zéro (x = 0, y = 0)</label>
+            <div class="field settings-switch-row">
+              <label class="label mb-0" for="highlight-zero-axes-switch">Mettre en évidence les axes à zéro (x = 0, y = 0)</label>
               <div class="control">
                 <label class="switch is-rounded">
                   <input type="checkbox" id="highlight-zero-axes-switch" checked>
@@ -1270,8 +1270,8 @@
                 </label>
               </div>
             </div>
-            <div class="field">
-              <label class="label">Forcer l'affichage total des nombres (pas de puissances de 10)</label>
+            <div class="field settings-switch-row">
+              <label class="label mb-0" for="graph-disable-scientific-switch">Forcer l'affichage total des nombres (pas de puissances de 10)</label>
               <div class="control">
                 <label class="switch is-rounded">
                   <input type="checkbox" id="graph-disable-scientific-switch">
@@ -1279,8 +1279,8 @@
                 </label>
               </div>
             </div>
-            <div class="field">
-              <label class="label">Inclure l'origine sur le zoom auto</label>
+            <div class="field settings-switch-row">
+              <label class="label mb-0" for="include-origin-switch">Inclure l'origine sur le zoom auto</label>
               <div class="control">
                 <label class="switch is-rounded">
                   <input type="checkbox" id="include-origin-switch" checked>
@@ -1291,7 +1291,7 @@
           </div>
           <div id="settings-panel-derivatives" class="settings-panel-content is-hidden">
             <div class="field">
-              <label class="label">Nombre de points utilisés pour le calcul</label>
+              <label class="label" for="derivative-points-select">Nombre de points utilisés pour le calcul</label>
               <div class="control">
                 <div class="select">
                   <select id="derivative-points-select">
@@ -1302,8 +1302,8 @@
                 </div>
               </div>
             </div>
-            <div class="field">
-              <label class="label">Calcul des dérivées aux extrémités</label>
+            <div class="field settings-switch-row">
+              <label class="label mb-0" for="derivate-edges-switch">Calcul des dérivées aux extrémités</label>
               <div class="control">
                 <label class="switch is-rounded">
                   <input type="checkbox" id="derivate-edges-switch" checked>
@@ -1312,7 +1312,7 @@
               </div>
             </div>
             <div class="field">
-              <label class="label">Unité des angles (trigonométrie)</label>
+              <label class="label" for="angle-unit-select">Unité des angles (trigonométrie)</label>
               <div class="control">
                 <div class="select">
                   <select id="angle-unit-select">
@@ -1324,7 +1324,7 @@
             </div>
           </div>
         </div>
-        <div class="field mt-5 reset-button-container">
+        <div class="field mt-4 reset-button-container">
           <button id="settings-reset-button" class="button is-warning is-light is-fullwidth">Restaurer les réglages par défaut</button>
         </div>
       </section>

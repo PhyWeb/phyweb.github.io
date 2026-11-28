@@ -794,6 +794,16 @@ export default class ModelUI {
     });
 
     /**
+     * Valide directement la modélisation au double-clic sur une carte de type de modèle.
+     */
+    addModelModal.addEventListener('dblclick', (e) => {
+      const targetItem = e.target?.closest?.('.model-type-item');
+      if (targetItem && !addModelConfirmButton.disabled) {
+        addModelConfirmButton.click();
+      }
+    });
+
+    /**
      * Gère la sélection d'une courbe dans la modale.
      */
     modelCurveSelect.addEventListener('change', () => {

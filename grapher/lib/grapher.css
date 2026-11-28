@@ -7,7 +7,7 @@
 }
 
 #settings-modal-card {
-  height: 35rem;
+  height: min(36rem, 90vh);
   display: flex;
   flex-direction: column;
 }
@@ -15,6 +15,7 @@
 /* Empêche les onglets de rétrécir verticalement */
 #settings-modal .tabs {
   flex-shrink: 0;
+  margin-bottom: 1rem;
 }
 
 #settings-modal-card .modal-card-head,
@@ -34,9 +35,27 @@
   min-height: 0; /* Indispensable pour que le scroll fonctionne dans un conteneur Flex */
 }
 
+.settings-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+
+.settings-switch-row .label {
+  font-weight: 500;
+  margin-bottom: 0;
+}
+
+.settings-switch-row .control {
+  flex-shrink: 0;
+}
+
 /* Pousse le conteneur du bouton vers le bas */
 .reset-button-container {
   margin-top: auto; /* La propriété magique qui fait tout le travail */
+  flex-shrink: 0;
 }
 
 #add-curve-modal-card{
