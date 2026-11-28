@@ -167,9 +167,14 @@ $("#send-to-grapher-button").addEventListener("click", async () => {
   }
 });
 
-$("#empty-state-new-session-btn").addEventListener("click", ()=>{
+$("#empty-state-phyweb-video-btn")?.addEventListener("click", () => {
   common.modalManager.closeAllModals();
-  $("#open-video-button").click();
+  $("#open-phyweb-video-button")?.click();
+});
+
+$("#empty-state-local-video-btn")?.addEventListener("click", () => {
+  common.modalManager.closeAllModals();
+  $("#file-input")?.click();
 });
 
 $("#open-video-button").addEventListener("click", () => {

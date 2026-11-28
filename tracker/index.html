@@ -157,16 +157,45 @@
   <!------------------------------------------------EMPTY STATE------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
   <div id="empty-state-container" class="section">
-    <div class="columns is-centered">
-      <div class="column is-narrow has-text-centered" >
-        <div class="box" style="padding: 2rem;" style="width: 600px;">
-          <p class="subtitle is-4">Bienvenue sur PhyWeb Tracker</p>
-          <p class="mb-5">Pour commencer, ouvrez une vidéo depuis votre ordinateur ou une vidéo PhyWeb.</p>
-          <button id="empty-state-new-session-btn" class="button is-primary is-large">
-            <span class="icon is-small"><i class="fas fa-film"></i></span>
-            <span>Ouvrir une vidéo</span>
-          </button>
-        </div>
+    <div class="empty-state-card has-text-centered">
+      <div class="empty-state-header mb-5">
+        <span class="empty-state-logo has-text-primary mb-2" aria-hidden="true">
+          <i class="fa-solid fa-crosshairs fa-2x"></i>
+        </span>
+        <h1 class="title is-4 mb-2">Bienvenue sur PhyWeb Tracker</h1>
+        <p class="has-text-grey">Ouvrez une vidéo de la bibliothèque PhyWeb ou importez votre propre fichier.</p>
+      </div>
+
+      <div class="empty-state-actions is-two-cols">
+        <button type="button" id="empty-state-phyweb-video-btn" class="empty-state-action-card">
+          <span class="empty-state-action-icon" aria-hidden="true">
+            <i class="fas fa-photo-film fa-2x"></i>
+          </span>
+          <span class="empty-state-action-title">Vidéos PhyWeb</span>
+          <span class="empty-state-action-desc">Bibliothèque prête à l'emploi</span>
+        </button>
+
+        <button type="button" id="empty-state-local-video-btn" class="empty-state-action-card">
+          <span class="empty-state-action-icon" aria-hidden="true">
+            <i class="fas fa-folder-open fa-2x"></i>
+          </span>
+          <span class="empty-state-action-title">Ouvrir une vidéo</span>
+          <span class="empty-state-action-desc">Depuis votre ordinateur</span>
+        </button>
+      </div>
+
+      <div class="empty-state-drop-hint mt-5">
+        <span class="icon is-small has-text-primary" aria-hidden="true">
+          <i class="fas fa-cloud-arrow-up"></i>
+        </span>
+        <span>
+          ou glissez-déposez une vidéo
+          <span class="empty-state-ext">.mp4</span>,
+          <span class="empty-state-ext">.webm</span>,
+          <span class="empty-state-ext">.mov</span>,
+          <span class="empty-state-ext">.avi</span>…
+          ici
+        </span>
       </div>
     </div>
   </div>
