@@ -255,10 +255,20 @@
     <div class="column handler" role="separator" aria-orientation="vertical" aria-label="Redimensionner le panneau" title="Glisser pour redimensionner le panneau"></div>
     <div class="column is-narrow pl-0 is-flex" id="right-column">
       <div class="box is-flex is-flex-direction-column p-1" style="width: 285px">
-        <div class="tabs is-fullwidth is-flex-shrink-0 mb-3">
+        <div class="tabs is-fullwidth is-flex-shrink-0 mb-3 tracker-panel-tabs">
           <ul>
-            <li class="is-active" id="etalonnage-button"><a>Etalonnage</a></li>
-            <li id="mesures-button"><a>Mesures</a></li>
+            <li class="is-active" id="etalonnage-button">
+              <a>
+                <span class="icon is-small" aria-hidden="true"><i class="fas fa-ruler-combined"></i></span>
+                <span>Étalonnage</span>
+              </a>
+            </li>
+            <li id="mesures-button">
+              <a>
+                <span class="icon is-small" aria-hidden="true"><i class="fas fa-table"></i></span>
+                <span>Mesures</span>
+              </a>
+            </li>
           </ul>
         </div>
         <!------------------------------------------------------------------------------------------------------------>
@@ -314,7 +324,7 @@
             </div>
           </div>
           <div class="content">
-            <p class="title is-6">Reglages</p>
+            <p class="title is-6">Réglages</p>
             <div class="columns is-vcentered mb-0">
               <div class="column is-narrow pr-0 ">
                 <label class="label">Origine : Image n°</label>
@@ -391,7 +401,7 @@
   <div id="new-modal" class="modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="new-modal-card">
-      <header class="modal-card-head has-background-primary">
+      <header class="modal-card-head">
         <p class="modal-card-title">Ouvrir une vidéo</p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
       </header>

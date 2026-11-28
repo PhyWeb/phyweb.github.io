@@ -104,3 +104,28 @@ table{
 #file-extension-label {
   width: 4rem;
 }
+
+.tracker-panel-tabs {
+  --h: var(--bulma-primary-h);
+  --s: var(--bulma-primary-s);
+  --l: var(--bulma-primary-l);
+  margin: -0.25rem -0.25rem 0.75rem;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(145deg, var(--bulma-scheme-main, #ffffff) 45%, hsla(var(--h), var(--s), var(--l), 0.12));
+}
+
+.tracker-panel-tabs ul {
+  border-bottom-color: hsla(var(--h), var(--s), var(--l), 0.25);
+}
+
+.tracker-panel-tabs a {
+  font-weight: 500;
+  padding: 0.65rem 0.75rem;
+  border-bottom-width: 2px;
+}
+
+.tracker-panel-tabs li.is-active a {
+  font-weight: 600;
+  color: hsla(var(--h), var(--s), calc(var(--l) - 8%), 1);
+  border-bottom-color: hsla(var(--h), var(--s), var(--l), 1);
+}

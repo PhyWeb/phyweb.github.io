@@ -487,12 +487,12 @@
     </div>
     <div id="modelisation-panel" class="box p-3 mt-3 mb-3 mr-3 ml-0 is-hidden">
       <div class="modelisation-header">
-        <button class="button is-white" id="compress-modelisation-button">
+        <button class="button is-white" id="compress-modelisation-button" title="Replier le panneau">
           <span class="icon">
             <i class="fa-solid fa-arrow-right-from-bracket"></i>
           </span>
         </button>
-        <h2 class="title is-5">Modélisations</h2>
+        <h2 class="title is-5 modelisation-header-title">Modélisations</h2>
       </div>
       <button class="button is-fullwidth is-info is-light mt-2 mb-4 is-hidden" id="recalculate-models-button">
           <span class="icon">
@@ -613,7 +613,7 @@
   <div id="new-file-modal" class="modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="new-file-modal-card">
-      <header class="modal-card-head has-background-primary">
+      <header class="modal-card-head">
         <p class="modal-card-title">Créer ou importer une session</p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
       </header>
@@ -1766,7 +1766,7 @@
   <div id="init-session-modal" class="modal">
     <div class="modal-background"></div>
     <div class="modal-card" style="width: 800px; max-width: 90vw;">
-      <header class="modal-card-head has-background-primary">
+      <header class="modal-card-head">
         <p class="modal-card-title">Initialiser la session</p>
         <button class="delete" id="init-session-close-button" aria-label="close"></button>
       </header>
