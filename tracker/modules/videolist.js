@@ -117,7 +117,7 @@ export default class VIDEOLIST {
         a.dataset.path = _el.path;
       }
 
-      a.addEventListener("click", ()=>{
+      const selectVideo = () => {
         $("#open-video").disabled = false;
 
         document.querySelectorAll(".video-item").forEach((e)=>{
@@ -128,6 +128,12 @@ export default class VIDEOLIST {
 
         $("#video-thumbnail").src = "assets/" + _el.thumb;
         $("#video-description").innerHTML = _el.description;
+      };
+
+      a.addEventListener("click", selectVideo);
+      a.addEventListener("dblclick", () => {
+        selectVideo();
+        $("#open-video")?.click();
       });
     }
 

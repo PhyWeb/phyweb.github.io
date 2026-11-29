@@ -40,6 +40,7 @@ export default class PLAYER {
 
     this.magnifier = false;
     this.isMouseOverCanvas = true;
+    this.dpr = 1;
 
     this.videoCanvas.addEventListener("mousemove", this.onMouseMove);
     this.videoCanvas.addEventListener("mouseleave", this.onMouseLeave);
@@ -324,7 +325,8 @@ export default class PLAYER {
       return;
     }
 
-    const scaleFactor = Math.sqrt(scale);
+    const dpr = this.dpr || 1;
+    const scaleFactor = Math.sqrt(scale) / dpr;
 
     this.ctx.save();
     this.ctx.lineCap = "round";
@@ -473,7 +475,7 @@ export default class PLAYER {
     this.ctx.shadowOffsetY = 0;
 
     this.ctx.strokeStyle = "black";
-    this.ctx.lineWidth = 1.5;
+    this.ctx.lineWidth = 1.5 * (this.dpr || 1);
     this.ctx.stroke();
     this.ctx.closePath();
 
@@ -506,12 +508,13 @@ export default class PLAYER {
       return;
     }
 
+    const dpr = this.dpr || 1;
     function canvasArrow(context, fromx, fromy, tox, toy) {
-      const headlen = 10; // Longueur de la pointe de flèche en pixels
+      const headlen = 10 * dpr; // Longueur de la pointe de flèche en pixels
       const dx = tox - fromx;
       const dy = toy - fromy;
       const angle = Math.atan2(dy, dx);
-      context.lineWidth = 2;
+      context.lineWidth = 2 * dpr;
       context.moveTo(fromx, fromy);
       context.lineTo(tox, toy);
       context.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
@@ -571,11 +574,14 @@ export default class PLAYER {
       y2 = this.videoCanvas.height * (this.distPoint.y + 0.5);
     }
 
+    const dpr = this.dpr || 1;
+    const isDrawing = this.segment.x1 != null;
+
     this.ctx.save();
 
     // Configuration du halo noir (ombre portée)
     this.ctx.shadowColor = "black";
-    this.ctx.shadowBlur = 2; // Intensité du halo
+    this.ctx.shadowBlur = 2 * dpr; // Intensité du halo
     this.ctx.shadowOffsetX = 0;
     this.ctx.shadowOffsetY = 0;
 
@@ -583,10 +589,50 @@ export default class PLAYER {
     this.ctx.moveTo(x1, y1);
     this.ctx.lineTo(x2, y2);
 
+    // Petits repères perpendiculaires aux deux extrémités du segment
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const segLen = Math.hypot(dx, dy);
+    if (segLen > 1) {
+      const capLen = 7 * dpr;
+      const nx = (-dy / segLen) * capLen;
+      const ny = (dx / segLen) * capLen;
+      this.ctx.moveTo(x1 - nx, y1 - ny);
+      this.ctx.lineTo(x1 + nx, y1 + ny);
+      this.ctx.moveTo(x2 - nx, y2 - ny);
+      this.ctx.lineTo(x2 + nx, y2 + ny);
+    }
+
     this.ctx.strokeStyle = "white";
-    this.ctx.lineWidth = 2;
+    this.ctx.lineWidth = 2 * dpr;
     this.ctx.stroke();
     this.ctx.closePath();
+
+    // Légende de la distance réelle au milieu du segment (une fois posé)
+    if (!isDrawing && segLen >= 30 * dpr && typeof this.ctx.fillText === "function") {
+      const rawScaleVal = $("#scale-input")?.value;
+      const cleanVal = typeof rawScaleVal === "string" ? rawScaleVal.trim().replace(",", ".") : rawScaleVal;
+      const numVal = parseFloat(cleanVal);
+      if (isNumber(cleanVal) && Number.isFinite(numVal) && numVal > 0) {
+        const labelText = `${String(rawScaleVal).trim()} m`;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        let nx = -dy / segLen;
+        let ny = dx / segLen;
+        // Orienter le décalage vers le haut pour éviter de chevaucher le segment par dessous
+        if (ny > 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const offset = 12 * dpr;
+        this.ctx.font = `600 ${Math.round(13 * dpr)}px Inter, sans-serif`;
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+        this.ctx.shadowBlur = 4 * dpr;
+        this.ctx.fillStyle = "white";
+        this.ctx.fillText(labelText, mx + nx * offset, my + ny * offset);
+      }
+    }
 
     this.ctx.restore();
   }
@@ -794,29 +840,43 @@ export default class PLAYER {
   }
 
   resize(){
-    let videoContainerRatio = this.videoContainer.offsetHeight / this.videoContainer.offsetWidth; 
+    const containerW = this.videoContainer.offsetWidth;
+    const containerH = this.videoContainer.offsetHeight;
+    if (!containerW || !containerH) return;
+
+    let videoContainerRatio = containerH / containerW;
 
     if(this.decodedVideo != null){
       let videoRatio = this.decodedVideo.height / this.decodedVideo.width;
+      const dpr = (typeof window !== "undefined" && Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0)
+        ? Math.min(window.devicePixelRatio, 3)
+        : 1;
+      this.dpr = dpr;
 
+      let cssWidth, cssHeight;
       if (videoContainerRatio < videoRatio) {
         // Ajustement en hauteur
-        this.videoCanvas.width = this.videoContainer.offsetHeight / videoRatio;
-        this.videoCanvas.height = this.videoContainer.offsetHeight;
+        cssWidth = containerH / videoRatio;
+        cssHeight = containerH;
 
         // Alignement horizontal
-        let left = (this.videoContainer.offsetWidth - this.videoCanvas.width ) / 2
+        let left = (containerW - cssWidth) / 2;
         this.videoCanvas.style.left = left.toString() + "px";
         this.videoCanvas.style.top = "0px";
       } else {
         // Ajustement en largeur
-        this.videoCanvas.width = this.videoContainer.offsetWidth;
-        this.videoCanvas.height = this.videoContainer.offsetWidth * videoRatio;
+        cssWidth = containerW;
+        cssHeight = containerW * videoRatio;
         // Alignement vertical
-        let top = (this.videoContainer.offsetHeight - this.videoCanvas.width * videoRatio) / 2
+        let top = (containerH - cssHeight) / 2;
         this.videoCanvas.style.top = top.toString() + "px";
         this.videoCanvas.style.left = "0px";
       }
+
+      this.videoCanvas.style.width = `${cssWidth}px`;
+      this.videoCanvas.style.height = `${cssHeight}px`;
+      this.videoCanvas.width = Math.max(1, Math.round(cssWidth * dpr));
+      this.videoCanvas.height = Math.max(1, Math.round(cssHeight * dpr));
 
       this.drawFrame(this.currentFrame);
     }

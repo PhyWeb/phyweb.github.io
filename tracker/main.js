@@ -481,6 +481,7 @@ $("#scale-input").addEventListener("input", ()=> {
   } else {
     $("#scale-input").classList.remove("has-background-danger");
     measurement.updateTable();
+    if (player.decodedVideo) player.drawFrame(player.currentFrame);
   }
 })
 

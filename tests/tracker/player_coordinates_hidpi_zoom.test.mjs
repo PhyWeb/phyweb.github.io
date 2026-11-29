@@ -195,4 +195,24 @@ describe('Tracker - Précision des coordonnées sur écrans HiDPI et Zoom naviga
     assert.ok(Number.isFinite(coords.point.x), 'point.x ne doit pas être NaN ni Infini');
     assert.ok(Number.isFinite(coords.point.y), 'point.y ne doit pas être NaN ni Infini');
   });
+
+  it('resize() adapte le tampon interne du canvas au devicePixelRatio (HiDPI) tout en conservant la taille CSS', () => {
+    const origDpr = global.window.devicePixelRatio;
+    global.window.devicePixelRatio = 2;
+    mockContainer.offsetWidth = 800;
+    mockContainer.offsetHeight = 600;
+    player.drawFrame = () => {};
+
+    try {
+      player.resize();
+      // Vidéo 1000x500 (ratio 0.5) dans conteneur 800x600 -> cssWidth = 800, cssHeight = 400
+      assert.equal(player.dpr, 2);
+      assert.equal(mockCanvas.style.width, '800px');
+      assert.equal(mockCanvas.style.height, '400px');
+      assert.equal(mockCanvas.width, 1600);
+      assert.equal(mockCanvas.height, 800);
+    } finally {
+      global.window.devicePixelRatio = origDpr;
+    }
+  });
 });
