@@ -201,6 +201,7 @@ $("#open-phyweb-video-button").addEventListener("click", () => {
 
 $("#menu-dropdown-toggle").addEventListener("click", function (event) {
   event.stopPropagation();
+  $("#navbar-dropdown")?.classList?.remove("is-active");
   $("#menu-dropdown-container").classList.toggle("is-active");
 });
 

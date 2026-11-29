@@ -32,6 +32,7 @@ class Common {
     if($("#navbar-dropdown")){
       $("#navbar-dropdown").addEventListener("click",(event)=>{
         event.stopPropagation();
+        $("#menu-dropdown-container")?.classList?.remove("is-active");
         $("#navbar-dropdown").classList.toggle("is-active");
       })
 
