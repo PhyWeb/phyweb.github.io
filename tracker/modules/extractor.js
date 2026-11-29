@@ -603,8 +603,8 @@ export default class EXTRACTOR {
   }
 
   updateSize(){
-    let h = $("#def-size-input").checked ? this.height / 2 : this.height;
-    let w = $("#def-size-input").checked ? this.width / 2 : this.width;
+    let h = $("#def-size-input").checked ? Math.max(1, Math.round(this.height / 2)) : this.height;
+    let w = $("#def-size-input").checked ? Math.max(1, Math.round(this.width / 2)) : this.width;
     let fps = $("#fps-size-input").checked ? this.fps / 2 : this.fps;
     let duration = this.duration || 0;
     if ($("#duration-size-input").checked) {
@@ -660,8 +660,8 @@ export default class EXTRACTOR {
         : defaultDuration; 
     }
 
-    this.decodedVideo.width = defReduction ? this.width / 2 : this.width;
-    this.decodedVideo.height = defReduction ? this.height / 2 : this.height;
+    this.decodedVideo.width = defReduction ? Math.max(1, Math.round(this.width / 2)) : this.width;
+    this.decodedVideo.height = defReduction ? Math.max(1, Math.round(this.height / 2)) : this.height;
     this.decodedVideo.frames = [];
     this.decodedVideo.timestamps = [];
 
