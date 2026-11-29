@@ -125,6 +125,14 @@ table{
   border-bottom-color: hsla(var(--h), var(--s), var(--l), 1);
 }
 
+#table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--bulma-scheme-main, #ffffff);
+  box-shadow: inset 0 -1px 0 var(--bulma-border, #dbdbdb);
+}
+
 #table-body tr.is-before-origin {
   opacity: 0.45;
   cursor: default;
