@@ -118,7 +118,11 @@ tabManager.newTab({
   tabButton: $("#rec-tab-button"),
   tab: $("#rec-panel"),
   clickCB: ()=>{
-	  safeStartAudio("REC");
+    if ($("#mic-tab-button").classList.contains("is-active")) {
+      safeStartAudio("REC");
+    } else {
+      audio.ensureAudioContext();
+    }
   }
 });
 
@@ -128,12 +132,16 @@ $("#mic-tab-button").addEventListener("click",()=>{
   $("#file-tab-button").classList.remove("is-active");
   $("#mic-panel").classList.remove("is-hidden");
   $("#file-panel").classList.add("is-hidden");
+  if (!audio.mediaStream || !audio.processorNode) {
+    safeStartAudio("REC");
+  }
 })
 $("#file-tab-button").addEventListener("click",()=>{
   $("#file-tab-button").classList.add("is-active");
   $("#mic-tab-button").classList.remove("is-active");
   $("#mic-panel").classList.add("is-hidden");
   $("#file-panel").classList.remove("is-hidden");
+  audio.ensureAudioContext();
 })
 
 // Onglets de Fourier
@@ -195,32 +203,28 @@ const audioDropManager = new FileDropManager(document.body, async (file) => {
     return;
   }
 
-  // Initialisation sécurisée si on est sur l'écran d'accueil
+  // Initialisation sécurisée sans micro si on est sur l'écran d'accueil
   if (!$("#empty-state-container").classList.contains("is-hidden")) {
-    if(!await audioInit()) return; // Récupère les permissions et calcule baseSampleRate
+    if (!await audioInit(false)) return;
     
     $("#empty-state-container").classList.add("is-hidden");
     $("#tab-bar").classList.remove("is-hidden");
     simpleMode = false; // On choisit le mode complet par défaut
     draw(); // On lance la boucle d'affichage
   } else {
-    // Si l'appli tourne déjà, on bascule juste le micro
-    await safeStartAudio("REC");
+    // Si l'appli tourne déjà, on assure le contexte audio sans exiger le micro
+    audio.ensureAudioContext();
   }
 
   // 2. Basculer l'interface visuellement sur "Acquisition" -> "Fichier"
-  // On passe sur l'onglet principal "Acquisition"
-  tabManager.activeTab = 1; 
-  $("#rt-tab-button").classList.remove("is-active");
-  $("#rec-tab-button").classList.add("is-active");
-  $("#rt-panel").classList.add("is-hidden");
-  $("#rec-panel").classList.remove("is-hidden");
-  
-  // On passe sur le sous-onglet "Fichier"
+  // On active d'abord le sous-onglet "Fichier" pour que l'onglet Acquisition ne demande pas le micro
   $("#file-tab-button").classList.add("is-active");
   $("#mic-tab-button").classList.remove("is-active");
   $("#mic-panel").classList.add("is-hidden");
   $("#file-panel").classList.remove("is-hidden");
+
+  // On passe sur l'onglet principal "Acquisition" via TabManager
+  tabManager.onTabClicked(1);
 
   // 3. Lire le fichier avec le fileReader existant
   fileReader.readAsArrayBuffer(file);
@@ -287,9 +291,13 @@ $("#complete-mode-button").addEventListener("click", async ()=>{
   draw();
 });
 
-async function audioInit(){
-  const ok = await safeStartAudio("RT");
-  if(!ok) return false; // Arrête l'init si pas d'accès
+async function audioInit(withMic = true){
+  if (withMic) {
+    const ok = await safeStartAudio("RT");
+    if (!ok) return false; // Arrête l'init si pas d'accès
+  } else {
+    audio.ensureAudioContext();
+  }
 
   baseSampleRate = audio.getSampleRate();
   recSampleRate = baseSampleRate; // Fréquence d'enregistrement cible
@@ -411,7 +419,7 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 /*----------------------------------------------------------------------------------------------
 ----------------------------------------REC SAMPLE LOGIC----------------------------------------
 ----------------------------------------------------------------------------------------------*/
-$("#sample-button").addEventListener("click",()=>{
+$("#sample-button").addEventListener("click", async ()=>{
 	// Validation de la durée d'enregistrement
 	if($("#sample-length-input").value === ""){
     showToast("La durée d'enregistrement n'est pas un nombre valide.", "is-warning");
@@ -424,6 +432,10 @@ $("#sample-button").addEventListener("click",()=>{
 	if($("#sample-length-input").value > 60){
     showToast("La durée d'enregistrement maximale est de 60 s.", "is-warning");
 		return;
+	}
+	if (!audio.mediaStream || !audio.processorNode) {
+		const ok = await safeStartAudio("REC");
+		if (!ok) return;
 	}
 	// Récupération de la durée d'enregistrement
 	sampleLength = parseFloat($("#sample-length-input").value);
@@ -520,29 +532,25 @@ function populateSampleRateSelect(_select, _initLvl = 1, _l = 4){
 $("#file-input").addEventListener("change", async (event)=>{
   if(!$("#file-input").files.length) return; // Annulation si aucun fichier n'est sélectionné
 
-  // Initialisation sécurisée si on est sur l'écran d'accueil
+  // Initialisation sécurisée sans micro si on est sur l'écran d'accueil
   if (!$("#empty-state-container").classList.contains("is-hidden")) {
-    if(!await audioInit()) return;
+    if (!await audioInit(false)) return;
     
     $("#empty-state-container").classList.add("is-hidden");
     $("#tab-bar").classList.remove("is-hidden");
     simpleMode = false;
     draw();
   } else {
-    await safeStartAudio("REC");
+    audio.ensureAudioContext();
   }
 
   // Basculer l'interface visuellement sur "Acquisition" -> "Fichier"
-  tabManager.activeTab = 1; 
-  $("#rt-tab-button").classList.remove("is-active");
-  $("#rec-tab-button").classList.add("is-active");
-  $("#rt-panel").classList.add("is-hidden");
-  $("#rec-panel").classList.remove("is-hidden");
-  
   $("#file-tab-button").classList.add("is-active");
   $("#mic-tab-button").classList.remove("is-active");
   $("#mic-panel").classList.add("is-hidden");
   $("#file-panel").classList.remove("is-hidden");
+
+  tabManager.onTabClicked(1);
 
   // Lire le fichier
   fileReader.readAsArrayBuffer($("#file-input").files[0]);

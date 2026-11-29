@@ -25,6 +25,22 @@ class PhyAudio{
     }
   };
 
+  ensureAudioContext = () => {
+    this.stopMediaStream();
+    this.analyserNode = null;
+    this.processorNode = null;
+
+    if (!this.audioCtx || this.audioCtx.state === 'closed') {
+      this.audioCtx = new AudioContext();
+    }
+
+    if (this.audioCtx.state === 'suspended' && typeof this.audioCtx.resume === 'function') {
+      this.audioCtx.resume();
+    }
+
+    return true;
+  };
+
   startAudio = async (_mode) => {
     this.stopMediaStream();
 

@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 // Configuration de l'environnement AudioWorklet global pour charger processor-node.js
@@ -240,6 +240,125 @@ describe('Audio - Gestion du flux micro et arrêt anticipé (audio.js)', () => {
       await audio.startAudio('REC');
       assert.equal(audio.audioCtx.audioWorklet.modules.length, 1, 'Le nouveau contexte doit aussi recevoir le module');
       assert.equal(createdContexts.length, 2);
+    });
+  });
+
+  describe('ensureAudioContext() (import fichier sans microphone)', () => {
+    let createdContexts = [];
+    let getUserMediaCalled = false;
+    let prevAudioContext;
+    let prevMediaDevices;
+
+    beforeEach(() => {
+      createdContexts = [];
+      getUserMediaCalled = false;
+      prevAudioContext = globalThis.AudioContext;
+      prevMediaDevices = globalThis.navigator?.mediaDevices;
+
+      globalThis.AudioContext = class {
+        constructor() {
+          this.state = 'running';
+          this.resumed = false;
+          this.sampleRate = 48000;
+          this.audioWorklet = {
+            modules: [],
+            addModule: async (url) => {
+              this.audioWorklet.modules.push(url);
+            }
+          };
+          createdContexts.push(this);
+        }
+        close() { this.state = 'closed'; }
+        resume() { this.resumed = true; this.state = 'running'; }
+        decodeAudioData(buf) { return Promise.resolve({ duration: 1, sampleRate: this.sampleRate, raw: buf }); }
+      };
+
+      const mockMediaDevices = {
+        getUserMedia: async () => {
+          getUserMediaCalled = true;
+          throw new Error('NotFoundError: no microphone');
+        }
+      };
+
+      try {
+        Object.defineProperty(globalThis, 'navigator', {
+          value: { mediaDevices: mockMediaDevices },
+          configurable: true,
+          writable: true
+        });
+      } catch {
+        globalThis.navigator.mediaDevices = mockMediaDevices;
+      }
+    });
+
+    afterEach(() => {
+      globalThis.AudioContext = prevAudioContext;
+      if (prevMediaDevices !== undefined) {
+        try {
+          Object.defineProperty(globalThis, 'navigator', {
+            value: { mediaDevices: prevMediaDevices },
+            configurable: true,
+            writable: true
+          });
+        } catch {
+          globalThis.navigator.mediaDevices = prevMediaDevices;
+        }
+      }
+    });
+
+    it('crée un AudioContext sans appeler getUserMedia ni charger l\'AudioWorklet', () => {
+      const audio = new PhyAudio(2048);
+      const ok = audio.ensureAudioContext();
+
+      assert.equal(ok, true);
+      assert.equal(getUserMediaCalled, false, 'getUserMedia ne doit pas être appelé');
+      assert.equal(createdContexts.length, 1);
+      assert.equal(audio.getSampleRate(), 48000);
+      assert.equal(audio.audioCtx.audioWorklet.modules.length, 0);
+    });
+
+    it('réutilise un AudioContext déjà ouvert et arrête un éventuel flux micro actif', () => {
+      const audio = new PhyAudio(2048);
+      audio.ensureAudioContext();
+      const firstCtx = audio.audioCtx;
+
+      let trackStopped = false;
+      audio.mediaStream = {
+        getTracks: () => [{ stop: () => { trackStopped = true; } }]
+      };
+
+      audio.ensureAudioContext();
+
+      assert.equal(trackStopped, true, 'Le flux micro actif doit être arrêté');
+      assert.equal(audio.mediaStream, null);
+      assert.equal(audio.audioCtx, firstCtx, 'Le contexte ouvert doit être réutilisé');
+      assert.equal(createdContexts.length, 1);
+    });
+
+    it('recrée un AudioContext si le précédent est fermé et reprend un contexte suspendu', () => {
+      const audio = new PhyAudio(2048);
+      audio.ensureAudioContext();
+      audio.audioCtx.state = 'suspended';
+
+      audio.ensureAudioContext();
+      assert.equal(audio.audioCtx.resumed, true, 'Un contexte suspendu doit être repris');
+      assert.equal(createdContexts.length, 1);
+
+      audio.audioCtx.close();
+      audio.ensureAudioContext();
+      assert.equal(createdContexts.length, 2, 'Un contexte fermé doit être recréé');
+    });
+
+    it('permet le décodage audio même lorsque getUserMedia est indisponible', async () => {
+      const audio = new PhyAudio(2048);
+      audio.ensureAudioContext();
+
+      const decoded = await new Promise((resolve, reject) => {
+        audio.decode(new ArrayBuffer(8), resolve, reject);
+      });
+
+      assert.equal(getUserMediaCalled, false);
+      assert.equal(decoded.sampleRate, 48000);
     });
   });
 
