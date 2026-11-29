@@ -448,9 +448,22 @@ export default class MEASUREMENT {
         this.series[(i-1)*2+2].title = this.series.length > 3 ? "y" + i: "y";
       }
 
+      if(this.player){
+        this.player.currentPoint = 0;
+      }
+
       // Mise à jour du tableau
       this.buildTable(this.player);
       this.updateTable();
+
+      if(this.player){
+        if(typeof this.player.currentFrame === "number"){
+          this.selectRow(this.player.currentFrame, false);
+        }
+        if(typeof this.player.drawFrame === "function"){
+          this.player.drawFrame(this.player.currentFrame);
+        }
+      }
     };
 
     // Réduction des séries si le nombre de points diminue

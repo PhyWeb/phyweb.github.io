@@ -1570,17 +1570,35 @@ describe('Tracker - setPointPerFrame (Réduction destructive)', () => {
   });
 
   it("doit amputer si l'utilisateur confirme la suppression de données existantes", () => {
+    let drawFrameCalls = [];
+    let selectedRows = [];
+    fakePlayer.currentFrame = 1;
+    fakePlayer.currentPoint = 1;
+    fakePlayer.drawFrame = (f) => { drawFrameCalls.push(f); };
+    const origSelectRow = measurement.selectRow.bind(measurement);
+    measurement.selectRow = (idx, scroll) => {
+      selectedRows.push({ idx, scroll });
+      origSelectRow(idx, scroll);
+    };
+
     measurement.setPointPerFrame(2, fakePlayer);
+    drawFrameCalls = [];
+    selectedRows = [];
+    fakePlayer.currentPoint = 1;
     measurement.changeValue(0, 1, 0.5, 0.5); // Donnée sur le 2ème objet
     
     measurement.setPointPerFrame(1, fakePlayer);
     
     assert.equal(modalCreated, true);
+    assert.equal(drawFrameCalls.length, 0, "Le canvas ne doit pas être redessiné avant confirmation");
 
     // Simulate clicking confirm
     if (modalConfirmCallback) modalConfirmCallback();
     
     assert.equal(measurement.series.length, 3, "La série doit être amputée après confirmation");
+    assert.equal(fakePlayer.currentPoint, 0, "currentPoint doit être réinitialisé");
+    assert.deepEqual(drawFrameCalls, [1], "drawFrame doit être appelé sur currentFrame après confirmation");
+    assert.deepEqual(selectedRows, [{ idx: 1, scroll: false }], "selectRow doit restaurer le surlignage de la ligne courante");
   });
 });
 
