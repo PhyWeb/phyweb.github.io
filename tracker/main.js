@@ -347,17 +347,11 @@ $("#end-size-input").addEventListener('change', function () {
 $("#magnifier-button").addEventListener("click", ()=>{player.toggleMagnifier();});
 
 // SETTINGS
-// Boîte de dialogue des paramètres
-$("#settings-button").addEventListener("click", ()=>{
-  $("#max-digits-input").value = measurement.maxDigits;
-
-  $("#show-coordinates-input").checked = $("#toggle-arrow").classList.contains("fa-chevron-left");
-});
-$("#validate-settings-button").addEventListener("click", ()=>{
-  common.modalManager.closeAllModals();
-});
-
 // Coordinates
+function isCoordinatesPanelExpanded() {
+  return $("#toggle-arrow").classList.contains("fa-chevron-left");
+}
+
 // Fonction centrale pour appliquer le style du tiroir selon l'état souhaité
 function setCoordinatesPanelExpanded(isExpanded) {
   const panel = $("#coordinates-panel");
@@ -385,20 +379,27 @@ function setCoordinatesPanelExpanded(isExpanded) {
 
 // Clic sur le bouton de bascule du panneau latéral
 $("#toggle-coordinates-button").addEventListener("click", () => {
-  // On regarde l'état actuel de la checkbox et on demande l'inverse
-  const currentStatus = $("#show-coordinates-input").checked;
-  setCoordinatesPanelExpanded(!currentStatus);
+  setCoordinatesPanelExpanded(!isCoordinatesPanelExpanded());
 });
 
-// Changement depuis la modale "Paramètres"
-$("#show-coordinates-input").addEventListener("change", (e) => {
-  // On applique directement l'état de la case à cocher
-  setCoordinatesPanelExpanded(e.target.checked);
+// Boîte de dialogue des paramètres
+$("#settings-button").addEventListener("click", ()=>{
+  $("#max-digits-input").value = measurement.maxDigits;
+  $("#show-coordinates-input").checked = isCoordinatesPanelExpanded();
 });
 
-// Nombre maximal de chiffres significatifs
-$("#max-digits-input").addEventListener("change", (e)=> {
-  measurement.setMaxDigits(parseInt(e.target.value));
+$("#validate-settings-button").addEventListener("click", ()=>{
+  const rawDigits = $("#max-digits-input").value;
+  const parsedDigits = parseInt(rawDigits, 10);
+  if (!isNumber(rawDigits) || isNaN(parsedDigits)) {
+    showToast("Valeur invalide pour le nombre de décimales.", "is-warning");
+    return;
+  }
+  const clampedDigits = Math.min(9, Math.max(0, parsedDigits));
+  $("#max-digits-input").value = clampedDigits;
+  measurement.setMaxDigits(clampedDigits);
+  setCoordinatesPanelExpanded($("#show-coordinates-input").checked);
+  common.modalManager.closeModal($("#settings-modal"));
 });
 
 // CONTROLBAR
