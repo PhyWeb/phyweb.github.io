@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
 let common = new Common("Tracker");
 
 // Initialisation des raccourcis clavier globaux
-const isCalibrating = () => player.originFlag !== "none" || (player.segment && player.segment.x1 !== null);
+const isCalibrating = () => player.isCalibrating;
 
 setupGlobalShortcuts({
   onSave: () => {
@@ -50,7 +50,7 @@ setupGlobalShortcuts({
       player.exitOriginMode();
       return;
     }
-    if (player.segment && player.segment.x1 !== null) {
+    if (player.isScaleMode || (player.segment && player.segment.x1 !== null)) {
       player.exitScaleMode();
       return;
     }

@@ -326,7 +326,7 @@ describe('Tracker - Gestion des raccourcis clavier pendant l\'étalonnage', () =
           player.exitOriginMode();
           return;
         }
-        if (player.segment && player.segment.x1 !== null) {
+        if (player.isScaleMode || (player.segment && player.segment.x1 !== null)) {
           player.exitScaleMode();
           return;
         }
@@ -337,6 +337,72 @@ describe('Tracker - Gestion des raccourcis clavier pendant l\'étalonnage', () =
       assert.strictEqual(exitOriginCalled, false);
       assert.strictEqual(exitScaleCalled, false);
       assert.strictEqual(closeModalsCalled, true);
+    });
+  });
+
+  describe('3. Player : détection du mode échelle (isScaleMode / isCalibrating) avant le 1er clic', () => {
+    it('enterScalenMode active isScaleMode et isCalibrating dès le clic sur le bouton (avant le 1er point)', () => {
+      assert.strictEqual(player.isScaleMode, false);
+      assert.strictEqual(player.isCalibrating, false);
+      assert.strictEqual(player.segment.x1, null);
+
+      player.enterScalenMode();
+
+      assert.strictEqual(player.isScaleMode, true);
+      assert.strictEqual(player.segment.x1, null);
+      assert.strictEqual(player.isCalibrating, true);
+
+      player.exitScaleMode();
+
+      assert.strictEqual(player.isScaleMode, false);
+      assert.strictEqual(player.isCalibrating, false);
+    });
+
+    it('handleKeydown ignore tous les raccourcis lecteur (Espace, Flèches, Suppr, Ctrl+Z) dès enterScalenMode même sans 1er clic', () => {
+      player.decodedVideo = { frames: [{}, {}, {}], timestamps: [0, 0.04, 0.08], duration: 120 };
+      player.currentFrame = 1;
+
+      let playCalled = false;
+      let nextCalled = false;
+      let clearCalled = false;
+      let undoCalled = false;
+      player.play = () => { playCalled = true; };
+      player.nextFrame = () => { nextCalled = true; };
+      player.clearRow = () => { clearCalled = true; };
+      player.undoLastPoint = () => { undoCalled = true; };
+
+      player.enterScalenMode();
+      assert.strictEqual(player.segment.x1, null);
+
+      player.handleKeydown({ key: ' ', preventDefault: () => {} });
+      player.handleKeydown({ key: 'ArrowRight', preventDefault: () => {} });
+      player.handleKeydown({ key: 'Delete', preventDefault: () => {} });
+      player.handleKeydown({ key: 'z', ctrlKey: true, preventDefault: () => {} });
+
+      assert.strictEqual(playCalled, false);
+      assert.strictEqual(nextCalled, false);
+      assert.strictEqual(clearCalled, false);
+      assert.strictEqual(undoCalled, false);
+    });
+
+    it('load() quitte automatiquement un mode origine ou échelle actif avant de charger une nouvelle vidéo', () => {
+      const origCancelAF = global.cancelAnimationFrame;
+      global.cancelAnimationFrame = () => {};
+      try {
+        let checkSizeCalled = false;
+        player.extractor = { checkSize: () => { checkSizeCalled = true; } };
+
+        player.enterScalenMode();
+        assert.strictEqual(player.isScaleMode, true);
+
+        player.load(new Blob(['test'], { type: 'video/mp4' }));
+
+        assert.strictEqual(player.isScaleMode, false);
+        assert.strictEqual(player.isCalibrating, false);
+        assert.strictEqual(checkSizeCalled, true);
+      } finally {
+        global.cancelAnimationFrame = origCancelAF;
+      }
     });
   });
 });

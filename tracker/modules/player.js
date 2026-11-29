@@ -29,6 +29,7 @@ export default class PLAYER {
 
     this.pauseFlag = true;
     this.originFlag = "none";
+    this.isScaleMode = false;
 
     this.point = { x: 0, y: 0 };
     this.distPoint = { x: 0, y: 0 };
@@ -48,10 +49,22 @@ export default class PLAYER {
     this.animationFrameRequest = null;
   }
 
+  get isCalibrating() {
+    return this.originFlag !== "none" || this.isScaleMode || Boolean(this.segment && this.segment.x1 != null);
+  }
+
   load(_file, _forceFilesize = false){
     this.frameStep = 1;
     // Pause de la vidéo si la lecture est en cours
     this.pause();
+
+    // Quitter un éventuel mode d'étalonnage actif avant de charger une nouvelle vidéo
+    if (this.originFlag !== "none") {
+      this.exitOriginMode();
+    }
+    if (this.isScaleMode || (this.segment && this.segment.x1 != null)) {
+      this.exitScaleMode();
+    }
     
     // Arrêt de la boucle de lecture
     cancelAnimationFrame(this.animationFrameRequest);
@@ -789,7 +802,7 @@ export default class PLAYER {
     if (document.querySelector && document.querySelector('.modal.is-active')) return;
 
     // Ignorer si un mode de sélection d'origine ou d'étalonnage est en cours
-    if (this.originFlag !== "none" || (this.segment && this.segment.x1 != null)) return;
+    if (this.isCalibrating) return;
 
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
       e.preventDefault();
@@ -884,6 +897,9 @@ export default class PLAYER {
   }
 
   enterOriginMode(_type){
+    if (this.isScaleMode) {
+      this.exitScaleMode();
+    }
     this.originFlag = _type;
     $("#canvas-shadow").style.display= "block";
     this.videoCanvas.style.zIndex = "100";
@@ -945,6 +961,10 @@ export default class PLAYER {
   }
 
   enterScalenMode(_type){
+    if (this.originFlag !== "none") {
+      this.exitOriginMode();
+    }
+    this.isScaleMode = true;
     $("#canvas-shadow").style.display= "block";
     this.videoCanvas.style.zIndex = "100";
 
@@ -959,6 +979,7 @@ export default class PLAYER {
   }
 
   exitScaleMode = () => {
+    this.isScaleMode = false;
     $("#canvas-shadow").style.display= "none";
     $("#canvas-shadow").removeEventListener("click", this.exitScaleMode);
 
