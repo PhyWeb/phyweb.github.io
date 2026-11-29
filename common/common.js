@@ -1838,7 +1838,11 @@ async function downloadFile(_file, _type,_name){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = _name+"."+_type;
+  const ext = String(_type || "").replace(/^\./, "");
+  const rawName = String(_name || "fichier").trim();
+  const extRegex = ext ? new RegExp(`\\.${ext.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : null;
+  const cleanName = extRegex ? rawName.replace(extRegex, '') : rawName;
+  a.download = ext ? `${cleanName || "fichier"}.${ext}` : cleanName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

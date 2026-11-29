@@ -131,6 +131,34 @@ describe('Corrections techniques - Vérification unitaire', () => {
         global.__createElementOverride = originalCreateElementOverride;
       }
     });
+
+    it('ne duplique pas l\'extension si l\'utilisateur l\'a déjà saisie (ex: chute.pw)', async () => {
+      const originalCreateObjectURL = URL.createObjectURL;
+      const originalRevokeObjectURL = URL.revokeObjectURL;
+      const originalCreateElementOverride = global.__createElementOverride;
+      const downloadedNames = [];
+
+      URL.createObjectURL = () => 'blob:mock';
+      URL.revokeObjectURL = () => {};
+      global.__createElementOverride = () => ({
+        href: '',
+        download: '',
+        click() {
+          downloadedNames.push(this.download);
+        }
+      });
+
+      try {
+        await downloadFile('data', 'pw', 'chute.pw');
+        await downloadFile('data', 'pw', 'chute.PW');
+        await downloadFile('data', 'csv', 'mesures.v1');
+        assert.deepEqual(downloadedNames, ['chute.pw', 'chute.pw', 'mesures.v1.csv']);
+      } finally {
+        URL.createObjectURL = originalCreateObjectURL;
+        URL.revokeObjectURL = originalRevokeObjectURL;
+        global.__createElementOverride = originalCreateElementOverride;
+      }
+    });
   });
 
   describe('4. videolist.js (sécurisation JSON.parse et xhr.onerror)', () => {
