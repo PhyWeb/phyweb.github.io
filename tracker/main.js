@@ -23,6 +23,8 @@ let isHandlerDragging = false;
 document.addEventListener('DOMContentLoaded', () => {
 // Common
 let common = new Common("Tracker");
+extractor.setModalManager(common.modalManager);
+player.setModalManager(common.modalManager);
 
 // Initialisation des raccourcis clavier globaux
 const isCalibrating = () => player.isCalibrating;
@@ -190,11 +192,11 @@ $("#empty-state-local-video-btn")?.addEventListener("click", () => {
 });
 
 $("#open-video-button").addEventListener("click", () => {
-  $("#new-modal").classList.add("is-active");
+  common.modalManager.openModal($("#new-modal"));
 });
 
 $("#open-phyweb-video-button").addEventListener("click", () => {
-  $("#open-modal").classList.add("is-active");
+  common.modalManager.openModal($("#open-modal"));
 });
 
 $("#menu-dropdown-toggle").addEventListener("click", function (event) {
@@ -244,7 +246,7 @@ $("#file-input").addEventListener("change", () => {
       confirm: {
         label: "OK",
         cb: () => {
-          $("#new-modal")?.classList.add("is-active");
+          common.modalManager.openModal($("#new-modal"));
         }
       },
       width: "45rem"

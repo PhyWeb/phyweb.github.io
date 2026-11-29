@@ -47,6 +47,31 @@ export default class PLAYER {
     this.playbackStartFrameTime = 0;
     this.dateOrigin = 0;
     this.animationFrameRequest = null;
+    this.modalManager = null;
+  }
+
+  setModalManager(modalManager) {
+    this.modalManager = modalManager;
+  }
+
+  _openModal(selector) {
+    const el = $(selector);
+    if (!el) return;
+    if (this.modalManager && typeof this.modalManager.openModal === "function") {
+      this.modalManager.openModal(el);
+    } else {
+      el.classList?.add("is-active");
+    }
+  }
+
+  _closeModal(selector) {
+    const el = $(selector);
+    if (!el) return;
+    if (this.modalManager && typeof this.modalManager.closeModal === "function") {
+      this.modalManager.closeModal(el);
+    } else {
+      el.classList?.remove("is-active");
+    }
   }
 
   get isCalibrating() {
@@ -139,7 +164,7 @@ export default class PLAYER {
       if (!_decodedVideo || !_decodedVideo.frames || _decodedVideo.frames.length === 0) {
         console.warn("Aucune image extraite de la vidéo");
         showToast("Aucune image n'a pu être extraite de la vidéo.", "is-danger");
-        $("#new-modal")?.classList.add("is-active");
+        this._openModal("#new-modal");
         return;
       }
       this.decodedVideo = _decodedVideo;
@@ -156,10 +181,8 @@ export default class PLAYER {
       $(".handler").style.display= "block";
       this.videoCanvas.style.display= "block";
 
-      const openModal = $("#open-modal");
-      if (openModal) openModal.classList.remove("is-active");
-      const newModal = $("#new-modal");
-      if (newModal) newModal.classList.remove("is-active");
+      this._closeModal("#open-modal");
+      this._closeModal("#new-modal");
 
       this.measurement.init(this.decodedVideo, this);
 
@@ -188,7 +211,7 @@ export default class PLAYER {
       .catch(err => {
         console.error("Erreur lors du chargement de la vidéo :", err);
         showToast("Impossible de charger la vidéo demandée.", "is-danger");
-        $("#new-modal")?.classList.add("is-active");
+        this._openModal("#new-modal");
       });
     } else {
       this.extractor.checkSize(_file, checksizeCB, decodedVideoCB, _forceFilesize);

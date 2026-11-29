@@ -35,6 +35,31 @@ export default class EXTRACTOR {
       timestamps: []
     };
     this.decoder = null;
+    this.modalManager = null;
+  }
+
+  setModalManager(modalManager) {
+    this.modalManager = modalManager;
+  }
+
+  _openModal(selector) {
+    const el = $(selector);
+    if (!el) return;
+    if (this.modalManager && typeof this.modalManager.openModal === "function") {
+      this.modalManager.openModal(el);
+    } else {
+      el.classList?.add("is-active");
+    }
+  }
+
+  _closeModal(selector) {
+    const el = $(selector);
+    if (!el) return;
+    if (this.modalManager && typeof this.modalManager.closeModal === "function") {
+      this.modalManager.closeModal(el);
+    } else {
+      el.classList?.remove("is-active");
+    }
   }
 
   _closeDecoder() {
@@ -240,10 +265,8 @@ export default class EXTRACTOR {
     
     console.log("[PhyWeb] Demuxer utilisé :", this.demuxerType);
 
-    const openModal = $("#open-modal");
-    if (openModal) openModal.classList.remove("is-active");
-    const newModal = $("#new-modal");
-    if (newModal) newModal.classList.remove("is-active");
+    this._closeModal("#open-modal");
+    this._closeModal("#new-modal");
     
     alertModal({
       title: "Analyse de la vidéo",
@@ -282,7 +305,7 @@ export default class EXTRACTOR {
       console.error("MP4Box error: ", e);
       if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
       showToast("Erreur de lecture du fichier vidéo.", "is-danger");
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
     };
     this.mp4boxfile.onReady = (info) => {
       isReady = true;
@@ -295,7 +318,7 @@ export default class EXTRACTOR {
       this._closeDecoder();
       if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
       showToast("Erreur lors de la lecture du fichier.", "is-danger");
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
     };
 
     var onBlockRead = async (evt) => {
@@ -307,7 +330,7 @@ export default class EXTRACTOR {
           this._closeDecoder();
           if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
           showToast("Fichier vidéo invalide ou non reconnu.", "is-danger");
-          $("#new-modal")?.classList.add("is-active");
+          this._openModal("#new-modal");
         }
         return;
       }
@@ -350,7 +373,7 @@ export default class EXTRACTOR {
       this.abortFlag = true;
       this._closeDecoder();
       showToast("Aucune piste vidéo trouvée dans ce fichier.", "is-danger");
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
       return;
     }
 
@@ -412,7 +435,7 @@ export default class EXTRACTOR {
             this.abortFlag = true;
             this._closeDecoder();
             showToast(`Codec vidéo non supporté (${this.config.codec}). Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).`, "is-danger");
-            $("#new-modal")?.classList.add("is-active");
+            this._openModal("#new-modal");
             return;
           }
           this._finalizeCheckSize();
@@ -423,7 +446,7 @@ export default class EXTRACTOR {
           this.abortFlag = true;
           this._closeDecoder();
           showToast(`Codec vidéo non supporté (${this.config.codec}).`, "is-danger");
-          $("#new-modal")?.classList.add("is-active");
+          this._openModal("#new-modal");
         });
       return;
     }
@@ -459,7 +482,7 @@ export default class EXTRACTOR {
       console.error("WebDemuxer error: ", e);
       if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
       showToast("Erreur de lecture du fichier vidéo.", "is-danger");
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
     }
   }
 
@@ -517,7 +540,7 @@ export default class EXTRACTOR {
       } else {
         showToast("Aucune piste vidéo trouvée dans ce fichier.", "is-danger");
       }
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
     }
   }
 
@@ -532,7 +555,7 @@ export default class EXTRACTOR {
     if(this.size < this.sizeThreshold && !this.forceFileSize) {
       this.extract();
     } else{
-      $("#file-size-modal").classList.add('is-active');
+      this._openModal("#file-size-modal");
       $("#def-size-label").innerHTML = `&nbsp;(${this.width} / ${this.height} => ${Math.round(this.width / 2)} / ${Math.round(this.height / 2)})`;
       $("#fps-size-label").innerHTML = `&nbsp;(${parseFloat(this.fps.toFixed(2))} => ${parseFloat((this.fps / 2).toFixed(2))}&nbsp;img/s)`;
       const sliderMax = (this.duration && this.duration > 0) ? this.duration : 0.001;
@@ -802,7 +825,7 @@ export default class EXTRACTOR {
           msg = "Codec vidéo non supporté. Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).";
         }
         showToast(msg, "is-danger");
-        $("#new-modal")?.classList.add("is-active");
+        this._openModal("#new-modal");
         this.triggerFinish(true);
       },
     });
@@ -818,7 +841,7 @@ export default class EXTRACTOR {
         msg = "Codec vidéo non supporté. Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).";
       }
       showToast(msg, "is-danger");
-      $("#new-modal")?.classList.add("is-active");
+      this._openModal("#new-modal");
       this.triggerFinish(true);
       return;
     }
@@ -894,7 +917,7 @@ export default class EXTRACTOR {
             console.error("Erreur de lecture du flux WebDemuxer :", e);
             if (!canceled && !this._isCanceled) {
               showToast("Erreur lors de la lecture du flux vidéo.", "is-danger");
-              $("#new-modal")?.classList.add("is-active");
+              this._openModal("#new-modal");
             }
             this.triggerFinish(true);
           }
