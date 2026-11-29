@@ -53,6 +53,61 @@ export default class PLAYER {
     return this.originFlag !== "none" || this.isScaleMode || Boolean(this.segment && this.segment.x1 != null);
   }
 
+  reset() {
+    this.pause();
+
+    if (this.originFlag !== "none") {
+      this.exitOriginMode();
+    }
+    if (this.isScaleMode || (this.segment && this.segment.x1 != null)) {
+      this.exitScaleMode();
+    }
+
+    if (this.decodedVideo) {
+      if (Array.isArray(this.decodedVideo.frames)) {
+        this.decodedVideo.frames.forEach((e) => {
+          if (e && e.src && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+            URL.revokeObjectURL(e.src);
+          }
+        });
+        this.decodedVideo.frames = [];
+      }
+      if (this.decodedVideo.timestamps) {
+        this.decodedVideo.timestamps = [];
+      }
+      this.decodedVideo = null;
+    }
+
+    this.currentFrame = 0;
+    this.currentPoint = 0;
+    this.frameStep = 1;
+    this.magnifier = false;
+
+    if (this.ctx && this.videoCanvas) {
+      this.ctx.clearRect(0, 0, this.videoCanvas.width, this.videoCanvas.height);
+    }
+
+    if (this.measurement) {
+      this.measurement.series = [];
+      this.measurement.originFrame = 0;
+      this.measurement.labelsCache = [];
+      this.measurement.scale?.init?.();
+      if (this.measurement.tableHead) this.measurement.tableHead.innerHTML = "";
+      if (this.measurement.tableBody) this.measurement.tableBody.innerHTML = "";
+    }
+
+    $("#magnifier-button")?.classList?.remove("is-active");
+    $("#magnifier-button")?.classList?.add("is-hidden");
+    $("#video-controls")?.classList?.add("is-hidden");
+    $("#handler-wrapper")?.classList?.add("is-hidden");
+    const handler = $(".handler");
+    if (handler?.style) handler.style.display = "none";
+    if (this.videoCanvas?.style) this.videoCanvas.style.display = "none";
+    const frameLabel = $("#frame-label");
+    if (frameLabel) frameLabel.innerHTML = "";
+    $("#empty-state-container")?.classList?.remove("is-hidden");
+  }
+
   load(_file, _forceFilesize = false){
     this.frameStep = 1;
     // Pause de la vidéo si la lecture est en cours
@@ -67,22 +122,15 @@ export default class PLAYER {
     }
     
     // Arrêt de la boucle de lecture
-    cancelAnimationFrame(this.animationFrameRequest);
+    if (typeof cancelAnimationFrame === "function" && this.animationFrameRequest) {
+      cancelAnimationFrame(this.animationFrameRequest);
+      this.animationFrameRequest = null;
+    }
 
-    // Rappel de vérification de taille
+    // Rappel de vérification de taille : libère la mémoire et remet l'UI à l'état initial
+    // avant de décoder la nouvelle vidéo (évite le pic RAM x2 et les états corrompus si annulé/échec)
     let checksizeCB = () => {
-      // Libération des images précédentes
-      if(this.decodedVideo){
-        this.decodedVideo.frames.forEach((e)=>{
-          // Libération de l'URL du Blob existant
-          if (e && e.src) {
-            URL.revokeObjectURL(e.src);
-          }
-        });
-        // Réinitialisation du tableau d'images
-        this.decodedVideo.frames = [];
-        if (this.decodedVideo.timestamps) this.decodedVideo.timestamps = [];
-      }
+      this.reset();
     }
 
     // Rappel après décodage de la vidéo
