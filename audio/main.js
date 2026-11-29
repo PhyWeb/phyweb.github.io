@@ -515,8 +515,17 @@ $("#rec-samplerate-select").addEventListener("change", ()=>{
 
 // Sauvegarde de la fréquence d'échantillonnage
 $("#save-samplerate-select").addEventListener("change", () => {
-	saves[tabManager.activeTab-2].displaySampleRateLvl = baseSampleRate / parseFloat($("#save-samplerate-select").value);
+	const currentSave = saves[tabManager.activeTab-2];
+	if (!currentSave) return;
+	currentSave.displaySampleRateLvl = baseSampleRate / parseFloat($("#save-samplerate-select").value);
+	if (!simpleMode && currentSave.fourierType === 0) {
+		const newSampleRate = baseSampleRate / currentSave.displaySampleRateLvl;
+		currentSave.fLinearData = computeFourier(currentSave.linearData, newSampleRate, currentSave.fourierPlottingRange);
+	}
 	saveDraw();
+	if (!simpleMode && currentSave.fourierType === 1) {
+		onFourierReplotButtonClick();
+	}
 });
 
 function populateSampleRateSelect(_select, _initLvl = 1, _l = 4){
@@ -1485,6 +1494,37 @@ function formatFourierArrayForDisplay(_array) {
   return copy;
 }
 
+function formatTemporalFourierForDisplay(_temporalData) {
+  if (!Array.isArray(_temporalData)) return [];
+  if (!fourierDbScale) {
+    return _temporalData;
+  }
+  return _temporalData.map(([x, y, val]) => {
+    const db = val <= 0 ? DB_MIN : Math.max(DB_MIN, 20 * Math.log10(val / DB_REF));
+    return [x, y, db];
+  });
+}
+
+function updateTemporalFourierScaleOptions(maxAmp = 20000) {
+  if (!savTemporalFourierChart) return;
+  savTemporalFourierChart.update({
+    colorAxis: {
+      min: fourierDbScale ? DB_MIN : 0,
+      max: fourierDbScale ? 0 : (maxAmp || 20000)
+    },
+    tooltip: {
+      formatter: function() {
+        const label = fourierDbScale ? "Niveau" : "Amplitude";
+        const unit = fourierDbScale ? " dB" : "";
+        const decimals = fourierDbScale ? 1 : 0;
+        return "Fréquence : <b>" + Highcharts.numberFormat(this.point.x, 1) + " Hz</b><br>" +
+               "Temps : <b>" + Highcharts.numberFormat(this.point.y, 2) + " s</b><br>" +
+               label + " : <b>" + Highcharts.numberFormat(this.point.value, decimals) + unit + "</b>";
+      }
+    }
+  }, false);
+}
+
 function updateFourierChartsAxisScale() {
   const yTitle = fourierDbScale ? "Niveau (dB)" : "Amplitude";
   const yMin = fourierDbScale ? DB_MIN : 0;
@@ -1523,8 +1563,12 @@ function updateFourierChartsAxisScale() {
       recFourierChart.series[0].setData(formatFourierArrayForDisplay(recFourierData.getData()), true);
     }
     if (tabManager.activeTab >= 2) {
-      // Réinitialiser le zoom Y des spectres sauvegardés car l'échelle a changé
-      saves.forEach(s => { s.fourierRange.yRange = [undefined, undefined]; });
+      // Réinitialiser le zoom Y uniquement pour les spectres classiques (en mode temporel Y représente le temps)
+      saves.forEach(s => {
+        if (s.fourierType === 0) {
+          s.fourierRange.yRange = [undefined, undefined];
+        }
+      });
       saveDraw();
     }
   }
@@ -1686,6 +1730,8 @@ function saveDraw() {
 	// Affichage du type de Fourier sélectionné et mise à jour des données
   if(simpleMode){return;};
 	if(saves[tabManager.activeTab-2].fourierType == 0){
+		$("#regular-fourier-button").classList.add("is-active");
+		$("#temporal-fourier-button").classList.remove("is-active");
 		$("#sav-fourier-container").classList.remove("is-hidden");
 		$("#sav-temporal-fourier-container").classList.add("is-hidden");
 		savFourierChart.reflow();
@@ -1694,10 +1740,13 @@ function saveDraw() {
 		savFourierChart.zoom({xAxis:[{min:saves[tabManager.activeTab-2].fourierRange.xRange[0],max:saves[tabManager.activeTab-2].fourierRange.xRange[1], axis:savFourierChart.xAxis[0]}], yAxis:[{min:saves[tabManager.activeTab-2].fourierRange.yRange[0],max:saves[tabManager.activeTab-2].fourierRange.yRange[1], axis:savFourierChart.yAxis[0]}]});
 	}
 	if(saves[tabManager.activeTab-2].fourierType == 1){
+		$("#regular-fourier-button").classList.remove("is-active");
+		$("#temporal-fourier-button").classList.add("is-active");
 		$("#sav-fourier-container").classList.add("is-hidden");
 		$("#sav-temporal-fourier-container").classList.remove("is-hidden");
 		savTemporalFourierChart.reflow();
-		savTemporalFourierChart.series[0].setData(saves[tabManager.activeTab-2].fTemporalData);
+		updateTemporalFourierScaleOptions(saves[tabManager.activeTab-2].fTemporalMaxAmp);
+		savTemporalFourierChart.series[0].setData(formatTemporalFourierForDisplay(saves[tabManager.activeTab-2].fTemporalData));
 		savTemporalFourierChart.zoom({xAxis:[{min:saves[tabManager.activeTab-2].fourierRange.xRange[0],max:saves[tabManager.activeTab-2].fourierRange.xRange[1], axis:savTemporalFourierChart.xAxis[0]}], yAxis:[{min:saves[tabManager.activeTab-2].fourierRange.yRange[0],max:saves[tabManager.activeTab-2].fourierRange.yRange[1], axis:savTemporalFourierChart.yAxis[0]}]});
 	}
 }
@@ -1934,8 +1983,12 @@ function onFourierReplotButtonClick() {
 		$("#sav-temporal-fourier-container").classList.remove("is-hidden");
 		savTemporalFourierChart.reflow();
 
-		const startTime = saves[tabManager.activeTab-2].fourierPlottingRange[0] || 0;
+		const startTime = Math.max(0, saves[tabManager.activeTab-2].fourierPlottingRange[0] || 0);
 		let chunks = computeTemporalFourier(saves[tabManager.activeTab-2].linearData, baseSampleRate / saves[tabManager.activeTab-2].displaySampleRateLvl, saves[tabManager.activeTab-2].fourierPlottingRange);
+		if (chunks.length === 0) {
+			showToast("Aucune donnée exploitable dans cette plage pour le spectrogramme.", "is-warning");
+			return;
+		}
 		// Formatage des données
 		let highestAmplitude = 0;
 		saves[tabManager.activeTab-2].fTemporalData = [];
@@ -1951,13 +2004,14 @@ function onFourierReplotButtonClick() {
 				}
 			}
 		}
-		// Mise à jour des bornes des axes
+		saves[tabManager.activeTab-2].fTemporalMaxAmp = highestAmplitude;
+		// Mise à jour des bornes des axes et de l'échelle (Lin / dB)
+		updateTemporalFourierScaleOptions(highestAmplitude);
 		savTemporalFourierChart.update({
 			yAxis: {
 				min: startTime,
 				max: startTime + chunks.length * chunkLength
 			},
-			colorAxis: { max: highestAmplitude },
 			series: [{
 				colsize: chunks[0].step,
 				rowsize: chunkLength
@@ -1965,7 +2019,7 @@ function onFourierReplotButtonClick() {
 		}, false);
 
 		// Tracé des nouvelles données
-		savTemporalFourierChart.series[0].setData(saves[tabManager.activeTab-2].fTemporalData);
+		savTemporalFourierChart.series[0].setData(formatTemporalFourierForDisplay(saves[tabManager.activeTab-2].fTemporalData));
 		if(saves[tabManager.activeTab-2].fourierType != 1){
 			// Réinitialisation du zoom lors du changement de type
 			savTemporalFourierChart.zoom({xAxis:[{min:undefined,max:undefined, axis:savTemporalFourierChart.xAxis[0]}], yAxis:[{min:undefined,max:undefined, axis:savTemporalFourierChart.yAxis[0]}]});

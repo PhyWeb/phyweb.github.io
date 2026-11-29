@@ -242,4 +242,18 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
       'rtFourierChart.reflow() doit être appelé au démarrage en mode complet pour éviter le graphique tronqué'
     );
   });
+
+  it('audio/main.js applique l\'échelle dB au spectrogramme temporel et recalcule le spectre sur changement de sampleRate', () => {
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const main = fs.readFileSync(mainPath, 'utf8');
+
+    assert.ok(main.includes('function formatTemporalFourierForDisplay('), 'formatTemporalFourierForDisplay doit être définie');
+    assert.ok(main.includes('function updateTemporalFourierScaleOptions('), 'updateTemporalFourierScaleOptions doit être définie');
+    assert.ok(main.includes('savTemporalFourierChart.series[0].setData(formatTemporalFourierForDisplay('), 'Le spectrogramme doit passer par formatTemporalFourierForDisplay');
+    assert.ok(main.includes('if (chunks.length === 0)'), 'onFourierReplotButtonClick doit protéger contre chunks.length === 0');
+    assert.ok(
+      main.includes('currentSave.fLinearData = computeFourier(currentSave.linearData, newSampleRate, currentSave.fourierPlottingRange);'),
+      'Le changement de #save-samplerate-select doit recalculer le spectre'
+    );
+  });
 });
