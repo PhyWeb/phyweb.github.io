@@ -435,10 +435,24 @@ html.is-electron .window-control:not(.is-hidden) {
 #empty-state-container {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 2rem 1.5rem;
   overflow-y: auto;
+}
+
+#empty-state-container::before,
+#empty-state-container::after {
+  content: "";
+  display: block;
+}
+
+#empty-state-container::before {
+  flex: 1 0 0;
+}
+
+#empty-state-container::after {
+  flex: 2 0 0;
 }
 
 #empty-state-container.is-hidden {
@@ -449,6 +463,7 @@ html.is-electron .window-control:not(.is-hidden) {
   --h: var(--bulma-primary-h);
   --s: var(--bulma-primary-s);
   --l: var(--bulma-primary-l);
+  flex-shrink: 0;
   width: min(100%, 660px);
   padding: 2.25rem 2.25rem 1.75rem;
   border-radius: var(--bulma-radius-large, 12px);
@@ -541,10 +556,6 @@ html.is-electron .window-control:not(.is-hidden) {
   flex-wrap: wrap;
   gap: 0.45rem;
   width: 100%;
-  padding: 0.7rem 1rem;
-  border: 1px dashed hsla(var(--h), var(--s), var(--l), 0.45);
-  border-radius: 8px;
-  background-color: hsla(var(--h), var(--s), var(--l), 0.05);
   font-size: 0.875rem;
   color: var(--bulma-text-weak, #5a6270);
 }
