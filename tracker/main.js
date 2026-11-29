@@ -539,13 +539,6 @@ $("#copy-table-button").addEventListener("click", ()=> {
 });
 
 // DOWNLOAD
-// keyboard shortcut
-$("#file-name-input").addEventListener("keyup", (event)=> {
-	if (event.key === "Enter") {
-		event.preventDefault();
-		$("#download-file-button").click();
-	}
-});
 $("#pw-button").addEventListener("click", ()=>{
   $("#pw-button").classList.add('is-link');
   $("#csv-button").classList.remove('is-link');
