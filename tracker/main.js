@@ -57,6 +57,14 @@ setupGlobalShortcuts({
       return;
     }
   },
+  onTab1: () => {
+    if (isCalibrating() || !player.decodedVideo) return;
+    $("#etalonnage-button")?.click();
+  },
+  onTab2: () => {
+    if (isCalibrating() || !player.decodedVideo) return;
+    $("#mesures-button")?.click();
+  },
   onDebug: () => {
   }
 });
@@ -118,12 +126,6 @@ navManager.addLink($('#navbar-brand-home-button'), '../index.html');
 navManager.addLink($('#navbar-home-button'), '../index.html');
 navManager.addLink($('#navbar-audio-button'), '../audio/index.html');
 navManager.addLink($('#navbar-grapher-button'), '../grapher/index.html');
-
-
-// ELECTRON
-if (window.electronAPI){
-  // TODO encore utile ?
-}
 
 // TABS
 $("#etalonnage-button").addEventListener("click", ()=>{

@@ -547,6 +547,11 @@ export default class MEASUREMENT {
 
     for(let i = 0; i < this.tableBody.children.length; i++){
       if(!this.labelsCache[i]) continue;
+      const row = this.tableBody.children[i];
+      if (row?.classList) {
+        if (i < this.originFrame) row.classList.add("is-before-origin");
+        else row.classList.remove("is-before-origin");
+      }
       
       // Mise à jour des valeurs de temps
       if(i < this.originFrame){
