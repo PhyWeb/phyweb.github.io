@@ -84,6 +84,20 @@ export default class EXTRACTOR {
     }
   }
 
+  cancelPendingAnalysis() {
+    this.abortFlag = true;
+    this._closeDecoder();
+    this._chunkQueue = [];
+    if (this.demuxer) {
+      try { this.demuxer.destroy(); } catch (e) {}
+      this.demuxer = null;
+    }
+    if (this.mp4boxfile) {
+      try { this.mp4boxfile.flush(); } catch (e) {}
+      this.mp4boxfile = null;
+    }
+  }
+
   triggerFinish = async (wasCanceled = false) => {
     if (wasCanceled) {
       this._isCanceled = true;
@@ -142,13 +156,26 @@ export default class EXTRACTOR {
 
         if (this.decodedVideo && this.decodedVideo.frames && this.decodedVideo.timestamps) {
           const { frames, timestamps } = this.decodedVideo;
-          if (frames.length > 1 && frames.length === timestamps.length) {
-            const pairs = frames.map((frame, index) => ({ frame, timestamp: timestamps[index] }));
-            pairs.sort((a, b) => a.timestamp - b.timestamp);
-            const firstTimestamp = pairs[0].timestamp;
-            for (let i = 0; i < pairs.length; i++) {
-              frames[i] = pairs[i].frame;
-              timestamps[i] = pairs[i].timestamp - firstTimestamp;
+          const maxLen = Math.max(frames.length, timestamps.length);
+          if (maxLen > 0) {
+            const pairs = [];
+            for (let i = 0; i < maxLen; i++) {
+              if (frames[i] != null && timestamps[i] !== undefined) {
+                pairs.push({ frame: frames[i], timestamp: timestamps[i] });
+              }
+            }
+            if (pairs.length > 0) {
+              pairs.sort((a, b) => a.timestamp - b.timestamp);
+              const firstTimestamp = pairs[0].timestamp;
+              frames.length = pairs.length;
+              timestamps.length = pairs.length;
+              for (let i = 0; i < pairs.length; i++) {
+                frames[i] = pairs[i].frame;
+                timestamps[i] = pairs[i].timestamp - firstTimestamp;
+              }
+            } else {
+              frames.length = 0;
+              timestamps.length = 0;
             }
           }
         }
@@ -226,10 +253,7 @@ export default class EXTRACTOR {
         type: "danger",
         label: "Annuler",
         cb: () => {
-          this.abortFlag = true;
-          this._closeDecoder();
-          if (this.demuxer) { this.demuxer.destroy(); this.demuxer = null; }
-          if (this.mp4boxfile) { this.mp4boxfile.flush(); }
+          this.cancelPendingAnalysis();
         }
       },
       backgroundNotClickable: true,
@@ -756,6 +780,11 @@ export default class EXTRACTOR {
           img.src = blobUrl;
           if (img.decode) {
             try { await img.decode(); } catch (_) {}
+          }
+          if (canceled || this._isCanceled) {
+            URL.revokeObjectURL(blobUrl);
+            this._decrementPendingBitmaps();
+            return;
           }
           this.decodedVideo.frames[currentIndex] = img; 
           this._decrementPendingBitmaps();

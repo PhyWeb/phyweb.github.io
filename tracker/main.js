@@ -307,6 +307,12 @@ $("#open-resized-video").addEventListener("click", ()=>{
   extractor.extract();
 });
 
+document.querySelectorAll("#file-size-modal .modal-background, #file-size-modal .modal-close-button, #file-size-modal .delete").forEach((el) => {
+  el.addEventListener("click", () => {
+    extractor.cancelPendingAnalysis();
+  });
+});
+
 // Curseur de sélection de fichier
 noUiSlider.create($("#file-slider"), {
   start: [0, 10],

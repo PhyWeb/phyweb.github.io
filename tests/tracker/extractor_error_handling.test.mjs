@@ -257,4 +257,124 @@ describe('Tracker - Gestion des erreurs de chargement et décodage vidéo (1.4)'
     assert.equal(mockElements['#extract-loading-modal'].removed, true, 'la modale doit être fermée');
     assert.equal(mockElements['#new-modal'].classList.contains('is-active'), true);
   });
+
+  it('cancelPendingAnalysis() stoppe la lecture en cours et libère demuxer, mp4boxfile et decoder', () => {
+    const extractor = new EXTRACTOR();
+    let demuxerDestroyed = false;
+    let mp4Flushed = false;
+    let decoderClosed = false;
+
+    extractor.abortFlag = false;
+    extractor._chunkQueue = [{}, {}];
+    extractor.demuxer = { destroy: () => { demuxerDestroyed = true; } };
+    extractor.mp4boxfile = { flush: () => { mp4Flushed = true; } };
+    extractor.decoder = { state: 'configured', close: () => { decoderClosed = true; } };
+
+    extractor.cancelPendingAnalysis();
+
+    assert.equal(extractor.abortFlag, true);
+    assert.equal(extractor._chunkQueue.length, 0);
+    assert.equal(demuxerDestroyed, true);
+    assert.equal(extractor.demuxer, null);
+    assert.equal(mp4Flushed, true);
+    assert.equal(extractor.mp4boxfile, null);
+    assert.equal(decoderClosed, true);
+    assert.equal(extractor.decoder, null);
+  });
+
+  it('révoque blobUrl et n\'écrit pas dans decodedVideo.frames si annulé pendant img.decode()', async () => {
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    const origImage = global.Image;
+    const origOffscreenCanvas = global.OffscreenCanvas;
+
+    const revoked = [];
+    let resolveDecode;
+    let decoderOutput;
+
+    URL.createObjectURL = () => 'blob:pending-frame';
+    URL.revokeObjectURL = (url) => { revoked.push(url); };
+    global.Image = class {
+      decode() {
+        return new Promise((r) => { resolveDecode = r; });
+      }
+    };
+    global.OffscreenCanvas = class {
+      getContext() {
+        return { save: () => {}, restore: () => {}, drawImage: () => {}, translate: () => {}, rotate: () => {} };
+      }
+      convertToBlob() {
+        return Promise.resolve(new Blob(['img']));
+      }
+    };
+    global.VideoDecoder = class {
+      constructor({ output }) {
+        decoderOutput = output;
+        this.state = 'unconfigured';
+      }
+      configure() { this.state = 'configured'; }
+      close() { this.state = 'closed'; }
+    };
+
+    try {
+      const extractor = new EXTRACTOR();
+      extractor.width = 640;
+      extractor.height = 360;
+      extractor.fps = 30;
+      extractor.duration = 1;
+      extractor.nbSamples = 2;
+      extractor.config = { codec: 'avc1.42E01E', codedWidth: 640, codedHeight: 360 };
+      extractor.checksizeCB = () => {};
+      extractor.decodedVideoCB = () => {};
+      extractor.mp4boxfile = { setExtractionOptions: () => {}, start: () => {}, flush: () => {} };
+
+      extractor.extract();
+      decoderOutput({
+        timestamp: 0,
+        duration: 33333,
+        displayWidth: 640,
+        displayHeight: 360,
+        close: () => {}
+      });
+
+      // Attend que convertToBlob résolve et que img.decode() soit en attente
+      await new Promise((r) => setTimeout(r, 15));
+
+      // Annulation pendant img.decode()
+      await extractor.triggerFinish(true);
+      resolveDecode();
+      await new Promise((r) => setTimeout(r, 15));
+
+      assert.ok(revoked.includes('blob:pending-frame'), 'le blobUrl créé avant annulation doit être révoqué');
+      assert.equal(extractor.decodedVideo.frames.length, 0, 'aucune frame ne doit être écrite après annulation');
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      global.Image = origImage;
+      global.OffscreenCanvas = origOffscreenCanvas;
+    }
+  });
+
+  it('triggerFinish() compacte frames et timestamps sans trou undefined si une frame a échoué dans convertToBlob()', async () => {
+    const extractor = new EXTRACTOR();
+    let result = null;
+    extractor.decodedVideoCB = (v) => { result = v; };
+    extractor.decodedVideo = {
+      duration: 1000,
+      width: 640,
+      height: 360,
+      frames: [{ id: 1 }, undefined, { id: 3 }],
+      timestamps: [0.1, 0.2, 0.3]
+    };
+    extractor._pendingBitmapsCount = 0;
+
+    await extractor.triggerFinish(false);
+
+    assert.ok(result);
+    assert.equal(result.frames.length, 2);
+    assert.equal(result.timestamps.length, 2);
+    assert.deepEqual(result.frames.map((f) => f.id), [1, 3]);
+    assert.ok(Math.abs(result.timestamps[0] - 0) < 1e-9);
+    assert.ok(Math.abs(result.timestamps[1] - 0.2) < 1e-9);
+  });
 });
