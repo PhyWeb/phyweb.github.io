@@ -44,9 +44,11 @@ export default class ExchangeManager {
       // Mode Electron : On passe par le processus principal
       window.electronAPI.openGrapherWindow(payload);
     } else {
-      // Mode Web : On utilise IndexedDB pour supporter les gros volumes
+      // Mode Web : On ouvre l'onglet de manière synchrone pour préserver le geste utilisateur (anti bloqueur de pop-ups)
+      const newTab = window.open('', '_blank');
+      let db = null;
       try {
-        const db = await this._getDB();
+        db = await this._getDB();
         
         await new Promise((resolve, reject) => {
           const tx = db.transaction([this.STORE_NAME], 'readwrite');
@@ -57,11 +59,25 @@ export default class ExchangeManager {
           request.onerror = reject;
         });
 
-        // On ouvre Grapher dans un nouvel onglet une fois l'écriture terminée
-        window.open(relativePathToGrapher, '_blank');
+        // Une fois l'écriture terminée, on redirige l'onglet ouvert (ou on tente une ouverture directe)
+        if (newTab && !newTab.closed) {
+          newTab.location.href = relativePathToGrapher;
+        } else {
+          const fallbackTab = window.open(relativePathToGrapher, '_blank');
+          if (!fallbackTab) {
+            showToast("L'ouverture de Grapher a été bloquée par votre navigateur. Veuillez autoriser les fenêtres pop-up pour ce site.", "is-warning", 6000);
+          }
+        }
       } catch (e) {
+        if (newTab && !newTab.closed) {
+          try { newTab.close(); } catch (_) {}
+        }
         console.error("Erreur lors de l'écriture dans IndexedDB", e);
         showToast("Impossible de transférer les données : le stockage local est inaccessible.", "is-danger");
+      } finally {
+        if (db && typeof db.close === 'function') {
+          try { db.close(); } catch (_) {}
+        }
       }
     }
   }
@@ -83,8 +99,9 @@ export default class ExchangeManager {
     } 
     // Cas 2 : Web (IndexedDB)
     else {
+      let db = null;
       try {
-        const db = await this._getDB();
+        db = await this._getDB();
         
         const data = await new Promise((resolve, reject) => {
           const tx = db.transaction([this.STORE_NAME], 'readwrite');
@@ -107,6 +124,10 @@ export default class ExchangeManager {
         }
       } catch (e) {
         console.error("ExchangeManager: Erreur de lecture IndexedDB", e);
+      } finally {
+        if (db && typeof db.close === 'function') {
+          try { db.close(); } catch (_) {}
+        }
       }
     }
   }
