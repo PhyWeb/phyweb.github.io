@@ -1730,4 +1730,62 @@ describe('Tracker - Validation de #scale-input avant export (hasValidScaleInput)
       'init() doit retirer has-background-danger sur #scale-input'
     );
   });
+
+  it('exportToClipboard() utilise le repli textarea + execCommand si navigator.clipboard est indisponible', async () => {
+    const origExecCommand = global.document.execCommand;
+    const origCreateElement = global.document.createElement;
+    let execCommandCalledWith = null;
+    let copiedTextareaValue = null;
+    let selected = false;
+    let removed = false;
+
+    Object.defineProperty(global.navigator, 'clipboard', {
+      configurable: true,
+      value: undefined
+    });
+    global.document.execCommand = (cmd) => {
+      execCommandCalledWith = cmd;
+      return true;
+    };
+    global.document.createElement = (tag) => {
+      const el = createMockElement();
+      el.tagName = tag;
+      el.select = () => {
+        selected = true;
+        copiedTextareaValue = el.value;
+      };
+      el.remove = () => { removed = true; };
+      return el;
+    };
+
+    try {
+      await assert.doesNotReject(async () => {
+        await measurement.exportToClipboard();
+      });
+      assert.equal(execCommandCalledWith, 'copy');
+      assert.equal(selected, true);
+      assert.equal(removed, true);
+      assert.ok(copiedTextareaValue && copiedTextareaValue.includes('\t'), 'Le TSV doit être copié via le textarea de repli');
+    } finally {
+      global.document.execCommand = origExecCommand;
+      global.document.createElement = origCreateElement;
+    }
+  });
+
+  it('exportToClipboard() ne crashe pas si navigator.clipboard et execCommand sont tous deux indisponibles', async () => {
+    const origExecCommand = global.document.execCommand;
+    Object.defineProperty(global.navigator, 'clipboard', {
+      configurable: true,
+      value: undefined
+    });
+    global.document.execCommand = undefined;
+
+    try {
+      await assert.doesNotReject(async () => {
+        await measurement.exportToClipboard();
+      });
+    } finally {
+      global.document.execCommand = origExecCommand;
+    }
+  });
 });

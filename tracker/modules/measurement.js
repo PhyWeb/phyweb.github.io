@@ -704,11 +704,40 @@ export default class MEASUREMENT {
     const cleanCsv = csv.replace(/^\uFEFF/, '');
     const tsvContent = cleanCsv.replace(/;/g, '\t');
 
-    return navigator.clipboard.writeText(tsvContent).then(() => {
-      showToast("Données copiées dans le presse-papiers !", "is-success");
-    }).catch(err => {
-      console.error("Erreur lors de la copie : ", err);
-      showToast("Erreur lors de la copie.", "is-danger");
-    });
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(tsvContent).then(() => {
+        showToast("Données copiées dans le presse-papiers !", "is-success");
+      }).catch(err => {
+        console.error("Erreur lors de la copie : ", err);
+        showToast("Erreur lors de la copie.", "is-danger");
+      });
+    }
+
+    // Repli pour les contextes HTTP non sécurisés (ex: intranet d'établissement)
+    try {
+      if (typeof document !== 'undefined' && document.body && typeof document.execCommand === 'function') {
+        const textarea = document.createElement('textarea');
+        textarea.value = tsvContent;
+        textarea.setAttribute?.('readonly', '');
+        if (textarea.style) {
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          textarea.style.pointerEvents = 'none';
+        }
+        document.body.appendChild(textarea);
+        textarea.select?.();
+        const copied = document.execCommand('copy');
+        textarea.remove?.();
+        if (copied) {
+          showToast("Données copiées dans le presse-papiers !", "is-success");
+          return Promise.resolve();
+        }
+      }
+    } catch (err) {
+      console.error("Erreur lors de la copie (repli) : ", err);
+    }
+
+    showToast("Impossible de copier dans le presse-papiers dans ce contexte navigateur.", "is-danger");
+    return Promise.resolve();
   }
 }
