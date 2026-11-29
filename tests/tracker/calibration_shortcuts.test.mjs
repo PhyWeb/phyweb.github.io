@@ -404,6 +404,41 @@ describe('Tracker - Gestion des raccourcis clavier pendant l\'étalonnage', () =
         global.cancelAnimationFrame = origCancelAF;
       }
     });
+
+    it('affiche et met à jour le bandeau #calibration-hint pendant les modes origine et échelle', () => {
+      const classes = new Set(['is-hidden']);
+      const hintEl = {
+        textContent: '',
+        classList: {
+          add: (c) => classes.add(c),
+          remove: (c) => classes.delete(c),
+          contains: (c) => classes.has(c)
+        }
+      };
+      const prevQS = global.__querySelectorOverride;
+      global.__querySelectorOverride = (sel) => (sel === '#calibration-hint' ? hintEl : prevQS(sel));
+
+      try {
+        player.enterOriginMode('topright');
+        assert.equal(hintEl.classList.contains('is-hidden'), false);
+        assert.ok(hintEl.textContent.includes('origine'));
+
+        player.exitOriginMode();
+        assert.equal(hintEl.classList.contains('is-hidden'), true);
+
+        player.enterScalenMode();
+        assert.equal(hintEl.classList.contains('is-hidden'), false);
+        assert.ok(hintEl.textContent.includes('1er point'));
+
+        player.onScaleClick({ clientX: 20, clientY: 20 });
+        assert.ok(hintEl.textContent.includes('2e point'));
+
+        player.exitScaleMode();
+        assert.equal(hintEl.classList.contains('is-hidden'), true);
+      } finally {
+        global.__querySelectorOverride = prevQS;
+      }
+    });
   });
 });
 

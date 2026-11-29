@@ -132,8 +132,21 @@ export default class PLAYER {
     if (this.videoCanvas?.style) this.videoCanvas.style.display = "none";
     const frameLabel = $("#frame-label");
     if (frameLabel) frameLabel.innerHTML = "";
+    this._setCalibrationHint(null);
     this.updateScrubber();
     $("#empty-state-container")?.classList?.remove("is-hidden");
+  }
+
+  _setCalibrationHint(text) {
+    const hint = $("#calibration-hint");
+    if (!hint) return;
+    if (text) {
+      hint.textContent = text;
+      hint.classList?.remove("is-hidden");
+    } else {
+      hint.textContent = "";
+      hint.classList?.add("is-hidden");
+    }
   }
 
   updateScrubber() {
@@ -1035,6 +1048,7 @@ export default class PLAYER {
     this.originFlag = _type;
     $("#canvas-shadow").style.display= "block";
     this.videoCanvas.style.zIndex = "100";
+    this._setCalibrationHint("Cliquez sur la vidéo pour placer l'origine des axes — Échap pour annuler");
 
     $("#canvas-shadow").addEventListener("click", this.exitOriginMode);
     this.videoCanvas.removeEventListener("click", this.onClick);
@@ -1055,6 +1069,7 @@ export default class PLAYER {
 
     this.videoCanvas.style.cursor = "crosshair";
     this.originFlag = "none";
+    this._setCalibrationHint(null);
 
     // Suppression du raccourci clavier
     document.removeEventListener("keydown", this.originModeKeyboardShortcut);
@@ -1099,6 +1114,7 @@ export default class PLAYER {
     this.isScaleMode = true;
     $("#canvas-shadow").style.display= "block";
     this.videoCanvas.style.zIndex = "100";
+    this._setCalibrationHint("Cliquez le 1er point du segment d'étalonnage — Échap pour annuler");
 
     $("#segment-button").classList.add("is-active");
 
@@ -1126,6 +1142,7 @@ export default class PLAYER {
     this.segment.x2 = null;
     this.segment.y1 = null;
     this.segment.y2 = null;
+    this._setCalibrationHint(null);
 
     // Suppression du raccourci clavier
     document.removeEventListener("keydown", this.scaleModeKeyboardShortcut);
@@ -1138,6 +1155,7 @@ export default class PLAYER {
     if(this.segment.x1 == null){
       this.segment.x1 = distPoint.x + 0.5;
       this.segment.y1 = distPoint.y + 0.5;
+      this._setCalibrationHint("Cliquez le 2e point du segment d'étalonnage — Échap pour annuler");
     } else{
       const x2 = distPoint.x + 0.5;
       const y2 = distPoint.y + 0.5;
