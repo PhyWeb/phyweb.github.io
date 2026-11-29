@@ -360,5 +360,33 @@ describe('Tracker - Loupe vectorielle (drawMagnifier) et croix nettes (drawCross
     assert.equal(strokeCalls[2].strokeStyle, 'rgba(0, 0, 0, 0.95)');
     assert.equal(strokeCalls[3].strokeStyle, '#4da6ff');
   });
+
+  it('drawMagnifier utilise un lineWidth strictement positif (valide selon la spec Canvas2D)', () => {
+    player.magnifier = true;
+    player.point = { x: 200, y: 150 };
+    player.distPoint = { x: 200 / 640 - 0.5, y: 150 / 480 - 0.5 };
+
+    player.drawMagnifier(0);
+
+    assert.ok(strokeCalls.length >= 1);
+    assert.ok(strokeCalls[0].lineWidth > 0, `lineWidth doit être > 0, reçu ${strokeCalls[0].lineWidth}`);
+  });
+
+  it('onMouseLeave masque la loupe et redessine la frame ; onMouseMove la réaffiche', () => {
+    player.magnifier = true;
+    player.currentFrame = 0;
+
+    // Quand la souris quitte le canvas, drawMagnifier ne doit pas être dessiné (1 seul drawImage pour la vidéo)
+    drawImageCalls = [];
+    player.onMouseLeave();
+    assert.equal(player.isMouseOverCanvas, false);
+    assert.equal(drawImageCalls.length, 1, 'La loupe ne doit plus être dessinée après mouseleave');
+
+    // Quand la souris revient sur le canvas, la loupe est de nouveau dessinée (2 drawImage : vidéo + loupe)
+    drawImageCalls = [];
+    player.onMouseMove({ clientX: 320, clientY: 240 });
+    assert.equal(player.isMouseOverCanvas, true);
+    assert.equal(drawImageCalls.length, 2, 'La loupe doit réapparaître dès mousemove');
+  });
 });
 

@@ -39,8 +39,10 @@ export default class PLAYER {
     this.frameStep = 1;
 
     this.magnifier = false;
+    this.isMouseOverCanvas = true;
 
     this.videoCanvas.addEventListener("mousemove", this.onMouseMove);
+    this.videoCanvas.addEventListener("mouseleave", this.onMouseLeave);
     this.videoCanvas.addEventListener("click", this.onClick);
 
     this.playbackStartTime = 0;
@@ -237,8 +239,8 @@ export default class PLAYER {
     // Tracé des points pointés
     this.drawCrosses();
 
-    // Tracé de la loupe
-    if(this.magnifier === true){
+    // Tracé de la loupe (uniquement si le pointeur est sur le canvas)
+    if(this.magnifier === true && this.isMouseOverCanvas){
       this.drawMagnifier(_frameID);
     }
 
@@ -425,7 +427,7 @@ export default class PLAYER {
     this.ctx.shadowOffsetY = 0;
 
     this.ctx.strokeStyle = "black";
-    this.ctx.lineWidth = 0;
+    this.ctx.lineWidth = 1.5;
     this.ctx.stroke();
     this.ctx.closePath();
 
@@ -799,6 +801,7 @@ export default class PLAYER {
   }
 
   onMouseMove = (ev) => {
+    this.isMouseOverCanvas = true;
     const { point, distPoint } = this.getCanvasCoordinates(ev);
     this.point = point;
     this.distPoint = distPoint;
@@ -822,6 +825,13 @@ export default class PLAYER {
 
     // On redessine uniquement si la loupe est active ou si on est en train de tracer l'échelle (pour voir le trait en direct)
     if (this.magnifier === true || this.segment.x1 != null) {
+      this.drawFrame(this.currentFrame);
+    }
+  }
+
+  onMouseLeave = () => {
+    this.isMouseOverCanvas = false;
+    if (this.magnifier === true) {
       this.drawFrame(this.currentFrame);
     }
   }
