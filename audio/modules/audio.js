@@ -105,9 +105,14 @@ class PhyAudio{
           }
         }
         if (e.data.eventType === 'stop') {
-          if (this.recording && this.data.length > 0) {
-            this.availableData = true;
+          if (this.recording) {
             this.recording = false;
+            if (this.data.length > 0) {
+              this.availableData = true;
+            } else {
+              this.availableData = false;
+              this.recordingCancelled = true;
+            }
           }
         }
       };
@@ -122,6 +127,14 @@ class PhyAudio{
 
   isDataAvailable = () =>{
     if(this.availableData == true && this.data.length > 0){
+      return true;
+    }
+    return false;
+  }
+
+  consumeRecordingCancelled = () => {
+    if (this.recordingCancelled) {
+      this.recordingCancelled = false;
       return true;
     }
     return false;
@@ -143,6 +156,8 @@ class PhyAudio{
   startRecording = (_length) =>{
     this.startTime = performance.now();
     this.data.length = 0;
+    this.availableData = false;
+    this.recordingCancelled = false;
     this.recording = true;
     this.recordLength = _length;
   }
@@ -151,6 +166,14 @@ class PhyAudio{
     this.recordLength = (performance.now() - this.startTime) / 1000;
     if (this.processorNode) {
       this.processorNode.port.postMessage({ eventType: 'flush' });
+    } else if (this.recording) {
+      this.recording = false;
+      if (this.data.length > 0) {
+        this.availableData = true;
+      } else {
+        this.availableData = false;
+        this.recordingCancelled = true;
+      }
     }
   }
 

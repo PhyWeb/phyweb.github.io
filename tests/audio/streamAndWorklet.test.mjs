@@ -398,17 +398,31 @@ describe('Audio - Gestion du flux micro et arrêt anticipé (audio.js)', () => {
       assert.equal(audio.recording, false, 'recording passe à false à la réception de stop');
     });
 
-    it('la réception de l\'événement stop ne valide pas les données si le buffer est encore vide', async () => {
+    it('la réception de l\'événement stop avec buffer vide arrête l\'enregistrement et signale l\'annulation sans bloquer l\'UI', async () => {
       const audio = new PhyAudio(2048);
       await audio.startAudio('REC');
 
-      audio.recording = true;
+      audio.startRecording(1);
       audio.data = [];
 
       audio.processorNode.port.onmessage({ data: { eventType: 'stop' } });
 
-      assert.equal(audio.availableData, undefined, 'availableData reste undefined si data est vide');
-      assert.equal(audio.recording, true, 'recording reste true');
+      assert.equal(audio.availableData, false, 'availableData doit rester false si data est vide');
+      assert.equal(audio.recording, false, 'recording doit passer à false pour ne pas bloquer l\'UI');
+      assert.equal(audio.consumeRecordingCancelled(), true, 'consumeRecordingCancelled() doit signaler l\'annulation une fois');
+      assert.equal(audio.consumeRecordingCancelled(), false, 'consumeRecordingCancelled() doit se réinitialiser après lecture');
+    });
+
+    it('stopRecording() sans processorNode actif ne laisse pas recording bloqué à true', () => {
+      const audio = new PhyAudio(2048);
+      audio.startRecording(1);
+      audio.processorNode = null;
+
+      audio.stopRecording();
+
+      assert.equal(audio.recording, false);
+      assert.equal(audio.availableData, false);
+      assert.equal(audio.consumeRecordingCancelled(), true);
     });
 
     it('getRecord() concatène fidèlement les chunks de tailles hétérogènes (flush partiel)', () => {

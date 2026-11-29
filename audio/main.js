@@ -1628,6 +1628,13 @@ function recordDraw() {
 		$("#stop-sample-button").classList.add("is-hidden");
 
 		recordGraphDraw(audio.getRecord(), recSampleRate);
+	} else if (audio.consumeRecordingCancelled()) {
+		// Arrêt anticipé avant capture de données : rétablir les contrôles d'acquisition
+		$("#sample-length-input").classList.remove("is-hidden");
+		$("#sample-progress-bar").classList.add("is-hidden");
+		$("#sample-button").classList.remove("is-hidden");
+		$("#stop-sample-button").classList.add("is-hidden");
+		showToast("Enregistrement trop court : aucune donnée capturée.", "is-warning");
 	}
 }
 
