@@ -1208,11 +1208,13 @@ describe('Tracker - Export sans vidéo chargée ou sans pointage (Protection con
   it('exportToClipboard() doit copier les données avec la ligne d\'unités (format 2 lignes compatible Grapher)', async () => {
     let writtenText = null;
     const originalClipboard = global.navigator.clipboard;
+    const originalQSOverride = global.__querySelectorOverride;
     global.navigator.clipboard = {
       writeText: async (text) => {
         writtenText = text;
       }
     };
+    global.__querySelectorOverride = (sel) => (sel === '#scale-input' ? { value: '1' } : null);
 
     try {
       const measurement = new MEASUREMENT();
@@ -1241,17 +1243,20 @@ describe('Tracker - Export sans vidéo chargée ou sans pointage (Protection con
       assert.ok(lines[2].includes('0,1'));
     } finally {
       global.navigator.clipboard = originalClipboard;
+      global.__querySelectorOverride = originalQSOverride;
     }
   });
 
   it('exportToClipboard() ne doit JAMAIS polluer le presse-papiers avec le caractère BOM \\uFEFF', async () => {
     let writtenText = null;
     const originalClipboard = global.navigator.clipboard;
+    const originalQSOverride = global.__querySelectorOverride;
     global.navigator.clipboard = {
       writeText: async (text) => {
         writtenText = text;
       }
     };
+    global.__querySelectorOverride = (sel) => (sel === '#scale-input' ? { value: '1' } : null);
 
     try {
       const measurement = new MEASUREMENT();
@@ -1288,6 +1293,7 @@ describe('Tracker - Export sans vidéo chargée ou sans pointage (Protection con
       assert.equal(headers[0].length, 1, 'La longueur du nom de variable "t" doit être exactement 1');
     } finally {
       global.navigator.clipboard = originalClipboard;
+      global.__querySelectorOverride = originalQSOverride;
     }
   });
 });
@@ -1575,5 +1581,135 @@ describe('Tracker - setPointPerFrame (Réduction destructive)', () => {
     if (modalConfirmCallback) modalConfirmCallback();
     
     assert.equal(measurement.series.length, 3, "La série doit être amputée après confirmation");
+  });
+});
+
+describe('Tracker - Validation de #scale-input avant export (hasValidScaleInput)', () => {
+  let measurement;
+  let scaleInputElement;
+  let removedClasses;
+  let clipboardWriteCalled;
+  const originalQSOverride = global.__querySelectorOverride;
+  const originalClipboard = global.navigator?.clipboard;
+
+  const createMockElement = () => ({
+    value: '1',
+    textContent: '',
+    innerHTML: '',
+    style: {},
+    classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    setAttribute: () => {},
+    removeAttribute: () => {},
+    appendChild: () => {},
+    remove: () => {},
+    children: []
+  });
+
+  beforeEach(() => {
+    measurement = new MEASUREMENT();
+    removedClasses = [];
+    clipboardWriteCalled = false;
+
+    scaleInputElement = createMockElement();
+    scaleInputElement.value = '1';
+    scaleInputElement.classList = {
+      add: () => {},
+      remove: (cls) => { removedClasses.push(cls); },
+      toggle: () => {},
+      contains: () => false
+    };
+
+    global.__querySelectorOverride = (sel) => {
+      if (sel === '#scale-input') return scaleInputElement;
+      return createMockElement();
+    };
+
+    if (global.navigator) {
+      Object.defineProperty(global.navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async () => { clipboardWriteCalled = true; }
+        }
+      });
+    }
+
+    const fakePlayer = { setFrame: () => {} };
+    measurement.init({
+      width: 1000,
+      height: 1000,
+      duration: 1000,
+      frames: [{}, {}],
+      timestamps: [0.0, 0.033]
+    }, fakePlayer);
+    measurement.changeValue(0, 0, 0.5, 0.5);
+  });
+
+  afterEach(() => {
+    global.__querySelectorOverride = originalQSOverride;
+    if (global.navigator) {
+      Object.defineProperty(global.navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard
+      });
+    }
+  });
+
+  it('retourne true si aucun segment d\'étalonnage n\'est tracé, même si #scale-input est vide ou <= 0', () => {
+    assert.equal(measurement.isCalibrated, false);
+    scaleInputElement.value = '';
+    assert.equal(measurement.hasValidScaleInput(), true);
+    scaleInputElement.value = '0';
+    assert.equal(measurement.hasValidScaleInput(), true);
+    scaleInputElement.value = '-5';
+    assert.equal(measurement.hasValidScaleInput(), true);
+  });
+
+  it('valide correctement les valeurs positives (point ou virgule) lorsqu\'un segment est tracé', () => {
+    measurement.scale.scaleSegment = { x1: 0, y1: 0, x2: 0.5, y2: 0 };
+    assert.equal(measurement.isCalibrated, true);
+
+    scaleInputElement.value = '2.5';
+    assert.equal(measurement.hasValidScaleInput(), true);
+
+    scaleInputElement.value = '1,25';
+    assert.equal(measurement.hasValidScaleInput(), true);
+  });
+
+  it('retourne false si étalonné et que #scale-input est vide, nul, négatif ou non numérique', () => {
+    measurement.scale.scaleSegment = { x1: 0, y1: 0, x2: 0.5, y2: 0 };
+
+    for (const invalidVal of ['', '   ', '0', '-1', '-0.5', 'abc']) {
+      scaleInputElement.value = invalidVal;
+      assert.equal(
+        measurement.hasValidScaleInput(),
+        false,
+        `hasValidScaleInput() devrait retourner false pour "${invalidVal}"`
+      );
+    }
+  });
+
+  it('bloque downloadData() et exportToClipboard() quand étalonné avec #scale-input invalide', async () => {
+    measurement.scale.scaleSegment = { x1: 0, y1: 0, x2: 0.5, y2: 0 };
+    scaleInputElement.value = '2';
+    measurement.scale.update(1);
+    assert.equal(measurement.scale.value, 4);
+
+    // L'utilisateur vide ou invalide le champ après étalonnage
+    scaleInputElement.value = '0';
+
+    const downloaded = measurement.downloadData('pw', 'pointage');
+    assert.equal(downloaded, false, 'downloadData() doit être bloqué et retourner false');
+
+    await measurement.exportToClipboard();
+    assert.equal(clipboardWriteCalled, false, 'exportToClipboard() ne doit pas écrire dans le presse-papiers');
+  });
+
+  it('nettoie la classe has-background-danger de #scale-input lors de init()', () => {
+    assert.ok(
+      removedClasses.includes('has-background-danger'),
+      'init() doit retirer has-background-danger sur #scale-input'
+    );
   });
 });

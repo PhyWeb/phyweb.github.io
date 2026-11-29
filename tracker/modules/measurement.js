@@ -164,6 +164,21 @@ export default class MEASUREMENT {
     return Boolean(this.scale && this.scale.isCalibrated);
   }
 
+  /**
+   * Vérifie que la distance d'étalonnage (#scale-input) est valide.
+   * Retourne toujours true si aucun segment d'étalonnage n'a été tracé.
+   * @returns {boolean}
+   */
+  hasValidScaleInput(){
+    if(!this.isCalibrated) return true;
+    const scaleInputEl = $("#scale-input");
+    if(!scaleInputEl) return true;
+    const rawVal = scaleInputEl.value;
+    const cleanVal = typeof rawVal === "string" ? rawVal.trim().replace(",", ".") : rawVal;
+    const val = parseFloat(cleanVal);
+    return isNumber(cleanVal) && Number.isFinite(val) && val > 0;
+  }
+
   updateUnits(){
     const unit = this.isCalibrated ? "m" : "";
     for(let i = 1; i < this.series.length; i++){
@@ -236,6 +251,7 @@ export default class MEASUREMENT {
     
     $("#ppf-input").value = 1;
     $("#scale-input").value = 1;
+    $("#scale-input")?.classList?.remove("has-background-danger");
     if ($("#frame-step-input")) $("#frame-step-input").value = 1;
 
     const topright = $("#topright");
@@ -632,10 +648,15 @@ export default class MEASUREMENT {
   }
 
   downloadData(_type, _name, _options = {}){
+    if(!this.hasValidScaleInput()){
+      showToast("La distance d'étalonnage (d) est invalide. Veuillez saisir une valeur strictement positive.", "is-warning");
+      return false;
+    }
+
     let series = this.getExportSeries();
     if(!series || series.length === 0 || (series[0] && series[0].length === 0)){
       showToast("Aucune donnée à télécharger.", "is-warning");
-      return;
+      return false;
     }
 
     let file;
@@ -651,9 +672,15 @@ export default class MEASUREMENT {
       file = exportToRW3(series, false, "Pointage PhyWeb Tracker");
     }
     downloadFile(file, _type, _name);
+    return true;
   }
 
   exportToClipboard() {
+    if(!this.hasValidScaleInput()){
+      showToast("La distance d'étalonnage (d) est invalide. Veuillez saisir une valeur strictement positive.", "is-warning");
+      return;
+    }
+
     const series = this.getExportSeries();
     if(!series || series.length === 0 || (series[0] && series[0].length === 0)){
       showToast("Aucune donnée à copier.", "is-warning");

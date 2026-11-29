@@ -141,7 +141,18 @@ $("#mesures-button").addEventListener("click", ()=>{
   if (player.decodedVideo) player.drawFrame(player.currentFrame);
 });
 
+function ensureValidScaleForExport() {
+  if (!measurement.hasValidScaleInput()) {
+    showToast("La distance d'étalonnage (d) est invalide. Veuillez saisir une valeur strictement positive avant d'exporter.", "is-warning");
+    $("#etalonnage-button")?.click();
+    $("#scale-input")?.focus();
+    return false;
+  }
+  return true;
+}
+
 $("#save-button").addEventListener("click", () => {
+  if (!ensureValidScaleForExport()) return;
   const series = measurement.getExportSeries();
   if (!series || series.length === 0 || (series[0] && series[0].length === 0)) {
     showToast("Aucune donnée à sauvegarder. Veuillez d'abord charger une vidéo et effectuer un pointage.", "is-warning");
@@ -151,6 +162,7 @@ $("#save-button").addEventListener("click", () => {
 });
 
 $("#send-to-grapher-button").addEventListener("click", async () => {
+  if (!ensureValidScaleForExport()) return;
   const series = measurement.getExportSeries();
   if (!series || series.length === 0 || (series[0] && series[0].length === 0)) {
     showToast("Aucune donnée à exporter vers Grapher. Veuillez d'abord charger une vidéo et effectuer un pointage.", "is-warning");
@@ -521,6 +533,7 @@ $("#clear-row").addEventListener("click", ()=> {
 });
 
 $("#copy-table-button").addEventListener("click", ()=> {
+  if (!ensureValidScaleForExport()) return;
   measurement.exportToClipboard()
 });
 
@@ -558,19 +571,26 @@ $("#rw3-button").addEventListener("click", ()=>{
 });
 
 $("#download-file-button").addEventListener("click", ()=>{
+  if (!ensureValidScaleForExport()) {
+    common.modalManager.closeAllModals();
+    return;
+  }
   let filename = "pointage";
   if($("#file-name-input").value !== ""){
     filename = $("#file-name-input").value;
   }
+  let downloaded = false;
   if($("#pw-button").classList.contains("is-link")){
-    measurement.downloadData("pw", filename);
+    downloaded = measurement.downloadData("pw", filename);
   } else if($("#csv-button").classList.contains("is-link")){
-    measurement.downloadData("csv", filename);
+    downloaded = measurement.downloadData("csv", filename);
   } else{
-    measurement.downloadData("rw3", filename);
+    downloaded = measurement.downloadData("rw3", filename);
   }
 
-  markAsSaved();
+  if (downloaded) {
+    markAsSaved();
+  }
   common.modalManager.closeAllModals();
 });
 
