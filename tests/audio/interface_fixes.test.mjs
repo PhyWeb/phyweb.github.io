@@ -226,4 +226,20 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
       '#file-name-input ne doit pas dupliquer la validation Entrée via keyup'
     );
   });
+
+  it('audio/main.js appelle rtFourierChart.reflow() au démarrage en mode complet', () => {
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const main = fs.readFileSync(mainPath, 'utf8');
+
+    const completeModeMatch = main.match(/\$\("#complete-mode-button"\)\.addEventListener\("click",[\s\S]*?\n\}\);/);
+    assert.ok(completeModeMatch, 'Le gestionnaire de #complete-mode-button doit être présent');
+    assert.ok(
+      completeModeMatch[0].includes('rtWaveChart.reflow();'),
+      'rtWaveChart.reflow() doit être appelé au démarrage en mode complet'
+    );
+    assert.ok(
+      completeModeMatch[0].includes('rtFourierChart.reflow();'),
+      'rtFourierChart.reflow() doit être appelé au démarrage en mode complet pour éviter le graphique tronqué'
+    );
+  });
 });

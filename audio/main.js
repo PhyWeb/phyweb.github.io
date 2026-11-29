@@ -267,7 +267,7 @@ $("#simple-mode-button").addEventListener("click", async ()=>{
   $("#sav-graph-container").style.marginBottom = "0px";
 
   // Rafraîchissement des graphiques
-	rtWaveChart.reflow();
+  rtWaveChart.reflow();
 
   draw();
 });
@@ -284,7 +284,8 @@ $("#complete-mode-button").addEventListener("click", async ()=>{
   simpleMode = false;
 
   // Rafraîchissement des graphiques
-	rtWaveChart.reflow();
+  rtWaveChart.reflow();
+  rtFourierChart.reflow();
 
   paused = false;
 
