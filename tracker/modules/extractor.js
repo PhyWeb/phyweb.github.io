@@ -520,9 +520,28 @@ export default class EXTRACTOR {
         this.height = videoStream.height;
       }
 
+      const parseFrameRate = (rate) => {
+        if (typeof rate === "number") return Number.isFinite(rate) && rate > 0 ? rate : 0;
+        if (typeof rate !== "string") return 0;
+        const trimmed = rate.trim();
+        if (!trimmed) return 0;
+        if (trimmed.includes("/")) {
+          const [num, den] = trimmed.split("/").map(Number);
+          if (Number.isFinite(num) && Number.isFinite(den) && num > 0 && den > 0) {
+            return num / den;
+          }
+          return 0;
+        }
+        const parsed = parseFloat(trimmed);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      };
+
       this.nbSamples = parseInt(videoStream.nb_frames) || 0;
-      this.duration = videoStream.duration > 0 ? videoStream.duration : info.duration; 
-      this.fps = (this.duration > 0 && this.nbSamples > 0) ? (this.nbSamples / this.duration) : 30;
+      this.duration = videoStream.duration > 0 ? videoStream.duration : info.duration;
+      const streamFps = parseFrameRate(videoStream.avg_frame_rate) || parseFrameRate(videoStream.r_frame_rate);
+      this.fps = (this.duration > 0 && this.nbSamples > 0)
+        ? (this.nbSamples / this.duration)
+        : (streamFps > 0 ? streamFps : 30);
       this.config = await this.demuxer.getDecoderConfig("video");
 
       const support = await VideoDecoder.isConfigSupported(this.config);
@@ -717,11 +736,18 @@ export default class EXTRACTOR {
           firstFrameTimestamp = frame.timestamp;
         }
 
-        let progress = durationReduction
-          ? (this.decodedVideo.duration > 0
-              ? Math.min(100, Math.max(0, ((frame.timestamp - firstFrameTimestamp) / 1e3 + (frame.duration / 1e3)) / this.decodedVideo.duration * 100))
-              : 100)
-          : (this.nbSamples ? ((savedFrameCount + 1) / this.nbSamples * 100) : 100);
+        let progress;
+        if (durationReduction) {
+          progress = this.decodedVideo.duration > 0
+            ? Math.min(100, Math.max(0, ((frame.timestamp - firstFrameTimestamp) / 1e3 + ((frame.duration || 0) / 1e3)) / this.decodedVideo.duration * 100))
+            : 100;
+        } else if (this.nbSamples > 0) {
+          progress = Math.min(100, Math.max(0, (decodedFrameCount / this.nbSamples) * 100));
+        } else if (this.decodedVideo.duration > 0) {
+          progress = Math.min(100, Math.max(0, ((frame.timestamp - firstFrameTimestamp) / 1e3 + ((frame.duration || 0) / 1e3)) / this.decodedVideo.duration * 100));
+        } else {
+          progress = 100;
+        }
 
         let progressEl = $("#extract-decode-progress");
         if (progressEl) progressEl.value = Math.ceil(progress);
