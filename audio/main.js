@@ -372,10 +372,19 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 	}
 
 	if(tabManager.activeTab == 0){
+		if(!rtWaveData || !rtWaveData.data || rtWaveData.data.length === 0){
+			showToast("Aucune donnée temps réel à copier.", "is-warning");
+			common.modalManager.closeAllModals();
+			return;
+		}
+		const savedFourierData = simpleMode
+			? null
+			: (rtFourierData ? rtFourierData.clone() : computeFourier(rtWaveData, baseSampleRate));
+
 		saves.push({
 			name: text,
-			linearData: rtWaveData,
-			fLinearData: rtFourierData,
+			linearData: rtWaveData.clone(),
+			fLinearData: savedFourierData,
 			fTemporalData: [],
 			recordedSampleRateLvl: 1,
 			displaySampleRateLvl: 1,
@@ -385,10 +394,15 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 		});
 	}
 	else{
+		if(!recWaveData || !recWaveData.data || recWaveData.data.length === 0){
+			showToast("Aucune donnée d'acquisition à copier.", "is-warning");
+			common.modalManager.closeAllModals();
+			return;
+		}
 		saves.push({
 			name: text,
-			linearData: recWaveData,
-			fLinearData: recFourierData,
+			linearData: recWaveData.clone(),
+			fLinearData: recFourierData ? recFourierData.clone() : null,
 			fTemporalData: [],
 			recordedSampleRateLvl: baseSampleRate / recordedSampleRate,
 			displaySampleRateLvl: baseSampleRate / recordedSampleRate,

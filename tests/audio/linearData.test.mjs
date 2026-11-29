@@ -324,4 +324,49 @@ describe('Audio - Sous-échantillonnage temporel (LinearData.getData)', () => {
       assert.equal(res.length, 0);
     });
   });
+
+  describe('Clonage indépendant (LinearData.clone)', () => {
+    it('clone un Float32Array (spectre RT) de manière isolée contre les mutations in-place', () => {
+      const spectrum = new Float32Array([100, 250, 500, 125]);
+      const original = new LinearData(spectrum, 11.71875);
+
+      const snapshot = original.clone();
+
+      assert.notStrictEqual(snapshot, original);
+      assert.notStrictEqual(snapshot.data, original.data);
+      assert.ok(snapshot.data instanceof Float32Array);
+      assert.equal(snapshot.step, 11.71875);
+      assert.deepEqual(Array.from(snapshot.data), [100, 250, 500, 125]);
+
+      // Simulation de l'écrasement in-place par computeFourier en temps réel
+      original.data.fill(0);
+      original.data[0] = 9999;
+
+      assert.deepEqual(Array.from(snapshot.data), [100, 250, 500, 125], 'Le snapshot ne doit pas être affecté par une mutation ultérieure');
+    });
+
+    it('clone un Int16Array et un Array standard en conservant le type et le pas', () => {
+      const wave = new LinearData(new Int16Array([-1000, 0, 1000]), 1 / 48000);
+      const waveClone = wave.clone();
+      assert.ok(waveClone.data instanceof Int16Array);
+      assert.notStrictEqual(waveClone.data, wave.data);
+      assert.equal(waveClone.step, 1 / 48000);
+      wave.data[0] = 42;
+      assert.equal(waveClone.data[0], -1000);
+
+      const arr = new LinearData([1, 2, 3], 0.5);
+      const arrClone = arr.clone();
+      assert.ok(Array.isArray(arrClone.data));
+      assert.notStrictEqual(arrClone.data, arr.data);
+      arr.data[1] = 99;
+      assert.equal(arrClone.data[1], 2);
+    });
+
+    it('gère data null ou undefined sans erreur', () => {
+      const empty = new LinearData(null, 2);
+      const cloned = empty.clone();
+      assert.equal(cloned.data, null);
+      assert.equal(cloned.step, 2);
+    });
+  });
 });

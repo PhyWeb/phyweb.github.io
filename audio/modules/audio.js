@@ -455,6 +455,20 @@ class LinearData {
   }
 
   /**
+   * Retourne une copie indépendante (deep copy du buffer) de cette instance LinearData.
+   * @returns {LinearData}
+   */
+  clone() {
+    if (!this.data) {
+      return new LinearData(this.data, this.step);
+    }
+    const clonedData = typeof this.data.slice === 'function'
+      ? this.data.slice()
+      : Array.from(this.data);
+    return new LinearData(clonedData, this.step);
+  }
+
+  /**
    * Retourne la durée totale du signal en secondes.
    * @returns {number}
    */
