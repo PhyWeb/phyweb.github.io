@@ -537,7 +537,8 @@ export default class PLAYER {
   }
 
   previousFrame(){
-    if(this.currentFrame > 0){this.setFrame(this.currentFrame - 1);}
+    const origin = this.measurement?.originFrame ?? 0;
+    if(this.currentFrame > origin){this.setFrame(this.currentFrame - 1);}
   }
 
   nextFrame(){

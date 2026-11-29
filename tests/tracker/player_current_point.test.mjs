@@ -307,5 +307,20 @@ describe('Tracker - Synchronisation de currentPoint (clearRow, clearTable, setPo
       emptyMeasurement.setPointPerFrame(3);
     });
   });
+
+  it('previousFrame() ne doit pas réinitialiser currentPoint si on est déjà sur originFrame (> 0)', () => {
+    measurement.setPointPerFrame(2, player);
+    player.setOriginFrame(1);
+    assert.equal(player.currentFrame, 1);
+
+    // Saisie du 1er point sur l'image d'origine
+    player.onClick({ clientX: 10, clientY: 10 });
+    assert.equal(player.currentPoint, 1);
+
+    // Flèche gauche alors qu'on est déjà sur originFrame : ne doit pas réinitialiser currentPoint
+    player.previousFrame();
+    assert.equal(player.currentFrame, 1);
+    assert.equal(player.currentPoint, 1);
+  });
 });
 
