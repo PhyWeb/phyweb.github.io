@@ -540,6 +540,11 @@ $("#ppf-input").addEventListener("change", (e)=> {
 });
 
 // TABLE CONTROLS
+$("#undo-point-button")?.addEventListener("click", (e) => {
+  player.undoLastPoint();
+  e.currentTarget?.blur?.();
+});
+
 $("#clear-table-button").addEventListener("click", ()=> {
   alertModal({
     type: "warning",
@@ -565,6 +570,11 @@ $("#clear-row").addEventListener("click", ()=> {
 $("#copy-table-button").addEventListener("click", ()=> {
   if (!ensureValidScaleForExport()) return;
   measurement.exportToClipboard()
+});
+
+$("#mesures-send-to-grapher-button")?.addEventListener("click", (e) => {
+  $("#send-to-grapher-button")?.click();
+  e.currentTarget?.blur?.();
 });
 
 // DOWNLOAD

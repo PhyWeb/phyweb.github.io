@@ -382,24 +382,31 @@
               </table>
             </div>
           </div>
-          <div class="is-flex-shrink-0 level mb-3">
-            <div class="level-item">
-              <button class="button p-2" id="clear-row" style="height:52px;width:52px" title="Vider la ligne">
-                <img src="../common/assets/row.svg" height="30" width="36"/>
+          <div class="is-flex-shrink-0 px-2 pb-2">
+            <div class="is-flex is-justify-content-space-between mb-2" style="gap: 0.35rem;">
+              <button type="button" class="button p-2" id="undo-point-button" style="height:46px;width:46px" title="Annuler le dernier point (Ctrl+Z)" aria-label="Annuler le dernier point">
+                <span class="icon is-medium">
+                  <i class="fa-solid fa-rotate-left fa-lg"></i>
+                </span>
               </button>
-            </div>
-            <div class="level-item">
-              <button class="button p-2" id="clear-table-button" title="Vider le tableau" style="height:52px;width:52px">
-                <img src="../common/assets/table.svg" height="30" width="36"/>
+              <button type="button" class="button p-2" id="clear-row" style="height:46px;width:46px" title="Vider la ligne (Suppr)" aria-label="Vider la ligne">
+                <img src="../common/assets/row.svg" height="26" width="32"/>
               </button>
-            </div>
-            <div class="level-item">
-              <button class="button " id="copy-table-button" title="Copier le tableau dans le presse-papier" style="height:52px;width:52px">
-                <span class="icon is-large">
-                  <i class="fa-solid fa-copy fa-2xl"></i>
+              <button type="button" class="button p-2" id="clear-table-button" title="Vider le tableau" aria-label="Vider le tableau" style="height:46px;width:46px">
+                <img src="../common/assets/table.svg" height="26" width="32"/>
+              </button>
+              <button type="button" class="button p-2" id="copy-table-button" title="Copier le tableau dans le presse-papier" aria-label="Copier le tableau dans le presse-papier" style="height:46px;width:46px">
+                <span class="icon is-medium">
+                  <i class="fa-solid fa-copy fa-lg"></i>
                 </span>
               </button>
             </div>
+            <button type="button" class="button is-primary is-fullwidth" id="mesures-send-to-grapher-button" title="Ouvrir les mesures dans PhyWeb Grapher">
+              <span class="icon">
+                <i class="fa-solid fa-chart-line"></i>
+              </span>
+              <span>Envoyer vers Grapher</span>
+            </button>
           </div>
         </div>
       </div>
