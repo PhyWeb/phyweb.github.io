@@ -176,9 +176,19 @@ export default class PLAYER {
     // Vérification du fichier et démarrage de l'extraction
     if(typeof _file === "string"){
       fetch(_file)
-      .then(res => res.blob()) 
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ${res.statusText || ""}`.trim());
+        }
+        return res.blob();
+      })
       .then(blob => {
         this.extractor.checkSize(blob, checksizeCB, decodedVideoCB, _forceFilesize);
+      })
+      .catch(err => {
+        console.error("Erreur lors du chargement de la vidéo :", err);
+        showToast("Impossible de charger la vidéo demandée.", "is-danger");
+        $("#new-modal")?.classList.add("is-active");
       });
     } else {
       this.extractor.checkSize(_file, checksizeCB, decodedVideoCB, _forceFilesize);

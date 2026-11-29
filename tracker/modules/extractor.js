@@ -247,11 +247,13 @@ export default class EXTRACTOR {
     let chunksize = 1024 * 1024;
     let fileSize = _file.size;
     let offset = 0;
+    let isReady = false;
     this._chunkQueue = [];
 
     if(this.mp4boxfile) this.mp4boxfile.flush();
     this.mp4boxfile = MP4Box.createFile(true);
     this.mp4boxfile.onError = (e) => {
+      this.abortFlag = true;
       this._closeDecoder();
       console.error("MP4Box error: ", e);
       if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
@@ -259,27 +261,41 @@ export default class EXTRACTOR {
       $("#new-modal")?.classList.add("is-active");
     };
     this.mp4boxfile.onReady = (info) => {
+      isReady = true;
       this._onReadyMP4Box(info);
     }
     this.mp4boxfile.onSamples = (track_id, ref, samples) => this.onSamples(samples);
 
+    const handleReadError = () => {
+      this.abortFlag = true;
+      this._closeDecoder();
+      if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
+      showToast("Erreur lors de la lecture du fichier.", "is-danger");
+      $("#new-modal")?.classList.add("is-active");
+    };
+
     var onBlockRead = async (evt) => {
       if(this.abortFlag) return;
       if (offset >= fileSize) {
-        this.mp4boxfile.flush(); 
+        this.mp4boxfile.flush();
+        if (!isReady && !this.abortFlag) {
+          this.abortFlag = true;
+          this._closeDecoder();
+          if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
+          showToast("Fichier vidéo invalide ou non reconnu.", "is-danger");
+          $("#new-modal")?.classList.add("is-active");
+        }
         return;
       }
       if (evt.target.error == null) {
         let progressEl = $("#checksize-progress");
-        if(progressEl) progressEl.value = Math.ceil(100*offset/fileSize);
+        if(progressEl && fileSize > 0) progressEl.value = Math.ceil(100*offset/fileSize);
         let buffer = evt.target.result;
         buffer.fileStart = offset;
         this.mp4boxfile.appendBuffer(buffer);
         offset += evt.target.result.byteLength;
       } else {
-        if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
-        showToast("Erreur lors de la lecture du fichier.", "is-danger");
-        $("#new-modal")?.classList.add("is-active");
+        handleReadError();
         return;
       }
 
@@ -295,6 +311,7 @@ export default class EXTRACTOR {
       var r = new FileReader();
       var blob = _f.slice(_offset, _length + _offset);
       r.onload = onBlockRead;
+      r.onerror = handleReadError;
       r.readAsArrayBuffer(blob);
     }
     readBlock(offset, chunksize, _file);
@@ -362,6 +379,30 @@ export default class EXTRACTOR {
       codedWidth: this.track.video.width,
       description: getDescription(trackObj),
     };
+
+    if (typeof VideoDecoder !== "undefined" && typeof VideoDecoder.isConfigSupported === "function") {
+      VideoDecoder.isConfigSupported(this.config)
+        .then((support) => {
+          if (this.abortFlag) return;
+          if (!support || !support.supported) {
+            this.abortFlag = true;
+            this._closeDecoder();
+            showToast(`Codec vidéo non supporté (${this.config.codec}). Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).`, "is-danger");
+            $("#new-modal")?.classList.add("is-active");
+            return;
+          }
+          this._finalizeCheckSize();
+        })
+        .catch((err) => {
+          console.warn("VideoDecoder.isConfigSupported error:", err);
+          if (this.abortFlag) return;
+          this.abortFlag = true;
+          this._closeDecoder();
+          showToast(`Codec vidéo non supporté (${this.config.codec}).`, "is-danger");
+          $("#new-modal")?.classList.add("is-active");
+        });
+      return;
+    }
 
     this._finalizeCheckSize();
   }
@@ -736,7 +777,21 @@ export default class EXTRACTOR {
       },
     });
 
-    this.decoder.configure(this.config);
+    try {
+      this.decoder.configure(this.config);
+    } catch (e) {
+      console.error("VideoDecoder configure error:", e);
+      this._closeDecoder();
+      if ($("#extract-loading-modal")) $("#extract-loading-modal").remove();
+      let msg = "Erreur lors de l'initialisation du décodeur vidéo.";
+      if (e && e.name === "NotSupportedError") {
+        msg = "Codec vidéo non supporté. Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).";
+      }
+      showToast(msg, "is-danger");
+      $("#new-modal")?.classList.add("is-active");
+      this.triggerFinish(true);
+      return;
+    }
 
     if (this.demuxerType === 'mp4box' || (this.mp4boxfile && !this.demuxer)) {
       const trackId = this.track?.id ?? this.info?.videoTracks?.[0]?.id;
@@ -753,56 +808,65 @@ export default class EXTRACTOR {
         const reader = this.demuxer.read("video", startS, undefined, 1).getReader();
 
         const processStream = async () => {
-          while (!canceled && !this._finishTriggered && !this._isCanceled) {
-            if (this._pendingBitmapsCount > 15 || (this.decoder && this.decoder.decodeQueueSize > 60)) {
-              await new Promise((resolve) => setTimeout(resolve, 50));
-              continue;
-            }
-            
-            const { done, value: chunk } = await reader.read();
-            
-            if (done) {
-               this._allSamplesReceived = true;
-               if (this.decoder && this.decoder.decodeQueueSize === 0 && !this._finishTriggered) {
-                  this.triggerFinish(false);
-               } else if (!this._finishTriggered) {
-                  const finishCheck = setInterval(() => {
-                    if (!this.decoder || this.decoder.decodeQueueSize === 0 || this._finishTriggered) {
-                      clearInterval(finishCheck);
-                      this.triggerFinish(false);
-                    }
-                  }, 50);
-               }
-               break;
-            }
-            
-            if (chunk) {
-              try {
-                if (this.decoder && this.decoder.state === "configured") {
-                  this.decoder.decode(chunk);
-                }
-              } catch (e) {
-                if (e.name === "DataError" || (e.message && e.message.includes("key frame"))) {
-                  const buffer = new ArrayBuffer(chunk.byteLength);
-                  chunk.copyTo(buffer);
-                  const chunkToDecode = new EncodedVideoChunk({
-                    type: "key",
-                    timestamp: chunk.timestamp,
-                    duration: chunk.duration,
-                    data: buffer
-                  });
-                  try {
-                    if (this.decoder && this.decoder.state === "configured") {
-                      this.decoder.decode(chunkToDecode);
-                    }
-                  } catch (e2) {
-                    // Ignore l'erreur secondaire
+          try {
+            while (!canceled && !this._finishTriggered && !this._isCanceled) {
+              if (this._pendingBitmapsCount > 15 || (this.decoder && this.decoder.decodeQueueSize > 60)) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                continue;
+              }
+              
+              const { done, value: chunk } = await reader.read();
+              
+              if (done) {
+                 this._allSamplesReceived = true;
+                 if (this.decoder && this.decoder.decodeQueueSize === 0 && !this._finishTriggered) {
+                    this.triggerFinish(false);
+                 } else if (!this._finishTriggered) {
+                    const finishCheck = setInterval(() => {
+                      if (!this.decoder || this.decoder.decodeQueueSize === 0 || this._finishTriggered) {
+                        clearInterval(finishCheck);
+                        this.triggerFinish(false);
+                      }
+                    }, 50);
+                 }
+                 break;
+              }
+              
+              if (chunk) {
+                try {
+                  if (this.decoder && this.decoder.state === "configured") {
+                    this.decoder.decode(chunk);
                   }
-                } else {
-                  console.error("Decoder decode error:", e);
+                } catch (e) {
+                  if (e.name === "DataError" || (e.message && e.message.includes("key frame"))) {
+                    const buffer = new ArrayBuffer(chunk.byteLength);
+                    chunk.copyTo(buffer);
+                    const chunkToDecode = new EncodedVideoChunk({
+                      type: "key",
+                      timestamp: chunk.timestamp,
+                      duration: chunk.duration,
+                      data: buffer
+                    });
+                    try {
+                      if (this.decoder && this.decoder.state === "configured") {
+                        this.decoder.decode(chunkToDecode);
+                      }
+                    } catch (e2) {
+                      // Ignore l'erreur secondaire
+                    }
+                  } else {
+                    console.error("Decoder decode error:", e);
+                  }
                 }
               }
             }
+          } catch (e) {
+            console.error("Erreur de lecture du flux WebDemuxer :", e);
+            if (!canceled && !this._isCanceled) {
+              showToast("Erreur lors de la lecture du flux vidéo.", "is-danger");
+              $("#new-modal")?.classList.add("is-active");
+            }
+            this.triggerFinish(true);
           }
         };
 
