@@ -232,6 +232,72 @@ describe('Corrections techniques - Vérification unitaire', () => {
         console.error = originalConsoleError;
       }
     });
+
+    it('loadXHR rejette une réponse HTTP 404 et déclenche le callback d\'erreur', () => {
+      const videolist = new VIDEOLIST();
+      const originalXHR = global.XMLHttpRequest;
+      const originalConsoleError = console.error;
+      let callbackCalled = false;
+      let errorCalled = false;
+
+      console.error = () => {};
+      global.XMLHttpRequest = class {
+        constructor() {
+          this.status = 404;
+          this.response = '<html>Not Found</html>';
+        }
+        open() {}
+        send() {
+          if (this.onload) this.onload();
+        }
+      };
+
+      try {
+        videolist.loadXHR('assets/missing.json', 'text', () => { callbackCalled = true; }, () => { errorCalled = true; });
+        assert.equal(callbackCalled, false, 'Le callback de succès ne doit pas être appelé sur HTTP 404');
+        assert.equal(errorCalled, true, 'Le callback d\'erreur doit être appelé sur HTTP 404');
+      } finally {
+        global.XMLHttpRequest = originalXHR;
+        console.error = originalConsoleError;
+      }
+    });
+
+    it('createIconText n\'ajoute pas .video-item ni dataset.path sur les dossiers', () => {
+      const videolist = new VIDEOLIST();
+      const originalCreateElementOverride = global.__createElementOverride;
+      const createdAnchors = [];
+
+      global.__createElementOverride = (tag) => {
+        const classes = new Set();
+        const el = {
+          tagName: tag,
+          dataset: {},
+          classList: {
+            add: (c) => classes.add(c),
+            remove: (c) => classes.delete(c),
+            contains: (c) => classes.has(c)
+          },
+          addEventListener: () => {},
+          appendChild: () => {},
+          append: () => {}
+        };
+        if (tag === 'a') createdAnchors.push(el);
+        return el;
+      };
+
+      try {
+        videolist.createIconText({ type: 'folder', title: 'Chutes' });
+        videolist.createIconText({ type: 'video', title: 'Golf', path: 'chutes/chute-balle-golf.mp4', thumb: 'chutes/chute-balle-golf.jpg', description: 'desc' });
+
+        const [folderAnchor, videoAnchor] = createdAnchors;
+        assert.equal(folderAnchor.classList.contains('video-item'), false, 'Un dossier ne doit pas porter .video-item');
+        assert.equal(folderAnchor.dataset.path, undefined, 'Un dossier ne doit pas recevoir dataset.path');
+        assert.equal(videoAnchor.classList.contains('video-item'), true, 'Une vidéo doit porter .video-item');
+        assert.equal(videoAnchor.dataset.path, 'chutes/chute-balle-golf.mp4');
+      } finally {
+        global.__createElementOverride = originalCreateElementOverride;
+      }
+    });
   });
 
 });

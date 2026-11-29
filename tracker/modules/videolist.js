@@ -8,17 +8,31 @@ export default class VIDEOLIST {
     this.list;
 
   }
-  loadXHR(_url, _type, _callback){
+  loadXHR(_url, _type, _callback, _onError){
     let xhr = new XMLHttpRequest;
     xhr.onload = function () {
+      const ok = this.status === undefined || this.status === 0 || (this.status >= 200 && this.status < 300);
+      if (!ok) {
+        console.error(`Erreur HTTP ${this.status} lors du chargement de ${_url}`);
+        if (typeof _onError === "function") _onError(new Error(`HTTP ${this.status}`));
+        return;
+      }
       _callback(this.response);
     };
     xhr.onerror = function (e) {
       console.error(`Erreur lors du chargement de ${_url}:`, e);
+      if (typeof _onError === "function") _onError(e);
     };
     xhr.responseType = _type;
     xhr.open('GET', _url);
     xhr.send(null);
+  }
+
+  _showLoadError(){
+    const listEl = $("#video-list");
+    if (listEl) {
+      listEl.innerHTML = '<p class="has-text-danger p-2">Impossible de charger la liste des vidéos.</p>';
+    }
   }
 
   init(_url){
@@ -28,6 +42,7 @@ export default class VIDEOLIST {
         this.list = JSON.parse(_response);
       } catch (e) {
         console.error(`Erreur lors de la lecture de ${_url}:`, e);
+        this._showLoadError();
         return;
       }
 
@@ -69,6 +84,8 @@ export default class VIDEOLIST {
         }
         $("#video-list").appendChild(ul);
       }
+    }, () => {
+      this._showLoadError();
     });
   }
 
@@ -82,6 +99,7 @@ export default class VIDEOLIST {
       a.classList.add("has-text-weight-bold");
 
       a.addEventListener("click", ()=>{
+        if (!a.nextSibling) return;
         const isHidden = a.nextSibling.classList.contains("is-hidden");
         
         document.querySelectorAll("#video-list .menu-list > li > ul").forEach((ul) => {
@@ -94,6 +112,10 @@ export default class VIDEOLIST {
       });
     } else {
       i.classList.add("fa-film");
+      a.classList.add("video-item");
+      if (_el.path !== undefined) {
+        a.dataset.path = _el.path;
+      }
 
       a.addEventListener("click", ()=>{
         $("#open-video").disabled = false;
@@ -119,8 +141,6 @@ export default class VIDEOLIST {
     a.appendChild(span);
     a.appendChild(span2);
     a.classList.add("icon-text")
-    a.classList.add("video-item")
-    a.dataset.path = _el.path;
 
     li.appendChild(a);
 
