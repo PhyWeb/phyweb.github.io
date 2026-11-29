@@ -183,7 +183,8 @@ class PhyAudio{
 
   getGraph = () => {
     if(this.analyserNode){
-      let graphDataArray = new Float32Array(this.analyserNode.frequencyBinCount);
+      const sampleCount = this.analyserNode.fftSize || this.analyserNode.frequencyBinCount;
+      let graphDataArray = new Float32Array(sampleCount);
       this.analyserNode.getFloatTimeDomainData(graphDataArray);
       return convertFloat32ToInt16(graphDataArray);
     } else {

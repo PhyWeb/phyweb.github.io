@@ -256,4 +256,18 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
       'Le changement de #save-samplerate-select doit recalculer le spectre'
     );
   });
+
+  it('audio/index.html et audio/main.js alignent la modale #file-length-modal sur 60s, corrigent la hauteur d\'aperçu et l\'arrêt de pré-écoute', () => {
+    const htmlPath = path.resolve(__dirname, '../../audio/index.html');
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    const main = fs.readFileSync(mainPath, 'utf8');
+
+    assert.match(html, /id="file-preview-graph-container" class="mb-4" style="height: 130px; width: 100%;"/);
+    assert.match(html, /id="start-length-input"[^>]*step="any"|step="any"[^>]*id="start-length-input"/);
+    assert.match(html, /id="end-length-input"[^>]*step="any"|step="any"[^>]*id="end-length-input"/);
+    assert.ok(main.includes('const MAX_FILE_LOAD_DURATION = 60;'));
+    assert.ok(main.includes('_rawData.duration > MAX_FILE_LOAD_DURATION'));
+    assert.ok(main.includes('document.querySelectorAll("#file-length-modal .modal-close-button, #file-length-modal .modal-background")'));
+  });
 });

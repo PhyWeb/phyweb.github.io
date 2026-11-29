@@ -222,6 +222,23 @@ describe('Audio - Gestion du flux micro et arrêt anticipé (audio.js)', () => {
       assert.equal(audio.audioCtx.audioWorklet.modules.length, 0, 'Le worklet ne doit pas être chargé en RT');
     });
 
+    it('getGraph() lit analyserNode.fftSize échantillons (évite la troncature RT à 96 kHz+)', () => {
+      const audio = new PhyAudio(4096);
+      let requestedLen = 0;
+      audio.analyserNode = {
+        fftSize: 8192,
+        frequencyBinCount: 4096,
+        getFloatTimeDomainData: (arr) => {
+          requestedLen = arr.length;
+          arr.fill(0.5);
+        }
+      };
+
+      const data = audio.getGraph();
+      assert.equal(requestedLen, 8192, 'getGraph doit lire fftSize (8192) échantillons');
+      assert.equal(data.length, 8192);
+    });
+
     it('charge systématiquement le module AudioWorklet en mode "REC" sur le nouveau contexte', async () => {
       // Mock global AudioWorkletNode
       globalThis.AudioWorkletNode = class {

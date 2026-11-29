@@ -591,13 +591,42 @@ function onAudioDecodeError(err) {
   showToast("Impossible de lire ce fichier audio.", "is-danger");
 }
 
+const MAX_FILE_LOAD_DURATION = 60;
+
+function sanitizeFileSelectionRange(rawStart, rawEnd, maxDuration, changedField = 'end') {
+  const maxDur = Math.max(0, Number.isFinite(maxDuration) ? maxDuration : 0);
+  const minGap = Math.min(0.001, maxDur);
+  let start = Number.isFinite(rawStart) ? Math.max(0, Math.min(maxDur, rawStart)) : 0;
+  let end = Number.isFinite(rawEnd) ? Math.max(0, Math.min(maxDur, rawEnd)) : Math.min(maxDur, MAX_FILE_LOAD_DURATION);
+
+  if (changedField === 'start') {
+    if (start >= end) {
+      start = Math.max(0, end - minGap);
+      if (end <= start) end = Math.min(maxDur, start + minGap);
+    }
+    if (end - start > MAX_FILE_LOAD_DURATION) {
+      end = Math.min(maxDur, start + MAX_FILE_LOAD_DURATION);
+    }
+  } else {
+    if (end <= start) {
+      end = Math.min(maxDur, start + minGap);
+      if (start >= end) start = Math.max(0, end - minGap);
+    }
+    if (end - start > MAX_FILE_LOAD_DURATION) {
+      end = Math.min(maxDur, start + MAX_FILE_LOAD_DURATION);
+    }
+  }
+
+  return { start, end };
+}
+
 function onAudioDecodeEnd(_rawData){
   $("#file-label").classList.remove("is-hidden");
   $("#file-progress-bar").classList.add("is-hidden");
 
   let length = _rawData.duration * baseSampleRate;
   let forceSelection = document.getElementById('force-file-selection-input') && document.getElementById('force-file-selection-input').checked;
-  if(_rawData.duration > 30 || forceSelection){
+  if(_rawData.duration > MAX_FILE_LOAD_DURATION || forceSelection){
     // Création de l'aperçu visuel sous-échantillonné
     let channelData = _rawData.getChannelData(0);
     let step = Math.ceil(channelData.length / 500); // 500 blocs = 1000 points
@@ -647,17 +676,21 @@ function onAudioDecodeEnd(_rawData){
 
 // Confirmation de l'import de fichier
 $("#open-resized-file").addEventListener("click",()=>{
-  let start = parseFloat($("#start-length-input").value);
-  let end = parseFloat($("#end-length-input").value);
-  
-  let length = parseInt((end - start) * baseSampleRate);
-  let startSample = parseInt(start * baseSampleRate);
+  if (!onAudioDecodeEndedBuffer) return;
+  const maxDur = onAudioDecodeEndedBuffer.duration;
+  const { start, end } = sanitizeFileSelectionRange(
+    parseFloat($("#start-length-input").value),
+    parseFloat($("#end-length-input").value),
+    maxDur,
+    'end'
+  );
+  $("#start-length-input").value = start.toFixed(3);
+  $("#end-length-input").value = end.toFixed(3);
 
-  if (previewAudioSource) {
-    previewAudioSource.stop();
-    previewAudioSource = null;
-    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Ecouter</span>';
-  }
+  let length = Math.round((end - start) * baseSampleRate);
+  let startSample = Math.round(start * baseSampleRate);
+
+  stopPreviewIfPlaying();
 
   drawDecodedAudio(onAudioDecodeEndedBuffer, length, startSample);
 
@@ -670,14 +703,22 @@ $("#play-file-preview-button").addEventListener("click", () => {
   if (!audio.audioCtx) return;
   
   if (previewAudioSource) {
-    previewAudioSource.stop();
-    previewAudioSource = null;
-    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Ecouter</span>';
+    stopPreviewIfPlaying();
     return;
   }
 
-  let start = parseFloat($("#start-length-input").value);
-  let end = parseFloat($("#end-length-input").value);
+  const maxDur = onAudioDecodeEndedBuffer.duration;
+  const { start, end } = sanitizeFileSelectionRange(
+    parseFloat($("#start-length-input").value),
+    parseFloat($("#end-length-input").value),
+    maxDur,
+    'end'
+  );
+  const duration = end - start;
+  if (duration <= 0) return;
+
+  $("#start-length-input").value = start.toFixed(3);
+  $("#end-length-input").value = end.toFixed(3);
   
   if (audio.audioCtx.state === 'suspended') {
     audio.audioCtx.resume();
@@ -686,25 +727,26 @@ $("#play-file-preview-button").addEventListener("click", () => {
   previewAudioSource = audio.audioCtx.createBufferSource();
   previewAudioSource.buffer = onAudioDecodeEndedBuffer;
   previewAudioSource.connect(audio.audioCtx.destination);
-  previewAudioSource.start(0, start, end - start);
+  previewAudioSource.start(0, start, duration);
   
   $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-stop"></i></span><span>Arrêter</span>';
   
   previewAudioSource.onended = () => {
     previewAudioSource = null;
-    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Ecouter</span>';
+    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Écouter</span>';
   };
 });
 
 const stopPreviewIfPlaying = () => {
   if (previewAudioSource) {
-    previewAudioSource.stop();
+    try { previewAudioSource.stop(); } catch (_) {}
     previewAudioSource = null;
-    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Ecouter</span>';
+    $("#play-file-preview-button").innerHTML = '<span class="icon"><i class="fas fa-play"></i></span><span>Écouter</span>';
   }
 };
-$("#file-length-modal .delete").addEventListener("click", stopPreviewIfPlaying);
-$("#file-length-modal .modal-background").addEventListener("click", stopPreviewIfPlaying);
+document.querySelectorAll("#file-length-modal .modal-close-button, #file-length-modal .modal-background").forEach(el => {
+  el.addEventListener("click", stopPreviewIfPlaying);
+});
 
 // --- FONCTION DE MISE À JOUR VISUELLE ---
 function updatePreviewVisuals(start, end) {
@@ -722,26 +764,28 @@ function updatePreviewVisuals(start, end) {
 }
 
 $("#start-length-input").addEventListener('change', () => {
-  let start = parseFloat($("#start-length-input").value) || 0;
-  let end = parseFloat($("#end-length-input").value) || 0;
-  if (start >= end) {
-    start = end - 0.001;
-    $("#start-length-input").value = start.toFixed(3);
-  }
+  const maxDur = onAudioDecodeEndedBuffer ? onAudioDecodeEndedBuffer.duration : (filePreviewChart ? filePreviewChart.xAxis[0].max : MAX_FILE_LOAD_DURATION);
+  const { start, end } = sanitizeFileSelectionRange(
+    parseFloat($("#start-length-input").value),
+    parseFloat($("#end-length-input").value),
+    maxDur,
+    'start'
+  );
+  $("#start-length-input").value = start.toFixed(3);
+  $("#end-length-input").value = end.toFixed(3);
   updatePreviewVisuals(start, end);
 });
 
 $("#end-length-input").addEventListener('change', () => {
-  let start = parseFloat($("#start-length-input").value) || 0;
-  let end = parseFloat($("#end-length-input").value) || 0;
-  if (end <= start) {
-    end = start + 0.001;
-    $("#end-length-input").value = end.toFixed(3);
-  }
-  if (filePreviewChart && end > filePreviewChart.xAxis[0].max) {
-    end = filePreviewChart.xAxis[0].max;
-    $("#end-length-input").value = end.toFixed(3);
-  }
+  const maxDur = onAudioDecodeEndedBuffer ? onAudioDecodeEndedBuffer.duration : (filePreviewChart ? filePreviewChart.xAxis[0].max : MAX_FILE_LOAD_DURATION);
+  const { start, end } = sanitizeFileSelectionRange(
+    parseFloat($("#start-length-input").value),
+    parseFloat($("#end-length-input").value),
+    maxDur,
+    'end'
+  );
+  $("#start-length-input").value = start.toFixed(3);
+  $("#end-length-input").value = end.toFixed(3);
   updatePreviewVisuals(start, end);
 });
 
@@ -1624,9 +1668,12 @@ function realtimeDraw() {
 		if (now - lastFftDrawTime >= 33.3) {
 			lastFftDrawTime = now;
 
-			// Calcul de la transformée de Fourier
+			// Calcul de la transformée de Fourier (sur les rtBasebufferSize derniers échantillons pour garder 1 seul bloc FFT en temps réel)
 			if(simpleMode == false){
-				rtFourierData = computeFourier(rtWaveData, baseSampleRate, undefined, rtFourierData);
+				const rtFftInput = rtWaveData.data.length > rtBasebufferSize
+					? new LinearData(rtWaveData.data.subarray(rtWaveData.data.length - rtBasebufferSize), rtWaveData.step)
+					: rtWaveData;
+				rtFourierData = computeFourier(rtFftInput, baseSampleRate, undefined, rtFourierData);
 
 				// Initial Draw de la FFT
 				if(rtInitialDraw && rtWaveData.data.length > 0){
