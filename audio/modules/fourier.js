@@ -247,13 +247,20 @@ export default function Fourier(_n) {
     * FFT compute
     */
     this.computeFft = function(_data, _zeroPadding){
+        const dataLen = (_data && _data.data) ? _data.data.length : 0;
+        if (dataLen === 0) {
+            return { real: new Float32Array(0), imag: new Float32Array(0) };
+        }
+
         let length;
-        if(_zeroPadding == true){
-            length = _data.data.length * 2;
+        if (_zeroPadding === true) {
+            length = dataLen * 2;
+        } else if (typeof _zeroPadding === 'number' && _zeroPadding > dataLen) {
+            length = _zeroPadding;
+        } else {
+            length = dataLen;
         }
-        else{
-            length = _data.data.length;
-        }
+        const hasZeroPadding = length > dataLen;
 
         // Réutilisation des tampons alloués
         if (!this.realBuffer || this.realBuffer.length !== length) {
@@ -265,7 +272,7 @@ export default function Fourier(_n) {
         let FFTimag = this.imagBuffer;
     
         // Calcul FFT réel par packing si applicable
-        if (length === this.nayuki.n && !_zeroPadding) {
+        if (length === this.nayuki.n && !hasZeroPadding) {
             let halfN = length / 2;
             
             // Application de la fenêtre et entrelacement
@@ -331,7 +338,7 @@ export default function Fourier(_n) {
                 }
             }
 
-            if(_zeroPadding == true){
+            if(hasZeroPadding){
                 for(let i = _data.data.length; i < length; i++){
                     FFTreal[i] = 0;
                     FFTimag[i] = 0;
@@ -357,33 +364,33 @@ export default function Fourier(_n) {
     * FFT compute with a normalized magnitude
     */
     this.computeNormalizedFft = function(_data, _result, _samplingFrequency, _zeroPadding){
-        let rawFft = this.computeFft(_data, _zeroPadding);
-        let hzPerSample = _samplingFrequency / _data.data.length;
-    
-        // Facteur de compensation pour la fenêtre de Hann (qui divise l'énergie par 2)
-        let windowCompensation = 2.0;
-
-        if(_zeroPadding == true){
-            let limit = Math.min(_result.data.length, rawFft.real.length);
-            let normFactor = (2 * windowCompensation) / _data.data.length;
-            for(let i = 0; i < limit; i++){
-                _result.data[i] = normFactor * Math.sqrt(rawFft.real[i]*rawFft.real[i] + rawFft.imag[i]*rawFft.imag[i]);
-            }
-            for(let i = limit; i < _result.data.length; i++){
+        const dataLen = (_data && _data.data) ? _data.data.length : 0;
+        if (dataLen === 0) {
+            for (let i = 0; i < _result.data.length; i++) {
                 _result.data[i] = 0;
             }
-            _result.step = hzPerSample / 2;
+            _result.step = 0;
+            return;
         }
-        else{
-            let limit = Math.min(_result.data.length, rawFft.real.length);
-            let normFactor = (2 * windowCompensation) / rawFft.real.length;
-            for(let i = 0; i < limit; i++){
-                _result.data[i] = normFactor * Math.sqrt(rawFft.real[i]*rawFft.real[i] + rawFft.imag[i]*rawFft.imag[i]);
-            }
-            for(let i = limit; i < _result.data.length; i++){
-                _result.data[i] = 0;
-            }
-            _result.step = hzPerSample;
-        }   
+
+        let rawFft = this.computeFft(_data, _zeroPadding);
+        let fftLen = rawFft.real.length;
+    
+        // Facteur de compensation pour la fenêtre de Hann (qui divise l'amplitude par 2, sauf si dataLen === 1)
+        let windowCompensation = dataLen > 1 ? 2.0 : 1.0;
+        let limit = Math.min(_result.data.length, fftLen);
+        let normFactor = (2 * windowCompensation) / dataLen;
+        let hasEvenNyquist = (fftLen % 2 === 0);
+        let nyquistBin = fftLen / 2;
+
+        for(let i = 0; i < limit; i++){
+            // DC (i = 0) et Nyquist (i = N/2) n'ont pas de composante symétrique négative (pas de facteur 2)
+            let binFactor = (i === 0 || (hasEvenNyquist && i === nyquistBin)) ? (normFactor * 0.5) : normFactor;
+            _result.data[i] = binFactor * Math.sqrt(rawFft.real[i]*rawFft.real[i] + rawFft.imag[i]*rawFft.imag[i]);
+        }
+        for(let i = limit; i < _result.data.length; i++){
+            _result.data[i] = 0;
+        }
+        _result.step = _samplingFrequency / fftLen;
     }
 }

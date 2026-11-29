@@ -1849,23 +1849,26 @@ function computeFourier(_wave, _sampleRate, _range, _outBuffer = null){
 			// On calcule la FFT du bloc (temps d'exécution : ~0.3ms par bloc)
 			fourier.computeNormalizedFft(chunkInput, tempResult, _sampleRate, false);
 			
-			// On accumule la somme des spectres
+			// On accumule les puissances (méthode de Welch : moyenne quadratique RMS)
 			for (let j = 0; j < maxIndex; j++) {
-				result.data[j] += tempResult.data[j];
+				result.data[j] += tempResult.data[j] * tempResult.data[j];
 			}
 		}
 		
-		// On calcule la moyenne
+		// On calcule l'amplitude RMS moyenne
 		for (let j = 0; j < maxIndex; j++) {
-			result.data[j] /= numChunks;
+			result.data[j] = Math.sqrt(result.data[j] / numChunks);
 		}
 		result.step = tempResult.step;
 	} 
 	else {
-		// Repli si la portion sélectionnée est inférieure à 4096 points
-		let padData = new Float32Array(actualChunkSize);
-		padData.set(slicedData);
-		fourier.computeNormalizedFft(new LinearData(padData), result, _sampleRate, false);
+		// Repli si la portion sélectionnée est inférieure à actualChunkSize (ex: < 256 points) :
+		// fenêtrage Hann appliqué uniquement sur les échantillons utiles puis zero-padding à actualChunkSize
+		if (slicedData.length > 0) {
+			fourier.computeNormalizedFft(new LinearData(slicedData), result, _sampleRate, actualChunkSize);
+		} else {
+			result.step = _sampleRate / actualChunkSize;
+		}
 	}
 
 	return result;

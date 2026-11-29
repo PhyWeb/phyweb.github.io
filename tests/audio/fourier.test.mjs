@@ -277,5 +277,67 @@ describe('Audio - Fourier Transform & Zero Padding (audio/modules/fourier.js)', 
       assert.ok(!Number.isNaN(rawFft.real[0]));
     });
   });
+
+  describe('Normalisation DC/Nyquist, zero-padding cible et robustesse (2.1 & 2.2)', () => {
+    it('ne double pas la composante continue (0 Hz) ni la composante de Nyquist', () => {
+      const N = 256;
+      const sampleRate = 48000;
+      const fourier = new Fourier(N);
+
+      // Signal constant DC = 1000
+      const dcSignal = new Float32Array(N).fill(1000);
+      const dcResult = { data: new Float32Array(N / 2 + 1), step: 0 };
+      fourier.computeNormalizedFft({ data: dcSignal }, dcResult, sampleRate, false);
+
+      assert.ok(
+        dcResult.data[0] >= 980 && dcResult.data[0] <= 1020,
+        `Amplitude DC attendue proche de 1000 (et non ~2000), reçu: ${dcResult.data[0]}`
+      );
+
+      // Signal alterné à la fréquence de Nyquist : (-1)^n * 1000
+      const nyquistSignal = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        nyquistSignal[i] = (i % 2 === 0 ? 1 : -1) * 1000;
+      }
+      const nyqResult = { data: new Float32Array(N / 2 + 1), step: 0 };
+      fourier.computeNormalizedFft({ data: nyquistSignal }, nyqResult, sampleRate, false);
+
+      assert.ok(
+        nyqResult.data[N / 2] >= 980 && nyqResult.data[N / 2] <= 1020,
+        `Amplitude Nyquist attendue proche de 1000 (et non ~2000), reçu: ${nyqResult.data[N / 2]}`
+      );
+    });
+
+    it('préserve l\'amplitude sur une sélection courte (< 256 pts) avec zero-padding vers 256', () => {
+      const fourier = new Fourier(4096);
+      const sampleRate = 48000;
+      const shortLen = 100;
+      const targetFftLen = 256;
+
+      // Sinusoïde d'amplitude 10000 sur 100 échantillons (fréquence exacte sur bin 32 de la FFT 256 : 32 * 48000 / 256 = 6000 Hz)
+      const signal = new Float32Array(shortLen);
+      for (let i = 0; i < shortLen; i++) {
+        signal[i] = 10000 * Math.cos((2 * Math.PI * 32 * i) / targetFftLen);
+      }
+
+      const result = { data: new Float32Array(targetFftLen / 2), step: 0 };
+      fourier.computeNormalizedFft({ data: signal }, result, sampleRate, targetFftLen);
+
+      assert.equal(result.step, sampleRate / targetFftLen);
+      assert.ok(
+        result.data[32] >= 9500 && result.data[32] <= 10500,
+        `Amplitude sur sélection courte attendue proche de 10000, reçu: ${result.data[32]}`
+      );
+    });
+
+    it('gère un signal vide sans lever d\'exception', () => {
+      const fourier = new Fourier(256);
+      const result = { data: new Float32Array(128).fill(42), step: 10 };
+      fourier.computeNormalizedFft({ data: new Float32Array(0) }, result, 48000, false);
+
+      assert.equal(result.step, 0);
+      assert.ok(result.data.every(v => v === 0));
+    });
+  });
 });
 
