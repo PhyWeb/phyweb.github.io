@@ -150,4 +150,46 @@ describe('Tracker - Réinitialisation propre du lecteur (player.reset / checksiz
     assert.deepEqual(revokedUrls, ['blob:frame-1', 'blob:frame-2']);
     assert.equal(elements['#empty-state-container'].classList.contains('is-hidden'), false);
   });
+
+  it('updateScrubber() synchronise le slider (#frame-scrubber) et le marqueur originFrame', () => {
+    const cssVars = {};
+    const scrubber = {
+      min: 0,
+      max: 0,
+      value: 0,
+      style: {
+        setProperty: (k, v) => { cssVars[k] = v; }
+      }
+    };
+    const originMarker = createMockElement(['is-hidden']);
+    elements['#frame-scrubber'] = scrubber;
+    elements['#frame-scrubber-origin-marker'] = originMarker;
+
+    player.decodedVideo = {
+      width: 640,
+      height: 360,
+      duration: 1000,
+      frames: [{}, {}, {}, {}, {}], // 5 frames -> max = 4
+      timestamps: [0, 0.04, 0.08, 0.12, 0.16]
+    };
+    player.measurement.originFrame = 1;
+    player.measurement.selectRow = () => {};
+    player.drawFrame = () => {};
+
+    player.setFrame(3);
+
+    assert.equal(scrubber.min, 0);
+    assert.equal(scrubber.max, 4);
+    assert.equal(scrubber.value, 3);
+    assert.equal(cssVars['--scrubber-progress'], '75%');
+    assert.equal(cssVars['--scrubber-origin'], '25%');
+    assert.equal(originMarker.classList.contains('is-hidden'), false, 'Le marqueur originFrame doit être visible quand originFrame > 0');
+
+    // Si originFrame vaut 0, le marqueur est masqué
+    player.measurement.originFrame = 0;
+    player.setFrame(2);
+    assert.equal(originMarker.classList.contains('is-hidden'), true);
+    assert.equal(cssVars['--scrubber-origin'], '0%');
+    assert.equal(cssVars['--scrubber-progress'], '50%');
+  });
 });

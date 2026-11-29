@@ -421,6 +421,18 @@ $("#previous-button").addEventListener("click", ()=>{player.previousFrame();});
 $("#next-button").addEventListener("click", ()=>{player.nextFrame();});
 $("#last-button").addEventListener("click", ()=>{player.lastFrame();});
 
+$("#frame-scrubber")?.addEventListener("input", (e) => {
+  if (!player.decodedVideo) return;
+  const targetFrame = parseInt(e.target.value, 10);
+  if (!isNaN(targetFrame)) {
+    player.setFrame(targetFrame);
+  }
+});
+
+$("#frame-scrubber")?.addEventListener("change", (e) => {
+  e.target.blur?.();
+});
+
 // RACCOURCIS CLAVIER DU LECTEUR
 document.addEventListener('keydown', (e) => {
   player.handleKeydown(e);

@@ -208,27 +208,33 @@
       <div class="is-hidden is-flex is-justify-content-center" id="video-controls">
         <div style="position: relative; display: flex; align-items: stretch;">
 
-          <div class="box has-text-centered p-3 mb-0 is-flex is-align-items-center" style="gap: 0.5rem; position: relative; z-index: 10;">
-            <button class="button is-white" id="play-button" title="Lecture (Espace)">
-              <span class="icon is-medium"><i class="fas fa-play fa-lg"></i></span>
-            </button>
-            <button class="button is-white is-hidden" id="pause-button" title="Pause (Espace)">
-              <span class="icon is-medium"><i class="fas fa-pause fa-lg"></i></span>
-            </button>
-            <button class="button is-white" id="first-button" title="Première image (Début / Home)">
-              <span class="icon is-medium"><i class="fas fa-backward-step fa-lg"></i></span>
-            </button>
-            <button class="button is-white" id="previous-button" title="Image précédente (Flèche gauche ou haut)">
-              <span class="icon is-medium"><i class="fas fa-backward fa-lg"></i></span>
-            </button>
-            <button class="button is-white" id="next-button" title="Image suivante (Flèche droite ou bas)">
-              <span class="icon is-medium"><i class="fas fa-forward fa-lg"></i></span>
-            </button>
-            <button class="button is-white" id="last-button" title="Dernière image (Fin / End)">
-              <span class="icon is-medium"><i class="fas fa-forward-step fa-lg"></i></span>
-            </button>
-            <label class="is-size-4 is-inline-block mr-2" id="frame-label" style="font-variant-numeric: tabular-nums;">
-            </label>
+          <div class="box has-text-centered px-3 pt-2 pb-2 mb-0 is-flex is-flex-direction-column" style="gap: 0.35rem; position: relative; z-index: 10;">
+            <div id="frame-scrubber-container">
+              <input type="range" id="frame-scrubber" min="0" max="0" value="0" step="1" aria-label="Position dans la vidéo" title="Glisser pour naviguer dans la vidéo">
+              <div id="frame-scrubber-origin-marker" class="is-hidden" title="Origine des dates (t = 0)"></div>
+            </div>
+            <div class="is-flex is-align-items-center" style="gap: 0.5rem;">
+              <button class="button is-white" id="play-button" title="Lecture (Espace)">
+                <span class="icon is-medium"><i class="fas fa-play fa-lg"></i></span>
+              </button>
+              <button class="button is-white is-hidden" id="pause-button" title="Pause (Espace)">
+                <span class="icon is-medium"><i class="fas fa-pause fa-lg"></i></span>
+              </button>
+              <button class="button is-white" id="first-button" title="Première image (Début / Home)">
+                <span class="icon is-medium"><i class="fas fa-backward-step fa-lg"></i></span>
+              </button>
+              <button class="button is-white" id="previous-button" title="Image précédente (Flèche gauche ou haut)">
+                <span class="icon is-medium"><i class="fas fa-backward fa-lg"></i></span>
+              </button>
+              <button class="button is-white" id="next-button" title="Image suivante (Flèche droite ou bas)">
+                <span class="icon is-medium"><i class="fas fa-forward fa-lg"></i></span>
+              </button>
+              <button class="button is-white" id="last-button" title="Dernière image (Fin / End)">
+                <span class="icon is-medium"><i class="fas fa-forward-step fa-lg"></i></span>
+              </button>
+              <label class="is-size-4 is-inline-block mr-2" id="frame-label" style="font-variant-numeric: tabular-nums;">
+              </label>
+            </div>
           </div>
           <div class="box p-0 mb-0 is-flex is-align-items-center" id="coordinates-panel" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 5; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s; transform: translateX(24px); box-shadow: none;">
             <div class="p-2 ml-2" style="min-width: 110px; white-space: nowrap; font-family: monospace; font-variant-numeric: tabular-nums;" id="coordinates-labels">

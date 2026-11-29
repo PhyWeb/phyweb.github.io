@@ -132,7 +132,40 @@ export default class PLAYER {
     if (this.videoCanvas?.style) this.videoCanvas.style.display = "none";
     const frameLabel = $("#frame-label");
     if (frameLabel) frameLabel.innerHTML = "";
+    this.updateScrubber();
     $("#empty-state-container")?.classList?.remove("is-hidden");
+  }
+
+  updateScrubber() {
+    const scrubber = $("#frame-scrubber");
+    const originMarker = $("#frame-scrubber-origin-marker");
+    const totalFrames = this.decodedVideo?.frames?.length || 0;
+    const maxIndex = Math.max(0, totalFrames - 1);
+    const origin = Math.min(maxIndex, Math.max(0, this.measurement?.originFrame ?? 0));
+    const current = Math.min(maxIndex, Math.max(0, this.currentFrame ?? 0));
+
+    if (scrubber) {
+      scrubber.min = 0;
+      scrubber.max = maxIndex;
+      scrubber.value = current;
+
+      const progressPct = maxIndex > 0 ? (current / maxIndex) * 100 : 0;
+      const originPct = maxIndex > 0 ? (origin / maxIndex) * 100 : 0;
+      scrubber.style?.setProperty?.("--scrubber-progress", `${progressPct}%`);
+      scrubber.style?.setProperty?.("--scrubber-origin", `${originPct}%`);
+    }
+
+    if (originMarker) {
+      if (origin > 0 && maxIndex > 0) {
+        const originPct = (origin / maxIndex) * 100;
+        if (originMarker.style) {
+          originMarker.style.left = `calc(${originPct}% + ${7 - 0.14 * originPct}px)`;
+        }
+        originMarker.classList?.remove("is-hidden");
+      } else {
+        originMarker.classList?.add("is-hidden");
+      }
+    }
   }
 
   load(_file, _forceFilesize = false){
@@ -587,6 +620,7 @@ export default class PLAYER {
     // Mise à jour du tableau
     this.measurement.selectRow(this.currentFrame, _pause);
 
+    this.updateScrubber();
     this.drawFrame(this.currentFrame);
   }
 
