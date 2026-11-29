@@ -565,4 +565,35 @@ class LinearData {
   }
 }
 
-export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData };
+/**
+ * Convertit un intervalle temporel [startTime, endTime] en indices d'échantillons
+ * strictement bornés dans [0, totalLength], évitant les indices négatifs sur slice/subarray.
+ *
+ * @param {number|undefined} startTime - Début en secondes
+ * @param {number|undefined} endTime - Fin en secondes
+ * @param {number} sampleRate - Fréquence d'échantillonnage (Hz)
+ * @param {number} totalLength - Nombre total d'échantillons disponibles
+ * @param {'round'|'floor'} [rounding='round'] - Mode d'arrondi
+ * @returns {{ startIndex: number, stopIndex: number, clampedStartTime: number, clampedEndTime: number }}
+ */
+function clampSampleRange(startTime, endTime, sampleRate, totalLength, rounding = 'round') {
+  const len = Math.max(0, totalLength || 0);
+  if (len === 0 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { startIndex: 0, stopIndex: 0, clampedStartTime: 0, clampedEndTime: 0 };
+  }
+  const roundFn = rounding === 'floor' ? Math.floor : Math.round;
+  const safeStart = Number.isFinite(startTime) ? Math.max(0, startTime) : 0;
+  const safeEnd = Number.isFinite(endTime) ? Math.max(safeStart, endTime) : len / sampleRate;
+
+  const startIndex = Math.max(0, Math.min(len, roundFn(safeStart * sampleRate)));
+  const stopIndex = Math.max(startIndex, Math.min(len, roundFn(safeEnd * sampleRate)));
+
+  return {
+    startIndex,
+    stopIndex,
+    clampedStartTime: startIndex / sampleRate,
+    clampedEndTime: stopIndex / sampleRate
+  };
+}
+
+export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData, clampSampleRange };

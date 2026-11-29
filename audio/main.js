@@ -1,5 +1,5 @@
 import FOURIER from "./modules/fourier.js"
-import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData} from "./modules/audio.js"
+import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange} from "./modules/audio.js"
 
 import {Common, setupGlobalShortcuts ,alertModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
 
@@ -1024,21 +1024,20 @@ $("#rw3-button").addEventListener("click", ()=>{
 // Actual download
 function prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format = 'csv'){
   const originalWaveData = saveData.linearData;
-
-	startTime = startTime || 0;
-	endTime = endTime || originalWaveData.getDuration();
-
-	const startSample = Math.round(startTime * effectiveSampleRate);
-  const endSample = Math.round(endTime * effectiveSampleRate);
+  const subsampledData = originalWaveData.getData(saveData.displaySampleRateLvl);
+  const {
+    startIndex: startSample,
+    stopIndex: endSample,
+    clampedStartTime,
+    clampedEndTime
+  } = clampSampleRange(startTime, endTime, effectiveSampleRate, subsampledData.length);
 
   const series = [];
-
-  const subsampledData = originalWaveData.getData(saveData.displaySampleRateLvl);
   const slicedWaveArray = Array.from(subsampledData.slice(startSample, endSample));
 
 	// Colonne Temps
   const timeSerie = new Serie('Temps', 's');
-  const timeValues = Array.from({ length: slicedWaveArray.length }, (_, i) => startTime + (i / effectiveSampleRate));
+  const timeValues = Array.from({ length: slicedWaveArray.length }, (_, i) => clampedStartTime + (i / effectiveSampleRate));
   timeSerie.setData(timeValues);
 
   timeSerie.type = 'x'; // Indiquer que cette série est pour l'axe X
@@ -1053,9 +1052,9 @@ function prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleR
 
   // Recalcule Fourier pour la portion sélectionnée et ajouter les séries
   // Uniquement si la durée est valide pour le calcul
-  if (saveData.fLinearData && (endTime - startTime) > 0.001) {
+  if (saveData.fLinearData && (clampedEndTime - clampedStartTime) > 0.001) {
     
-    const fourierData = computeFourier(originalWaveData, effectiveSampleRate, [startTime, endTime]);
+    const fourierData = computeFourier(originalWaveData, effectiveSampleRate, [clampedStartTime, clampedEndTime]);
 
     if (fourierData && fourierData.data.length > 0) {
       // Colonne Fréquence
@@ -1097,10 +1096,7 @@ $("#download-file-button").addEventListener('click', () => {
   if ($("#wav-button").classList.contains('is-link')) {
     const rawWaveArray = saveData.linearData.getData(saveData.displaySampleRateLvl);
     const totalLen = rawWaveArray ? rawWaveArray.length : 0;
-    const rawStart = Math.round((startTime || 0) * effectiveSampleRate);
-    const rawEnd = Math.round((endTime !== undefined ? endTime : saveData.linearData.getDuration()) * effectiveSampleRate);
-    const startSample = Math.max(0, Math.min(totalLen, rawStart));
-    const endSample = Math.max(startSample, Math.min(totalLen, rawEnd));
+    const { startIndex: startSample, stopIndex: endSample } = clampSampleRange(startTime, endTime, effectiveSampleRate, totalLen);
 
     const slicedWavData = rawWaveArray.slice(startSample, endSample);
     if (slicedWavData.length === 0) {
@@ -1807,19 +1803,18 @@ function arrayCopy(_array, _length = _array.length){
 ---------------------------------------COMPUTE FOURIER------------------------------------------
 ----------------------------------------------------------------------------------------------*/
 function computeFourier(_wave, _sampleRate, _range, _outBuffer = null){
+	// Utilisation de subarray pour ne pas dupliquer la mémoire
+	let waveData = _wave.getData(baseSampleRate / _sampleRate);
 	let startIndex;
 	let stopIndex;
 	if(_range == undefined){
 		startIndex = 0;
-		stopIndex = _wave.data.length;
+		stopIndex = waveData.length;
 	}
 	else{
-		startIndex = Math.floor(_range[0] * _sampleRate);
-		stopIndex = Math.floor(_range[1] * _sampleRate);
+		({ startIndex, stopIndex } = clampSampleRange(_range[0], _range[1], _sampleRate, waveData.length, 'floor'));
 	}
 
-	// Utilisation de subarray pour ne pas dupliquer la mémoire
-	let waveData = _wave.getData(baseSampleRate / _sampleRate);
 	let slicedData = waveData.subarray ? waveData.subarray(startIndex, stopIndex) : waveData.slice(startIndex, stopIndex);
 	
 	// Taille du bloc FFT (4096)
@@ -1828,7 +1823,7 @@ function computeFourier(_wave, _sampleRate, _range, _outBuffer = null){
 	// Si la sélection utilisateur est plus petite que 4096 points, on réduit la taille
 	let actualChunkSize = chunkSize;
 	if (slicedData.length < chunkSize) {
-		actualChunkSize = Math.pow(2, Math.floor(Math.log2(slicedData.length)));
+		actualChunkSize = slicedData.length > 0 ? Math.pow(2, Math.floor(Math.log2(slicedData.length))) : 256;
 		if (actualChunkSize < 256) actualChunkSize = 256; // Minimum vital pour avoir un spectre
 	}
 

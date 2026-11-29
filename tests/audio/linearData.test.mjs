@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { LinearData } from '../../audio/modules/audio.js';
+import { LinearData, clampSampleRange } from '../../audio/modules/audio.js';
 
 describe('Audio - Sous-échantillonnage temporel (LinearData.getData)', () => {
   describe('Vérification et preuve du bug historique (audio/main.js ligne 1210)', () => {
@@ -367,6 +367,39 @@ describe('Audio - Sous-échantillonnage temporel (LinearData.getData)', () => {
       const cloned = empty.clone();
       assert.equal(cloned.data, null);
       assert.equal(cloned.step, 2);
+    });
+  });
+
+  describe('Bornage des indices temporels (clampSampleRange)', () => {
+    it('borne un startTime négatif (ex: padding Highcharts) à 0 pour éviter un slice/subarray vide', () => {
+      const data = new Int16Array(1000);
+      const res = clampSampleRange(-0.05, 0.25, 1000, data.length, 'floor');
+
+      assert.equal(res.startIndex, 0);
+      assert.equal(res.stopIndex, 250);
+      assert.equal(res.clampedStartTime, 0);
+      assert.equal(res.clampedEndTime, 0.25);
+      assert.equal(data.subarray(res.startIndex, res.stopIndex).length, 250);
+    });
+
+    it('borne endTime au-delà de la durée totale et gère startTime > endTime', () => {
+      const resOver = clampSampleRange(0.5, 5.0, 1000, 1000);
+      assert.equal(resOver.startIndex, 500);
+      assert.equal(resOver.stopIndex, 1000);
+
+      const resInverted = clampSampleRange(0.8, 0.2, 1000, 1000);
+      assert.equal(resInverted.startIndex, 800);
+      assert.equal(resInverted.stopIndex, 800);
+    });
+
+    it('gère des bornes undefined/NaN et un buffer vide sans erreur', () => {
+      const resFull = clampSampleRange(undefined, undefined, 48000, 4800);
+      assert.equal(resFull.startIndex, 0);
+      assert.equal(resFull.stopIndex, 4800);
+
+      const resEmpty = clampSampleRange(0, 1, 48000, 0);
+      assert.equal(resEmpty.startIndex, 0);
+      assert.equal(resEmpty.stopIndex, 0);
     });
   });
 });
