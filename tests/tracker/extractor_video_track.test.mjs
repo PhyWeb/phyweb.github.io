@@ -251,4 +251,70 @@ describe('Tracker - Robustesse de la détection de piste vidéo dans EXTRACTOR.o
     assert.equal(extractor.width, 1920, 'La largeur cible doit devenir 1920 (ancienne hauteur)');
     assert.equal(extractor.height, 1080, 'La hauteur cible doit devenir 1080 (ancienne largeur)');
   });
+
+  it('WebDemuxer : doit inverser le signe de Display Matrix (ex. -90 anti-horaire => 90 horaire)', async () => {
+    const origVideoDecoder = global.VideoDecoder;
+    global.VideoDecoder = {
+      isConfigSupported: async () => ({ supported: true })
+    };
+    try {
+      const extractor = new EXTRACTOR();
+      extractor._finalizeCheckSize = () => {};
+      extractor.demuxer = {
+        getMediaInfo: async () => ({
+          duration: 2,
+          streams: [{
+            codec_type_string: 'video',
+            width: 1920,
+            height: 1080,
+            nb_frames: '60',
+            duration: 2,
+            side_data_list: [{ side_data_type: 'Display Matrix', rotation: -90 }]
+          }]
+        }),
+        getDecoderConfig: async () => ({ codec: 'avc1.42E01E', codedWidth: 1920, codedHeight: 1080 })
+      };
+
+      await extractor._onReadyWebDemuxer();
+
+      assert.equal(extractor.rotation, 90);
+      assert.equal(extractor.width, 1080);
+      assert.equal(extractor.height, 1920);
+    } finally {
+      global.VideoDecoder = origVideoDecoder;
+    }
+  });
+
+  it('WebDemuxer : doit conserver la convention horaire pour tags.rotate (90 => 90)', async () => {
+    const origVideoDecoder = global.VideoDecoder;
+    global.VideoDecoder = {
+      isConfigSupported: async () => ({ supported: true })
+    };
+    try {
+      const extractor = new EXTRACTOR();
+      extractor._finalizeCheckSize = () => {};
+      extractor.demuxer = {
+        getMediaInfo: async () => ({
+          duration: 2,
+          streams: [{
+            codec_type_string: 'video',
+            width: 1920,
+            height: 1080,
+            nb_frames: '60',
+            duration: 2,
+            tags: { rotate: '90' }
+          }]
+        }),
+        getDecoderConfig: async () => ({ codec: 'avc1.42E01E', codedWidth: 1920, codedHeight: 1080 })
+      };
+
+      await extractor._onReadyWebDemuxer();
+
+      assert.equal(extractor.rotation, 90);
+      assert.equal(extractor.width, 1080);
+      assert.equal(extractor.height, 1920);
+    } finally {
+      global.VideoDecoder = origVideoDecoder;
+    }
+  });
 });

@@ -459,7 +459,8 @@ export default class EXTRACTOR {
       if (!this.rotation && videoStream.side_data_list) {
         const displayMatrix = videoStream.side_data_list.find(sd => sd.side_data_type === 'Display Matrix');
         if (displayMatrix && displayMatrix.rotation) {
-          this.rotation = parseInt(displayMatrix.rotation, 10) || 0;
+          // FFmpeg/libavformat exprime Display Matrix en sens anti-horaire (opposé au sens horaire de Canvas2D / tags.rotate)
+          this.rotation = -(parseInt(displayMatrix.rotation, 10) || 0);
         }
       }
       this.rotation = (this.rotation % 360 + 360) % 360;
