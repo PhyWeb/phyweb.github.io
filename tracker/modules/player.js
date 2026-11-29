@@ -862,12 +862,18 @@ export default class PLAYER {
       this.currentPoint++;
       this.drawFrame(this.currentFrame);
     } else {
-      const nextTarget = this.currentFrame + (this.frameStep || 1);
+      const step = this.frameStep || 1;
+      const nextTarget = this.currentFrame + step;
       if (nextTarget < this.decodedVideo.frames.length) {
         this.setFrame(nextTarget);
       } else {
         this.currentPoint = 0;
         this.drawFrame(this.currentFrame);
+        const isLastFrame = this.currentFrame >= this.decodedVideo.frames.length - 1;
+        const msg = isLastFrame
+          ? "Dernière image atteinte : pointage terminé."
+          : `Fin de la vidéo atteinte (pas de ${step} images).`;
+        showToast(msg, "is-info", 2500);
       }
     }
 
