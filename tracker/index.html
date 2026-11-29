@@ -333,9 +333,16 @@
                 <label class="label">Origine : Image n°</label>
               </div>
               <div class="column">
-                <p class="control">
-                  <input class="input integer" type="number" min="1" value="1" step="1" id="origin-frame-input"/>
-                </p>
+                <div class="field has-addons mb-0">
+                  <div class="control is-expanded">
+                    <input class="input integer" type="number" min="1" value="1" step="1" id="origin-frame-input"/>
+                  </div>
+                  <div class="control">
+                    <button type="button" class="button is-light px-2" id="set-current-origin-frame-button" title="Définir l'image actuelle comme origine des dates (t = 0)" aria-label="Définir l'image actuelle comme origine des dates">
+                      <span class="icon is-small"><i class="fas fa-crosshairs"></i></span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="columns is-vcentered mb-0">

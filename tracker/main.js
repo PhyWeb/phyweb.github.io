@@ -497,6 +497,14 @@ $("#origin-frame-input").addEventListener("change", (e)=> {
   player.setOriginFrame(parseInt(e.target.value) - 1);
 });
 
+$("#set-current-origin-frame-button")?.addEventListener("click", (e) => {
+  if (!player.decodedVideo || !measurement.series[0]) return;
+  const frameNumber = player.currentFrame + 1;
+  $("#origin-frame-input").value = frameNumber;
+  player.setOriginFrame(player.currentFrame);
+  e.currentTarget?.blur?.();
+});
+
 // keyboard shortcut
 $("#frame-step-input").addEventListener("keyup", (event) => {
 	if (event.key === "Enter") {
