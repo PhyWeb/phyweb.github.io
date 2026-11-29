@@ -833,7 +833,7 @@ function aboutModal(_app){
       `
       break;
     case "Tracker":
-      description = "Outil de pointage et d'analyse vidéo pour l'étude cinématique du mouvement. Idéal pour extraire et modéliser des trajectoires à partir de vidéos. Une <a href='../assets/notices/tracker/index.html'>notice d'utilisation</a> à imprimer est disponible."
+      description = "Outil de pointage et d'analyse vidéo pour l'étude cinématique du mouvement. Idéal pour extraire et modéliser des trajectoires à partir de vidéos. Une <a href='../assets/notices/tracker/index.html' target='_blank' rel='noopener noreferrer'>notice d'utilisation</a> à imprimer est disponible."
       break;
     case "Audio":
       description = `<div class="content">
