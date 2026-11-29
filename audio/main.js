@@ -1093,32 +1093,32 @@ $("#download-file-button").addEventListener('click', () => {
     endTime = parseFloat($("#end-size-input").value);
   }
 
+  // Si on exporte en WAV, on traite directement le signal audio brut sans calculer la FFT
+  if ($("#wav-button").classList.contains('is-link')) {
+    const rawWaveArray = saveData.linearData.getData(saveData.displaySampleRateLvl);
+    const totalLen = rawWaveArray ? rawWaveArray.length : 0;
+    const rawStart = Math.round((startTime || 0) * effectiveSampleRate);
+    const rawEnd = Math.round((endTime !== undefined ? endTime : saveData.linearData.getDuration()) * effectiveSampleRate);
+    const startSample = Math.max(0, Math.min(totalLen, rawStart));
+    const endSample = Math.max(startSample, Math.min(totalLen, rawEnd));
+
+    const slicedWavData = rawWaveArray.slice(startSample, endSample);
+    if (slicedWavData.length === 0) {
+      showToast("Aucune donnée audio dans la plage sélectionnée.", "is-warning");
+      return;
+    }
+
+    const file = audio.generateWavFile(slicedWavData, effectiveSampleRate);
+    downloadFile(file, 'wav', filename);
+
+    common.modalManager.closeAllModals();
+    return;
+  }
+
   let format = 'csv';
   if ($("#pw-button").classList.contains("is-link")) format = 'pw';
   if ($("#rw3-button").classList.contains("is-link")) format = 'rw3';
   const series = prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format);
-
-  // Si on exporte en WAV, on traite directement le signal audio brut de la sélection
-  if ($("#wav-button").classList.contains('is-link')) {
-    const startSample = Math.round((startTime || 0) * effectiveSampleRate);
-    const endSample = Math.round((endTime || saveData.linearData.getDuration()) * effectiveSampleRate);
-    
-    // Récupération directe de la tranche de données audio
-    const rawWaveArray = saveData.linearData.getData(saveData.displaySampleRateLvl);
-    const slicedWavData = rawWaveArray.slice(startSample, endSample);
-
-    const wavDataSerie = new Serie('Amplitude', 'u.a.');
-    wavDataSerie.setData(slicedWavData);
-    
-    const file = audio.generateWavFile(wavDataSerie, effectiveSampleRate);
-    downloadFile(file, 'wav', filename);
-
-    if (common?.modalManager?.getActiveModal()) {
-      common.modalManager.cancelActiveModal();
-      return;
-    }
-    return; 
-  }
 
   // Lancer le téléchargement pour PW, CSV ou RW3
   let file;

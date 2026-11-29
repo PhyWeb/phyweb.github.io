@@ -236,14 +236,55 @@ class PhyAudio{
     return soundBuffer;
   }
 
-  // Génération d'un fichier WAV à partir des données
+  // Génération d'un fichier WAV (PCM 16 bits mono) directement depuis les échantillons Int16
+  // Sans passer par AudioContext.createBuffer (évite les limites de sampleRate du navigateur et la double conversion)
   generateWavFile = (_data, _sr) => {
-    let audioBuffer = this.arrayToAudioBuffer(_data, _sr);
-    let wave = this.bufferToWave(audioBuffer, audioBuffer.length)
-    return wave;
+    const len = _data ? _data.length : 0;
+    const sampleRate = Math.max(1, Math.round(_sr || (this.audioCtx ? this.audioCtx.sampleRate : 44100)));
+    const numOfChan = 1;
+    const dataLength = len * numOfChan * 2;
+    const length = dataLength + 44;
+    const buffer = new ArrayBuffer(length);
+    const view = new DataView(buffer);
+    let pos = 0;
+
+    function setUint16(data) {
+      view.setUint16(pos, data, true);
+      pos += 2;
+    }
+
+    function setUint32(data) {
+      view.setUint32(pos, data, true);
+      pos += 4;
+    }
+
+    // Écriture de l'en-tête WAVE
+    setUint32(0x46464952);                         // "RIFF"
+    setUint32(length - 8);                         // Longueur du fichier - 8
+    setUint32(0x45564157);                         // "WAVE"
+
+    setUint32(0x20746d66);                         // "fmt " chunk
+    setUint32(16);                                 // length = 16
+    setUint16(1);                                  // PCM (uncompressed)
+    setUint16(numOfChan);
+    setUint32(sampleRate);
+    setUint32(sampleRate * 2 * numOfChan);         // avg. bytes/sec
+    setUint16(numOfChan * 2);                      // block-align
+    setUint16(16);                                 // Échantillons 16 bits
+
+    setUint32(0x61746164);                         // "data" - chunk
+    setUint32(dataLength);                         // chunk length
+
+    for (let i = 0; i < len; i++) {
+      const s = Math.round(Math.max(-32768, Math.min(32767, _data[i] || 0)));
+      view.setInt16(pos, s, true);
+      pos += 2;
+    }
+
+    return buffer;
   }
 
-  // Encodage au format WAVE (en-tête et données PCM)
+  // Encodage au format WAVE (en-tête et données PCM) depuis un AudioBuffer Float32
   bufferToWave = (abuffer, len) => {
     let numOfChan = abuffer.numberOfChannels,
     length = len * numOfChan * 2 + 44,
@@ -277,7 +318,7 @@ class PhyAudio{
     while(pos < length) {
       for(i = 0; i < numOfChan; i++) {             // Entrelacement des canaux
         sample = Math.max(-1, Math.min(1, channels[i][offset])); // Saturation dans [-1, 1]
-        sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767)|0; // Conversion vers entier 16 bits signé
+        sample = Math.round(sample < 0 ? sample * 32768 : sample * 32767); // Conversion vers entier 16 bits signé
         view.setInt16(pos, sample, true);          // Écriture de l'échantillon 16 bits
         pos += 2;
       }
