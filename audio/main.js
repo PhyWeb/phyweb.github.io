@@ -353,14 +353,6 @@ $("#rec-save-to-tab-button").addEventListener("click", ()=>{
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------SAVE A NEW TAB-----------------------------------------
 ----------------------------------------------------------------------------------------------*/
-// Raccourci clavier
-$("#save-name-input").addEventListener("keyup", (event)=> {
-	if (event.key === "Enter") {
-		event.preventDefault();
-		$("#confirm-save-button").click();
-	}
-});
-
 $("#confirm-save-button").addEventListener("click", ()=>{
 	// Récupération du nom de sauvegarde
 	let text;
@@ -954,13 +946,6 @@ $("#save-button").addEventListener("click", ()=>{
 
   // Affichage de la modale d'enregistrement
   common.modalManager.openModal($("#download-modal"));
-});
-
-$("#file-name-input").addEventListener("keyup", (event)=> {
-	if (event.key === "Enter") {
-		event.preventDefault();
-		$("#download-file-button").click();
-	}
 });
 
 // Sélection de la portion de données

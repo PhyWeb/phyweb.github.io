@@ -207,4 +207,23 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
       '#download-modal ne doit plus être ouvert par classList.add("is-active")'
     );
   });
+
+  it('audio/main.js ne duplique pas la validation Entrée gérée par ModalManager sur #save-name-input et #file-name-input', () => {
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const htmlPath = path.resolve(__dirname, '../../audio/index.html');
+    const main = fs.readFileSync(mainPath, 'utf8');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+
+    assert.match(html, /id="confirm-save-button"[^>]*data-modal-confirm/, '#confirm-save-button doit porter data-modal-confirm');
+    assert.match(html, /id="download-file-button"[^>]*data-modal-confirm/, '#download-file-button doit porter data-modal-confirm');
+
+    assert.ok(
+      !main.includes('$("#save-name-input").addEventListener("keyup"'),
+      '#save-name-input ne doit pas dupliquer la validation Entrée via keyup'
+    );
+    assert.ok(
+      !main.includes('$("#file-name-input").addEventListener("keyup"'),
+      '#file-name-input ne doit pas dupliquer la validation Entrée via keyup'
+    );
+  });
 });
