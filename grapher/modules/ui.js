@@ -136,6 +136,10 @@ export default class UIManager {
         const fileInput = document.querySelector('#file-input');
         if (fileInput) fileInput.click();
       },
+      onPrint: () => {
+        const exportButton = document.querySelector('#export-menu-button');
+        if (exportButton) exportButton.click();
+      },
       onEscape: () => {
         // Enlève le focus du bouton ou de l'élément actif
         if (document.activeElement) {

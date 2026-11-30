@@ -224,6 +224,7 @@ function enforceIntegerInputs(){
  * @param {Function} [actions.onSave] - Fonction appelée lors de Ctrl+S / Cmd+S
  * @param {Function} [actions.onNew] - Fonction appelée lors de Ctrl+N / Cmd+N
  * @param {Function} [actions.onOpen] - Fonction appelée lors de Ctrl+O / Cmd+O
+ * @param {Function} [actions.onPrint] - Fonction appelée lors de Ctrl+P / Cmd+P
  * @param {Function} [actions.onEscape] - Fonction appelée lors de la touche Échap
  * @param {Function} [actions.onTab1] - Fonction appelée lors de Alt+1
  * @param {Function} [actions.onTab2] - Fonction appelée lors de Alt+2
@@ -235,6 +236,7 @@ function setupGlobalShortcuts(actions = {}) {
     const isCtrlOrCmd = (event.ctrlKey || event.metaKey) && !isAltGr;
     const isAlt = event.altKey && !isAltGr;
     const key = event.key ? event.key.toLowerCase() : '';
+    const code = event.code || '';
 
     // Touche Échap (Escape)
     if (key === 'escape') {
@@ -268,21 +270,23 @@ function setupGlobalShortcuts(actions = {}) {
             actions.onNew();
           }
           break;
+        case 'p':
+          if (typeof actions.onPrint === 'function') {
+            event.preventDefault();
+            actions.onPrint();
+          }
+          break;
       }
     }
 
-    // Raccourcis avec Alt (sans Ctrl)
+    // Raccourcis avec Alt (sans Ctrl) — utilise aussi event.code pour supporter les claviers AZERTY sans pavé numérique
     if (isAlt && !isCtrlOrCmd) {
-      switch (key) {
-        case '1':
-          if (typeof actions.onTab1 === 'function') { event.preventDefault(); actions.onTab1(); }
-          break;
-        case '2':
-          if (typeof actions.onTab2 === 'function') { event.preventDefault(); actions.onTab2(); }
-          break;
-        case '3':
-          if (typeof actions.onTab3 === 'function') { event.preventDefault(); actions.onTab3(); }
-          break;
+      if (code === 'Digit1' || code === 'Numpad1' || key === '1') {
+        if (typeof actions.onTab1 === 'function') { event.preventDefault(); actions.onTab1(); }
+      } else if (code === 'Digit2' || code === 'Numpad2' || key === '2') {
+        if (typeof actions.onTab2 === 'function') { event.preventDefault(); actions.onTab2(); }
+      } else if (code === 'Digit3' || code === 'Numpad3' || key === '3') {
+        if (typeof actions.onTab3 === 'function') { event.preventDefault(); actions.onTab3(); }
       }
     }
 
