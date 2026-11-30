@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { LinearData, clampSampleRange } from '../../audio/modules/audio.js';
+import { LinearData, clampSampleRange, formatAudioDuration } from '../../audio/modules/audio.js';
 
 describe('Audio - Sous-échantillonnage temporel (LinearData.getData)', () => {
   describe('Vérification et preuve du bug historique (audio/main.js ligne 1210)', () => {
@@ -400,6 +400,20 @@ describe('Audio - Sous-échantillonnage temporel (LinearData.getData)', () => {
       const resEmpty = clampSampleRange(0, 1, 48000, 0);
       assert.equal(resEmpty.startIndex, 0);
       assert.equal(resEmpty.stopIndex, 0);
+    });
+  });
+
+  describe('Formatage de durée (formatAudioDuration)', () => {
+    it('formate correctement sous 1 minute et à partir d\'1 minute y compris les cas limites d\'arrondi', () => {
+      assert.equal(formatAudioDuration(0), '00,00 s');
+      assert.equal(formatAudioDuration(50), '00,05 s');
+      assert.equal(formatAudioDuration(996), '01,00 s');
+      assert.equal(formatAudioDuration(59994), '59,99 s');
+      assert.equal(formatAudioDuration(59996), '01:00', '59,996 s doit basculer à 01:00 et non 60,00 s');
+      assert.equal(formatAudioDuration(60000), '01:00');
+      assert.equal(formatAudioDuration(119996), '02:00', '119,996 s doit basculer à 02:00 et non 01:60');
+      assert.equal(formatAudioDuration(125000), '02:05');
+      assert.equal(formatAudioDuration(-50), '00,00 s');
     });
   });
 });

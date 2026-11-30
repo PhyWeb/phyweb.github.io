@@ -61,6 +61,14 @@ describe('Audio - Sécurité et gestion du Worklet (processor-node.js)', () => {
       assert.equal(processor.bytesWritten, 3);
       assert.deepEqual(Array.from(output), [0.5, -0.5, 0.25]);
     });
+
+    it('ne plante pas si outputs ou outputs[0][0] est absent', () => {
+      const processor = new ProcessorNode();
+      const input = new Float32Array([0.5, -0.5]);
+      assert.doesNotThrow(() => processor.process([[input]], [], {}));
+      assert.doesNotThrow(() => processor.process([[input]], [[]], {}));
+      assert.equal(processor.bytesWritten, 4);
+    });
   });
 
   describe('Écoute des messages sur port (flush et stop)', () => {
@@ -486,6 +494,96 @@ describe('Audio - Gestion du flux micro et arrêt anticipé (audio.js)', () => {
       const record = audio.getRecord();
       assert.equal(record.length, 0);
       assert.ok(record instanceof Int16Array);
+    });
+  });
+
+  describe('Robustesse lecture, gain et compteur d\'échantillons (2.8)', () => {
+    it('stop() ne plante pas sans playbackSource ou si source.stop() lève une erreur', () => {
+      const audio = new PhyAudio(2048);
+      assert.doesNotThrow(() => audio.stop());
+
+      audio.playbackSource = {
+        stop: () => { throw new Error('InvalidStateError'); }
+      };
+      assert.doesNotThrow(() => audio.stop());
+      assert.equal(audio.playbackSource, null);
+    });
+
+    it('play() arrête proprement la lecture précédente sans déclencher son onended', () => {
+      const audio = new PhyAudio(2048);
+      let firstStopped = false;
+      let firstOnEndedCalled = false;
+      let secondStarted = false;
+
+      audio.playbackSource = {
+        onended: () => { firstOnEndedCalled = true; },
+        stop: () => {
+          firstStopped = true;
+          if (audio.playbackSource?.onended) audio.playbackSource.onended();
+        }
+      };
+
+      audio.audioCtx = {
+        sampleRate: 44100,
+        destination: {},
+        createBuffer: (ch, len) => ({ getChannelData: () => new Float32Array(len) }),
+        createBufferSource: () => ({
+          buffer: null,
+          connect: () => {},
+          start: () => { secondStarted = true; },
+          stop: () => {}
+        })
+      };
+
+      audio.play(new Int16Array([0, 1000, -1000]));
+
+      assert.equal(firstStopped, true, 'La lecture précédente doit être arrêtée');
+      assert.equal(firstOnEndedCalled, false, 'L\'ancien callback onended ne doit pas être déclenché');
+      assert.equal(secondStarted, true, 'La nouvelle lecture doit démarrer');
+    });
+
+    it('setGain() gère l\'absence de gainNode et loadRT() réapplique le gain mémorisé', async () => {
+      const appliedGains = [];
+      globalThis.AudioContext = class {
+        constructor() {
+          this.sampleRate = 48000;
+          this.currentTime = 0;
+          this.audioWorklet = { addModule: async () => {} };
+        }
+        close() {}
+        resume() {}
+        createMediaStreamSource() { return { connect: (n) => n }; }
+        createGain() {
+          return {
+            connect: (n) => n,
+            gain: { setValueAtTime: (val) => appliedGains.push(val) }
+          };
+        }
+        createAnalyser() { return {}; }
+      };
+
+      const audio = new PhyAudio(2048);
+      assert.doesNotThrow(() => audio.setGain('1.7'));
+      assert.equal(audio.gain, 1.7);
+
+      await audio.startAudio('RT');
+      assert.ok(appliedGains.includes(1.7), 'loadRT doit réappliquer le gain mémorisé sur le nouveau gainNode');
+    });
+
+    it('loadREC() cumule le nombre exact d\'échantillons de tailles hétérogènes', async () => {
+      const audio = new PhyAudio(2048);
+      await audio.startAudio('REC');
+      audio.audioCtx.sampleRate = 1000;
+      audio.startRecording(0.5); // 500 échantillons attendus
+
+      audio.processorNode.port.onmessage({ data: { eventType: 'data', audioBuffer: new Float32Array(300) } });
+      assert.equal(audio.recording, true);
+      assert.equal(audio.recordedSamples, 300);
+
+      audio.processorNode.port.onmessage({ data: { eventType: 'data', audioBuffer: new Float32Array(200) } });
+      assert.equal(audio.recordedSamples, 500);
+      assert.equal(audio.recording, false, 'Doit s\'arrêter dès que 500 échantillons exacts sont atteints');
+      assert.equal(audio.availableData, true);
     });
   });
 });

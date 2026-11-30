@@ -1,5 +1,5 @@
 import FOURIER from "./modules/fourier.js"
-import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange} from "./modules/audio.js"
+import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange, formatAudioDuration} from "./modules/audio.js"
 
 import {Common, setupGlobalShortcuts ,alertModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
 
@@ -210,7 +210,7 @@ const audioDropManager = new FileDropManager(document.body, async (file) => {
     $("#empty-state-container").classList.add("is-hidden");
     $("#tab-bar").classList.remove("is-hidden");
     simpleMode = false; // On choisit le mode complet par défaut
-    draw(); // On lance la boucle d'affichage
+    startDrawLoop(); // On lance la boucle d'affichage
   } else {
     // Si l'appli tourne déjà, on assure le contexte audio sans exiger le micro
     audio.ensureAudioContext();
@@ -269,7 +269,7 @@ $("#simple-mode-button").addEventListener("click", async ()=>{
   // Rafraîchissement des graphiques
   rtWaveChart.reflow();
 
-  draw();
+  startDrawLoop();
 });
 
 $("#complete-mode-button").addEventListener("click", async ()=>{
@@ -289,7 +289,7 @@ $("#complete-mode-button").addEventListener("click", async ()=>{
 
   paused = false;
 
-  draw();
+  startDrawLoop();
 });
 
 async function audioInit(withMic = true){
@@ -555,7 +555,7 @@ $("#file-input").addEventListener("change", async (event)=>{
     $("#empty-state-container").classList.add("is-hidden");
     $("#tab-bar").classList.remove("is-hidden");
     simpleMode = false;
-    draw();
+    startDrawLoop();
   } else {
     audio.ensureAudioContext();
   }
@@ -1296,33 +1296,7 @@ $('#confirm-send-to-grapher-button').addEventListener('click', async () => {
 ------------------------Format milliseconds to a displayable time layout------------------------
 ----------------------------------------------------------------------------------------------*/
 function formatDate(_t) {
-	let min = Math.floor(_t / 60000);
-	let sec = Math.floor((_t % 60000) / 1000);
-	let csec = Math.round(((_t % 60000) % 1000) / 10);
-	if (min < 10){
-		min = "0" + min;
-	}
-	if (sec < 10){
-		sec = "0" + sec;
-	}
-	if(csec < 10){
-		csec = "0" +csec;
-	}
-
-	// Round up if x.995+
-	if(((_t % 60000) % 1000) / 10 > 99.5){
-		sec++;
-		if (sec < 10){
-			sec = "0" + sec;
-		}
-		csec = "00";
-	}
-
-	if(_t < 60 * 1000){
-		return sec + "," + csec + " s";
-	} else{
-		return min + ":" + sec;
-	}
+	return formatAudioDuration(_t);
 }
 
 /*----------------------------------------------------------------------------------------------
@@ -1796,6 +1770,13 @@ function saveDraw() {
 		savTemporalFourierChart.series[0].setData(formatTemporalFourierForDisplay(saves[tabManager.activeTab-2].fTemporalData));
 		savTemporalFourierChart.zoom({xAxis:[{min:saves[tabManager.activeTab-2].fourierRange.xRange[0],max:saves[tabManager.activeTab-2].fourierRange.xRange[1], axis:savTemporalFourierChart.xAxis[0]}], yAxis:[{min:saves[tabManager.activeTab-2].fourierRange.yRange[0],max:saves[tabManager.activeTab-2].fourierRange.yRange[1], axis:savTemporalFourierChart.yAxis[0]}]});
 	}
+}
+
+let drawLoopStarted = false;
+function startDrawLoop() {
+	if (drawLoopStarted) return;
+	drawLoopStarted = true;
+	draw();
 }
 
 function draw() {

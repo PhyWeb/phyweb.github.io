@@ -64,7 +64,9 @@ class ProcessorNode extends AudioWorkletProcessor {
       for(let i = 0; i < inputs[0][0].length; i++){
         this.appendToBuffer(inputs[0][0][i]);
       }
-      outputs[0][0].set(inputs[0][0]);
+      if (outputs && outputs[0] && outputs[0][0]) {
+        outputs[0][0].set(inputs[0][0]);
+      }
 
       return true;
     }

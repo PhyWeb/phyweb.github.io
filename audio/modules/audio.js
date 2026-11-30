@@ -7,10 +7,14 @@ class PhyAudio{
     this.analyserNode;
 
     this.data = [];
+    this.recordedSamples = 0;
 
     this.recording = false;
 
     this.bufferSize = _bufferSize;
+
+    this.gain = 1;
+    this.playbackSource = null;
 
     this.isModuleLoaded = false;
   }
@@ -74,6 +78,9 @@ class PhyAudio{
       this.mediaStream = await navigator.mediaDevices.getUserMedia({audio: true});
       this.micNode = this.audioCtx.createMediaStreamSource(this.mediaStream);
       this.gainNode = this.audioCtx.createGain();
+      if (this.gain !== undefined && this.gainNode.gain && typeof this.gainNode.gain.setValueAtTime === 'function') {
+        this.gainNode.gain.setValueAtTime(this.gain, this.audioCtx.currentTime || 0);
+      }
       this.analyserNode = this.audioCtx.createAnalyser();
       this.analyserNode.fftSize = this.bufferSize * 2;
 
@@ -97,8 +104,9 @@ class PhyAudio{
           if(this.recording){
             let bufferLength = e.data.audioBuffer.length;
 
-            this.data.push(convertFloat32ToInt16(e.data.audioBuffer))
-            if(this.data.length * bufferLength > this.recordLength * this.audioCtx.sampleRate){
+            this.data.push(convertFloat32ToInt16(e.data.audioBuffer));
+            this.recordedSamples += bufferLength;
+            if(this.recordedSamples >= Math.round(this.recordLength * this.audioCtx.sampleRate)){
               this.availableData = true;
               this.recording = false;
             }
@@ -156,6 +164,7 @@ class PhyAudio{
   startRecording = (_length) =>{
     this.startTime = performance.now();
     this.data.length = 0;
+    this.recordedSamples = 0;
     this.availableData = false;
     this.recordingCancelled = false;
     this.recording = true;
@@ -193,11 +202,15 @@ class PhyAudio{
   }
 
   setGain = (_gain) => {
-    this.gain = _gain;
-    this.gainNode.gain.setValueAtTime(_gain, this.audioCtx.currentTime);
+    const parsedGain = parseFloat(_gain);
+    this.gain = Number.isFinite(parsedGain) ? parsedGain : 1;
+    if (this.gainNode && this.gainNode.gain && this.audioCtx) {
+      this.gainNode.gain.setValueAtTime(this.gain, this.audioCtx.currentTime || 0);
+    }
   }
 
   close = ()=>{
+    this.stop();
     this.stopMediaStream();
     if(this.audioCtx){
       this.audioCtx.close();
@@ -209,6 +222,12 @@ class PhyAudio{
   --------------------------------------PLAYBACK FUNCTIONS----------------------------------------
   ----------------------------------------------------------------------------------------------*/
   play = (channelData) => {
+    // Arrête proprement une éventuelle lecture précédente sans déclencher son callback onended
+    if (this.playbackSource) {
+      this.playbackSource.onended = null;
+      this.stop();
+    }
+
     let soundBuffer = this.arrayToAudioBuffer(channelData);
 
     this.playbackSource = this.audioCtx.createBufferSource();
@@ -224,8 +243,14 @@ class PhyAudio{
   }
 
   stop = () =>{
-    // Arrêt de la lecture
-    this.playbackSource.stop();
+    if (!this.playbackSource) return;
+    const source = this.playbackSource;
+    this.playbackSource = null;
+    try {
+      source.stop();
+    } catch (_) {
+      // Déjà arrêté ou non démarré
+    }
   }
 
   /*----------------------------------------------------------------------------------------------
@@ -502,7 +527,7 @@ class LinearData {
       }
       return data2;
     } else {
-      const effectiveSampleRate = _sampleRate || (this.step && this.step !== 1 ? (1 / this.step) : (typeof baseSampleRate !== 'undefined' ? baseSampleRate : 1));
+      const effectiveSampleRate = _sampleRate || (this.step && this.step !== 1 ? (1 / this.step) : 1);
       const totalSamples = Math.min(Math.round(_length * effectiveSampleRate), data.length);
       const effectiveDownSampling = _downSampling > 0 ? _downSampling : 1;
       const targetLength = Math.floor(totalSamples / effectiveDownSampling);
@@ -620,4 +645,24 @@ function clampSampleRange(startTime, endTime, sampleRate, totalLength, rounding 
   };
 }
 
-export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData, clampSampleRange };
+/**
+ * Formate une durée en millisecondes pour l'affichage ("SS,CC s" sous 1 min, "MM:SS" à partir d'1 min).
+ * @param {number} _t - Durée en millisecondes
+ * @returns {string}
+ */
+function formatAudioDuration(_t) {
+  const safeMs = Number.isFinite(_t) ? Math.max(0, _t) : 0;
+  const totalCsec = Math.round(safeMs / 10);
+  const min = Math.floor(totalCsec / 6000);
+  const sec = Math.floor((totalCsec % 6000) / 100);
+  const csec = totalCsec % 100;
+
+  const pad = (n) => (n < 10 ? "0" + n : String(n));
+
+  if (totalCsec < 6000) {
+    return `${pad(sec)},${pad(csec)} s`;
+  }
+  return `${pad(min)}:${pad(sec)}`;
+}
+
+export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData, clampSampleRange, formatAudioDuration };
