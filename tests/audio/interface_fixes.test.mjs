@@ -281,4 +281,14 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
       assert.match(html, new RegExp(`step="any"[^>]*id="${id}"|id="${id}"[^>]*step="any"`), `#${id} doit avoir step="any"`);
     }
   });
+
+  it('audio/main.js protège aussi recWaveData dans hasAudioData()', () => {
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const main = fs.readFileSync(mainPath, 'utf8');
+
+    assert.ok(
+      main.includes('const hasAudioData = () => tabManager.tabs.length > 2 || Boolean(recWaveData);'),
+      'hasAudioData doit inclure Boolean(recWaveData)'
+    );
+  });
 });

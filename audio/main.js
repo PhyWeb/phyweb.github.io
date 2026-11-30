@@ -161,7 +161,7 @@ $("#temporal-fourier-button").addEventListener("click",()=>{
 /*----------------------------------------------------------------------------------------------
 -------------------------------------------NAVIGATION-------------------------------------------
 ----------------------------------------------------------------------------------------------*/
-const hasAudioData = () => tabManager.tabs.length > 2;
+const hasAudioData = () => tabManager.tabs.length > 2 || Boolean(recWaveData);
 const navManager = new NavigationManager(hasAudioData);
 
 navManager.addLink(document.querySelector('#navbar-brand-home-button'), '../index.html');
