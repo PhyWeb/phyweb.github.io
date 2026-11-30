@@ -949,18 +949,12 @@ noUiSlider.create($("#data-slider"), {
 	margin: 0.001,
 	behaviour: 'tap-drag',
 	tooltips: false,
-	pips: {
-	  mode: 'steps',
-	  stepped: true,
-	  density: 4
-    // TODO : non fonctionnel pour les durées courtes
-	},
   format:{
     to: function(value){
       return value.toFixed(3);
     },
     from: function(value){
-      return value;
+      return parseFloat(value);
     }
   }
 });
@@ -1682,12 +1676,8 @@ function realtimeDraw() {
 function recordDraw() {
 	// Mise à jour de la barre de progression
 	if($("#sample-progress-bar").classList.contains("is-hidden") === false){
-		
 		let elapsedTime = Date.now() - samplingStartTime;
 		$("#sample-progress-bar").value = Math.min((elapsedTime) / (sampleLength * 10), 100);
-		let remainingTime = new Date(Math.max(0, sampleLength - (Date.now() - samplingStartTime)));
-
-		//recProgressBarLabel.innerHTML = formatDate(Math.max(0,sampleLength * 1000 - (Date.now() - samplingStartTime)));
 	}
 
 	// sample
