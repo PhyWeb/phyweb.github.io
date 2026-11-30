@@ -1,7 +1,7 @@
 import '../helpers/setup.mjs';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupGlobalShortcuts } from '../../common/common.js';
+import { setupGlobalShortcuts, FullscreenManager } from '../../common/common.js';
 
 class MockKeyboardEvent extends Event {
   constructor(type, options = {}) {
@@ -11,6 +11,7 @@ class MockKeyboardEvent extends Event {
     this.ctrlKey = Boolean(options.ctrlKey);
     this.altKey = Boolean(options.altKey);
     this.metaKey = Boolean(options.metaKey);
+    this.shiftKey = Boolean(options.shiftKey);
     this._modifiers = options.modifiers || {};
   }
 
@@ -233,6 +234,88 @@ describe('setupGlobalShortcuts - Gestion des raccourcis et immunité AltGr', () 
     global.document.dispatchEvent(evtAltGrS);
     assert.strictEqual(saveCalled, false, 'AltGr+S ne doit pas déclencher onSave');
     assert.strictEqual(evtAltGrS.defaultPrevented, false);
+  });
+
+  it('déclenche onSettings sur Ctrl+, et Cmd+,', () => {
+    let settingsCount = 0;
+    const cleanup = setupGlobalShortcuts({
+      onSettings: () => { settingsCount++; }
+    });
+
+    try {
+      const evtCtrl = new MockKeyboardEvent('keydown', { key: ',', ctrlKey: true });
+      global.document.dispatchEvent(evtCtrl);
+      assert.strictEqual(settingsCount, 1);
+      assert.strictEqual(evtCtrl.defaultPrevented, true);
+
+      const evtCmd = new MockKeyboardEvent('keydown', { key: ',', metaKey: true });
+      global.document.dispatchEvent(evtCmd);
+      assert.strictEqual(settingsCount, 2);
+      assert.strictEqual(evtCmd.defaultPrevented, true);
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe('FullscreenManager - Raccourci F11 en mode Web', () => {
+  it('bascule le plein écran sur F11 et ignore F11 avec modificateurs', () => {
+    const prevElectronAPI = global.window.electronAPI;
+    const prevDocEl = global.document.documentElement;
+    const prevExit = global.document.exitFullscreen;
+    const prevFullscreenEl = global.document.fullscreenElement;
+
+    let requestCalls = 0;
+    let exitCalls = 0;
+
+    global.window.electronAPI = undefined;
+    global.document.fullscreenElement = null;
+    global.document.documentElement = {
+      addEventListener: () => {},
+      requestFullscreen: () => {
+        requestCalls++;
+        global.document.fullscreenElement = global.document.documentElement;
+        return Promise.resolve();
+      }
+    };
+    global.document.exitFullscreen = () => {
+      exitCalls++;
+      global.document.fullscreenElement = null;
+      return Promise.resolve();
+    };
+
+    const expandBtn = { addEventListener: () => {}, classList: { add: () => {}, remove: () => {} } };
+    const compressBtn = { addEventListener: () => {}, classList: { add: () => {}, remove: () => {} } };
+    const manager = new FullscreenManager(expandBtn, compressBtn);
+
+    try {
+      // F11 -> entrer en plein écran
+      const evtEnter = new MockKeyboardEvent('keydown', { key: 'F11' });
+      global.document.dispatchEvent(evtEnter);
+      assert.strictEqual(requestCalls, 1);
+      assert.strictEqual(exitCalls, 0);
+      assert.strictEqual(evtEnter.defaultPrevented, true);
+
+      // F11 -> quitter le plein écran
+      const evtExit = new MockKeyboardEvent('keydown', { key: 'F11' });
+      global.document.dispatchEvent(evtExit);
+      assert.strictEqual(requestCalls, 1);
+      assert.strictEqual(exitCalls, 1);
+      assert.strictEqual(evtExit.defaultPrevented, true);
+
+      // Ctrl+F11 -> ignoré
+      const evtMod = new MockKeyboardEvent('keydown', { key: 'F11', ctrlKey: true });
+      global.document.dispatchEvent(evtMod);
+      assert.strictEqual(requestCalls, 1);
+      assert.strictEqual(exitCalls, 1);
+      assert.strictEqual(evtMod.defaultPrevented, false);
+    } finally {
+      manager.destroy();
+      global.window.electronAPI = prevElectronAPI;
+      global.document.documentElement = prevDocEl;
+      global.document.exitFullscreen = prevExit;
+      global.document.fullscreenElement = prevFullscreenEl;
+    }
   });
 });
 

@@ -225,6 +225,7 @@ function enforceIntegerInputs(){
  * @param {Function} [actions.onNew] - Fonction appelée lors de Ctrl+N / Cmd+N
  * @param {Function} [actions.onOpen] - Fonction appelée lors de Ctrl+O / Cmd+O
  * @param {Function} [actions.onPrint] - Fonction appelée lors de Ctrl+P / Cmd+P
+ * @param {Function} [actions.onSettings] - Fonction appelée lors de Ctrl+, / Cmd+,
  * @param {Function} [actions.onEscape] - Fonction appelée lors de la touche Échap
  * @param {Function} [actions.onTab1] - Fonction appelée lors de Alt+1
  * @param {Function} [actions.onTab2] - Fonction appelée lors de Alt+2
@@ -274,6 +275,12 @@ function setupGlobalShortcuts(actions = {}) {
           if (typeof actions.onPrint === 'function') {
             event.preventDefault();
             actions.onPrint();
+          }
+          break;
+        case ',':
+          if (typeof actions.onSettings === 'function') {
+            event.preventDefault();
+            actions.onSettings();
           }
           break;
       }
@@ -1211,6 +1218,18 @@ class FullscreenManager {
       });
     }
 
+    this.handleKeydown = (event) => {
+      if (!event || event.key !== "F11") return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      if (document.fullscreenElement) {
+        Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+      } else {
+        Promise.resolve(document.documentElement?.requestFullscreen?.()).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", this.handleKeydown);
+
     document.documentElement.addEventListener("fullscreenchange", ()=>{
       if (document.fullscreenElement) {
         this.expandButton?.classList.add("is-hidden");
@@ -1220,6 +1239,13 @@ class FullscreenManager {
         this.compressButton?.classList.add("is-hidden");
       }
     });
+  }
+
+  destroy() {
+    if (this.handleKeydown && typeof document !== "undefined") {
+      document.removeEventListener("keydown", this.handleKeydown);
+      this.handleKeydown = null;
+    }
   }
 }
 
@@ -2125,4 +2151,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, alertModal, quitConfirmationModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};

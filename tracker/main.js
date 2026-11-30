@@ -42,6 +42,10 @@ setupGlobalShortcuts({
     if (isCalibrating()) return;
     $("#open-video-button").click();
   },
+  onSettings: () => {
+    if (isCalibrating()) return;
+    $("#settings-button")?.click();
+  },
   onEscape: () => {
     // Si une modale est ouverte, on annule uniquement celle du premier plan
     if (common?.modalManager?.getActiveModal()) {
