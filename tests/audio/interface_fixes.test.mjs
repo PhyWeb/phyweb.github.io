@@ -270,4 +270,15 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
     assert.ok(main.includes('_rawData.duration > MAX_FILE_LOAD_DURATION'));
     assert.ok(main.includes('document.querySelectorAll("#file-length-modal .modal-close-button, #file-length-modal .modal-background")'));
   });
+
+  it('audio/index.html utilise <button type="button"> pour Pause/Copier et step="any" sur tous les champs de bornes temporelles', () => {
+    const htmlPath = path.resolve(__dirname, '../../audio/index.html');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+
+    assert.match(html, /<button type="button"[^>]*id="pause-button"/);
+    assert.match(html, /<button type="button"[^>]*id="rt-save-to-tab-button"/);
+    for (const id of ['start-size-input', 'end-size-input', 'stg-start-size-input', 'stg-end-size-input', 'start-length-input', 'end-length-input']) {
+      assert.match(html, new RegExp(`step="any"[^>]*id="${id}"|id="${id}"[^>]*step="any"`), `#${id} doit avoir step="any"`);
+    }
+  });
 });

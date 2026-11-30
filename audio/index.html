@@ -251,20 +251,20 @@
         </div>
       </div>
       <div class="card mb-3">
-        <header class="button is-medium is-fullwidth" id="pause-button">
+        <button type="button" class="button is-medium is-fullwidth" id="pause-button">
           <span class="icon">
             <i class="fas fa-pause fa-lg"></i>
           </span>
           <span>Pause</span>
-        </header>
+        </button>
       </div>
       <div class="card is-hidden">
-        <header class="button is-medium is-fullwidth wrap-button-text" id="rt-save-to-tab-button">
+        <button type="button" class="button is-medium is-fullwidth wrap-button-text" id="rt-save-to-tab-button">
           <span class="icon">
             <i class="fas fa-bookmark"></i>
           </span>
           <span>Copier dans un onglet</span>
-        </header>
+        </button>
       </div>
     </div>
   </div>
@@ -538,7 +538,7 @@
                 </div>
                 <div class="column">
                   <p class="control">
-                    <input class="input" type="number" min="0" value="0" id="start-size-input"/>
+                    <input class="input" type="number" min="0" step="any" value="0" id="start-size-input"/>
                   </p>
                 </div>
                 <div class="column is-narrow pl-0 ">
@@ -549,7 +549,7 @@
                 </div>
                 <div class="column">
                   <p class="control">
-                    <input class="input" type="number" min="0" value="0" id="end-size-input"/>
+                    <input class="input" type="number" min="0" step="any" value="0" id="end-size-input"/>
                   </p>
                 </div>
                 <div class="column is-narrow pl-0 ">
@@ -649,10 +649,10 @@
               <div class="mb-6 mt-2" id="stg-data-slider"></div>
               <div class="columns block is-vcentered">
                 <div class="column is-narrow pr-0"><label class="label">Début</label></div>
-                <div class="column"><p class="control"><input class="input" type="number" min="0" value="0" id="stg-start-size-input"></p></div>
+                <div class="column"><p class="control"><input class="input" type="number" min="0" step="any" value="0" id="stg-start-size-input"></p></div>
                 <div class="column is-narrow pl-0"><label class="label">s</label></div>
                 <div class="column is-narrow pr-0"><label class="label">Fin</label></div>
-                <div class="column"><p class="control"><input class="input" type="number" min="0" value="0" id="stg-end-size-input"></p></div>
+                <div class="column"><p class="control"><input class="input" type="number" min="0" step="any" value="0" id="stg-end-size-input"></p></div>
                 <div class="column is-narrow pl-0"><label class="label">s</label></div>
               </div>
             </div>
