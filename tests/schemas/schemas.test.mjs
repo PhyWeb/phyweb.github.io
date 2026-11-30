@@ -226,9 +226,9 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(!svgAmpOpen.includes('#9ad1f5') && !svgAmpOpen.includes('#f4d35e'));
     });
 
-    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité)', () => {
+    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité flottant, dépôt)', () => {
         assert.ok(CATEGORIES.some(c => c.id === 'effets'));
-        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite']) {
+        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite', 'depot']) {
             const def = getCatalogItem(id);
             assert.ok(def && def.category === 'effets', `Effet manquant ou mauvaise catégorie: ${id}`);
             const bb = def.getBBox(def.defaultProps);
@@ -236,6 +236,18 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
             const svg = def.render(def.defaultProps, `eff_${id}`);
             assert.ok(svg.trim().length > 0);
         }
+
+        // Précipité flottant : 2 aspects (floconneux et suspension) et placement libre sans ancre base
+        const precip = getCatalogItem('precipite');
+        assert.equal(precip.getAnchors().length, 0);
+        const svgFloc = precip.render({ style: 'floconneux', width: 42, height: 36, color: '#3b9eff' }, 'pr1');
+        const svgSusp = precip.render({ style: 'suspension', width: 42, height: 36, color: '#f4d35e' }, 'pr2');
+        assert.ok(svgFloc.includes('<path d="') && svgFloc.includes('#3b9eff'));
+        assert.ok(svgSusp.includes('<polygon points="') && svgSusp.includes('#f4d35e'));
+
+        // Dépôt solide : ancre base pour s'aimanter au fond d'un récipient
+        const depot = getCatalogItem('depot');
+        assert.ok(depot.getAnchors().some(a => a.type === 'base' && a.y === 0));
     });
 
     it('expose la catégorie Formes & Flèches (flèche, ligne, rectangle, ellipse, accolade)', () => {

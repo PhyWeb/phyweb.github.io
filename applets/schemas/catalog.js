@@ -3023,45 +3023,156 @@ export const CATALOG = [
 
     {
         id: 'precipite',
-        name: 'Précipité / Dépôt',
+        name: 'Précipité',
         category: 'effets',
-        keywords: 'precipite depot solide fond ions reaction trouble',
-        defaultProps: { width: 54, height: 18, color: '#3b9eff' },
+        keywords: 'precipite flottant suspension nuage floconneux ions reaction trouble',
+        defaultProps: { style: 'floconneux', width: 42, height: 36, color: '#3b9eff' },
         propSchema: [
-            { key: 'width', label: 'Largeur', type: 'range', min: 18, max: 120, step: 2, unit: 'mm' },
-            { key: 'height', label: 'Épaisseur', type: 'range', min: 8, max: 40, step: 2, unit: 'mm' },
+            { key: 'style', label: 'Aspect', type: 'select', options: [
+                { value: 'floconneux', label: 'Floconneux (nuage)' },
+                { value: 'suspension', label: 'Fins grains en suspension' }
+            ]},
+            { key: 'width', label: 'Largeur', type: 'range', min: 16, max: 110, step: 2, unit: 'mm' },
+            { key: 'height', label: 'Hauteur', type: 'range', min: 16, max: 90, step: 2, unit: 'mm' },
             { key: 'color', label: 'Couleur', type: 'color', presets: [
                 { label: 'Bleu (Cu(OH)₂)', color: '#3b9eff' },
                 { label: 'Rouille (Fe(OH)₃)', color: '#c85a2a' },
                 { label: 'Vert (Fe(OH)₂)', color: '#4ecdc4' },
                 { label: 'Blanc (AgCl / Zn(OH)₂)', color: '#e2e8f0' },
-                { label: 'Jaune (PbI₂)', color: '#f4d35e' }
+                { label: 'Jaune (PbI₂)', color: '#f4d35e' },
+                { label: 'Noir (CuO / Ag₂S)', color: '#334155' }
             ]}
         ],
         getBBox(p) {
-            const w = Math.max(18, Number(p.width) || 54);
-            const h = Math.max(8, Number(p.height) || 18);
-            return { x: -w / 2 - 2, y: -h - 4, width: w + 4, height: h + 6 };
+            const w = Math.max(16, Number(p.width) || 42);
+            const h = Math.max(16, Number(p.height) || 36);
+            return { x: -w / 2 - 4, y: -h / 2 - 4, width: w + 8, height: h + 8 };
+        },
+        getAnchors() {
+            return [];
+        },
+        render(p) {
+            const w = Math.max(16, Number(p.width) || 42);
+            const h = Math.max(16, Number(p.height) || 36);
+            const hw = w / 2;
+            const hh = h / 2;
+            const col = esc(p.color || '#3b9eff');
+            const hitArea = `<ellipse cx="0" cy="0" rx="${hw.toFixed(1)}" ry="${hh.toFixed(1)}" fill="transparent" />`;
+
+            if (p.style === 'suspension') {
+                const count = Math.max(12, Math.min(28, Math.round((w * h) / 75)));
+                let specks = `<ellipse cx="0" cy="0" rx="${(hw * 0.92).toFixed(1)}" ry="${(hh * 0.88).toFixed(1)}" fill="${col}" fill-opacity="0.16" />`;
+                for (let i = 0; i < count; i++) {
+                    const rad = Math.sqrt((i + 0.5) / count);
+                    const theta = i * 2.39996323;
+                    const gx = Math.cos(theta) * rad * hw * 0.88;
+                    const gy = Math.sin(theta) * rad * hh * 0.85;
+                    const gr = 1.2 + ((i * 7) % 5) * 0.35;
+                    if (i % 3 === 0) {
+                        const r2 = gr * 1.25;
+                        const pts = `${(gx - r2).toFixed(1)},${(gy + gr * 0.4).toFixed(1)} ${(gx - gr * 0.2).toFixed(1)},${(gy - r2 * 0.8).toFixed(1)} ${(gx + r2).toFixed(1)},${(gy - gr * 0.2).toFixed(1)} ${(gx + gr * 0.3).toFixed(1)},${(gy + r2 * 0.75).toFixed(1)}`;
+                        specks += `<polygon points="${pts}" fill="${col}" fill-opacity="0.88" stroke="rgba(0,0,0,0.32)" stroke-width="0.75" stroke-linejoin="round" />`;
+                    } else {
+                        specks += `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="${gr.toFixed(1)}" fill="${col}" fill-opacity="0.85" stroke="rgba(0,0,0,0.28)" stroke-width="0.7" />`;
+                    }
+                }
+                return `${hitArea}${specks}`;
+            }
+
+            // Aspect floconneux (nuage en suspension dans le liquide)
+            const flocPath = (cx, cy, rx, ry) => (
+                `M ${(cx - rx * 0.95).toFixed(1)},${(cy + ry * 0.1).toFixed(1)} ` +
+                `C ${(cx - rx * 1.05).toFixed(1)},${(cy - ry * 0.65).toFixed(1)} ${(cx - rx * 0.35).toFixed(1)},${(cy - ry * 1.05).toFixed(1)} ${(cx + rx * 0.1).toFixed(1)},${(cy - ry * 0.82).toFixed(1)} ` +
+                `C ${(cx + rx * 0.55).toFixed(1)},${(cy - ry * 1.05).toFixed(1)} ${(cx + rx * 1.05).toFixed(1)},${(cy - ry * 0.45).toFixed(1)} ${(cx + rx * 0.92).toFixed(1)},${(cy + ry * 0.15).toFixed(1)} ` +
+                `C ${(cx + rx * 1.02).toFixed(1)},${(cy + ry * 0.72).toFixed(1)} ${(cx + rx * 0.38).toFixed(1)},${(cy + ry * 1.02).toFixed(1)} ${(cx - rx * 0.08).toFixed(1)},${(cy + ry * 0.85).toFixed(1)} ` +
+                `C ${(cx - rx * 0.58).toFixed(1)},${(cy + ry * 1.02).toFixed(1)} ${(cx - rx * 0.98).toFixed(1)},${(cy + ry * 0.55).toFixed(1)} ${(cx - rx * 0.95).toFixed(1)},${(cy + ry * 0.1).toFixed(1)} Z`
+            );
+
+            const halo = `<ellipse cx="0" cy="0" rx="${(hw * 0.94).toFixed(1)}" ry="${(hh * 0.88).toFixed(1)}" fill="${col}" fill-opacity="0.20" />`;
+            const flocs = [
+                { cx: -hw * 0.32, cy: -hh * 0.24, rx: hw * 0.38, ry: hh * 0.34, op: 0.62 },
+                { cx: hw * 0.34, cy: -hh * 0.20, rx: hw * 0.32, ry: hh * 0.30, op: 0.56 },
+                { cx: hw * 0.26, cy: hh * 0.24, rx: hw * 0.40, ry: hh * 0.34, op: 0.68 },
+                { cx: -hw * 0.24, cy: hh * 0.26, rx: hw * 0.34, ry: hh * 0.30, op: 0.60 },
+                { cx: 0, cy: -hh * 0.02, rx: hw * 0.50, ry: hh * 0.42, op: 0.78 }
+            ].map(f => `
+              <path d="${flocPath(f.cx, f.cy, f.rx, f.ry)}" fill="${col}" fill-opacity="${f.op}" stroke="rgba(0,0,0,0.28)" stroke-width="1.15" stroke-linejoin="round" />
+              <ellipse cx="${(f.cx - f.rx * 0.18).toFixed(1)}" cy="${(f.cy - f.ry * 0.18).toFixed(1)}" rx="${(f.rx * 0.36).toFixed(1)}" ry="${(f.ry * 0.26).toFixed(1)}" fill="rgba(255,255,255,0.22)" />
+            `).join('');
+
+            const specks = [
+                [-0.76, -0.42, 1.5], [0.74, -0.44, 1.3], [-0.82, 0.18, 1.7],
+                [0.80, 0.14, 1.5], [-0.52, 0.68, 1.4], [0.54, 0.66, 1.6],
+                [0.04, -0.74, 1.4], [-0.14, 0.76, 1.3], [-0.62, -0.64, 1.1],
+                [0.64, 0.52, 1.2]
+            ].map(([fx, fy, r]) =>
+                `<circle cx="${(fx * hw).toFixed(1)}" cy="${(fy * hh).toFixed(1)}" r="${r}" fill="${col}" fill-opacity="0.86" stroke="rgba(0,0,0,0.3)" stroke-width="0.7" />`
+            ).join('');
+
+            return `${hitArea}${halo}${flocs}${specks}`;
+        }
+    },
+
+    {
+        id: 'depot',
+        name: 'Dépôt solide',
+        category: 'effets',
+        keywords: 'depot solide poudre cristaux tas fond decantation residu',
+        defaultProps: { width: 52, height: 16, color: '#4ecdc4' },
+        propSchema: [
+            { key: 'width', label: 'Largeur', type: 'range', min: 16, max: 120, step: 2, unit: 'mm' },
+            { key: 'height', label: 'Épaisseur', type: 'range', min: 8, max: 40, step: 2, unit: 'mm' },
+            { key: 'color', label: 'Couleur', type: 'color', presets: [
+                { label: 'Turquoise (CuSO₄)', color: '#4ecdc4' },
+                { label: 'Blanc (NaCl / AgCl)', color: '#e2e8f0' },
+                { label: 'Bleu (Cu(OH)₂)', color: '#3b9eff' },
+                { label: 'Rouille (Fe(OH)₃)', color: '#c85a2a' },
+                { label: 'Jaune (Soufre / PbI₂)', color: '#f4d35e' },
+                { label: 'Cuivre', color: '#c87a52' },
+                { label: 'Gris (Fer / Zinc)', color: '#8d99ae' }
+            ]}
+        ],
+        getBBox(p) {
+            const w = Math.max(16, Number(p.width) || 52);
+            const h = Math.max(8, Number(p.height) || 16);
+            return { x: -w / 2 - 2, y: -h - 3, width: w + 4, height: h + 4 };
         },
         getAnchors() {
             return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base dépôt' }];
         },
         render(p) {
-            const w = Math.max(18, Number(p.width) || 54);
-            const h = Math.max(8, Number(p.height) || 18);
+            const w = Math.max(16, Number(p.width) || 52);
+            const h = Math.max(8, Number(p.height) || 16);
             const hw = w / 2;
-            const col = esc(p.color || '#3b9eff');
-            const mound = `M ${(-hw).toFixed(1)},0 C ${(-hw * 0.92).toFixed(1)},${(-h * 0.65).toFixed(1)} ${(-hw * 0.55).toFixed(1)},${(-h * 0.95).toFixed(1)} ${(-hw * 0.25).toFixed(1)},${(-h * 0.78).toFixed(1)} C ${(-hw * 0.05).toFixed(1)},${(-h * 1.1).toFixed(1)} ${(hw * 0.22).toFixed(1)},${(-h * 1.05).toFixed(1)} ${(hw * 0.35).toFixed(1)},${(-h * 0.78).toFixed(1)} C ${(hw * 0.62).toFixed(1)},${(-h * 0.92).toFixed(1)} ${(hw * 0.92).toFixed(1)},${(-h * 0.6).toFixed(1)} ${hw.toFixed(1)},0 Z`;
-            // Quelques grains en suspension juste au-dessus du dépôt
-            const grains = [-0.62, -0.3, 0.05, 0.38, 0.64].map((f, i) => {
-                const gx = f * hw;
-                const gy = -h * (0.45 + 0.35 * ((i + 1) % 3) / 2) - 2;
-                const gr = 1.4 + (i % 2) * 0.7;
-                return `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="${gr.toFixed(1)}" fill="${col}" stroke="rgba(0,0,0,0.35)" stroke-width="0.8" />`;
-            }).join('');
+            const col = esc(p.color || '#4ecdc4');
+
+            const heap = `M ${(-hw).toFixed(1)},0 C ${(-hw * 0.94).toFixed(1)},${(-h * 0.28).toFixed(1)} ${(-hw * 0.70).toFixed(1)},${(-h * 0.56).toFixed(1)} ${(-hw * 0.42).toFixed(1)},${(-h * 0.78).toFixed(1)} C ${(-hw * 0.18).toFixed(1)},${(-h * 0.98).toFixed(1)} ${(hw * 0.10).toFixed(1)},${(-h * 1.04).toFixed(1)} ${(hw * 0.30).toFixed(1)},${(-h * 0.86).toFixed(1)} C ${(hw * 0.56).toFixed(1)},${(-h * 0.66).toFixed(1)} ${(hw * 0.86).toFixed(1)},${(-h * 0.38).toFixed(1)} ${hw.toFixed(1)},0 Z`;
+            const shade = `M ${(-hw * 0.90).toFixed(1)},0 C ${(-hw * 0.35).toFixed(1)},${(-h * 0.16).toFixed(1)} ${(hw * 0.20).toFixed(1)},${(-h * 0.40).toFixed(1)} ${(hw * 0.52).toFixed(1)},${(-h * 0.62).toFixed(1)} C ${(hw * 0.76).toFixed(1)},${(-h * 0.42).toFixed(1)} ${(hw * 0.92).toFixed(1)},${(-h * 0.20).toFixed(1)} ${hw.toFixed(1)},0 Z`;
+            const highlight = `M ${(-hw * 0.52).toFixed(1)},${(-h * 0.58).toFixed(1)} Q ${(-hw * 0.12).toFixed(1)},${(-h * 0.92).toFixed(1)} ${(hw * 0.16).toFixed(1)},${(-h * 0.80).toFixed(1)} Q ${(-hw * 0.16).toFixed(1)},${(-h * 0.72).toFixed(1)} ${(-hw * 0.52).toFixed(1)},${(-h * 0.58).toFixed(1)} Z`;
+
+            // Texture granuleuse à l'intérieur du dépôt
+            const textureDots = [
+                [-0.58, 0.24, 1.1, true], [-0.34, 0.46, 1.2, false], [-0.14, 0.22, 1.3, true],
+                [0.08, 0.58, 1.1, false], [0.28, 0.32, 1.2, true], [0.52, 0.22, 1.1, true],
+                [-0.24, 0.68, 1.0, false], [0.40, 0.50, 1.0, true], [0.02, 0.34, 1.1, false]
+            ].map(([fx, fy, r, dark]) =>
+                `<circle cx="${(fx * hw).toFixed(1)}" cy="${(-fy * h).toFixed(1)}" r="${r}" fill="${dark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.34)'}" />`
+            ).join('');
+
+            // Quelques petits cristaux posés sur la crête du tas
+            const crestGrains = [
+                [-0.36, 0.82, 1.5], [-0.06, 0.96, 1.7], [0.24, 0.88, 1.4], [0.48, 0.68, 1.3]
+            ].map(([fx, fy, r]) =>
+                `<circle cx="${(fx * hw).toFixed(1)}" cy="${(-fy * h).toFixed(1)}" r="${r}" fill="${col}" stroke="rgba(0,0,0,0.42)" stroke-width="0.9" />`
+            ).join('');
+
             return `
-              <path d="${mound}" fill="${col}" stroke="rgba(0,0,0,0.4)" stroke-width="1.4" stroke-linejoin="round" />
-              ${grains}
+              <path d="${heap}" fill="${col}" />
+              <path d="${shade}" fill="rgba(0,0,0,0.14)" />
+              <path d="${highlight}" fill="rgba(255,255,255,0.22)" />
+              ${textureDots}
+              <path d="${heap}" fill="none" stroke="rgba(0,0,0,0.48)" stroke-width="1.5" stroke-linejoin="round" />
+              ${crestGrains}
             `;
         }
     },

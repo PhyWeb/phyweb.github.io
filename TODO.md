@@ -28,7 +28,6 @@
 # Chromato
 # Spectres
 # Schemas
-    ajouter un vrai précipité.
     plusieurs styles dans la coupelle
     ajouter une icone différente pour les pws
 
