@@ -224,6 +224,8 @@ function enforceIntegerInputs(){
  * @param {Function} [actions.onSave] - Fonction appelée lors de Ctrl+S / Cmd+S
  * @param {Function} [actions.onNew] - Fonction appelée lors de Ctrl+N / Cmd+N
  * @param {Function} [actions.onOpen] - Fonction appelée lors de Ctrl+O / Cmd+O
+ * @param {Function} [actions.onPrint] - Fonction appelée lors de Ctrl+P / Cmd+P
+ * @param {Function} [actions.onSettings] - Fonction appelée lors de Ctrl+, / Cmd+,
  * @param {Function} [actions.onEscape] - Fonction appelée lors de la touche Échap
  * @param {Function} [actions.onTab1] - Fonction appelée lors de Alt+1
  * @param {Function} [actions.onTab2] - Fonction appelée lors de Alt+2
@@ -235,6 +237,7 @@ function setupGlobalShortcuts(actions = {}) {
     const isCtrlOrCmd = (event.ctrlKey || event.metaKey) && !isAltGr;
     const isAlt = event.altKey && !isAltGr;
     const key = event.key ? event.key.toLowerCase() : '';
+    const code = event.code || '';
 
     // Touche Échap (Escape)
     if (key === 'escape') {
@@ -268,21 +271,29 @@ function setupGlobalShortcuts(actions = {}) {
             actions.onNew();
           }
           break;
+        case 'p':
+          if (typeof actions.onPrint === 'function') {
+            event.preventDefault();
+            actions.onPrint();
+          }
+          break;
+        case ',':
+          if (typeof actions.onSettings === 'function') {
+            event.preventDefault();
+            actions.onSettings();
+          }
+          break;
       }
     }
 
-    // Raccourcis avec Alt (sans Ctrl)
+    // Raccourcis avec Alt (sans Ctrl) — utilise aussi event.code pour supporter les claviers AZERTY sans pavé numérique
     if (isAlt && !isCtrlOrCmd) {
-      switch (key) {
-        case '1':
-          if (typeof actions.onTab1 === 'function') { event.preventDefault(); actions.onTab1(); }
-          break;
-        case '2':
-          if (typeof actions.onTab2 === 'function') { event.preventDefault(); actions.onTab2(); }
-          break;
-        case '3':
-          if (typeof actions.onTab3 === 'function') { event.preventDefault(); actions.onTab3(); }
-          break;
+      if (code === 'Digit1' || code === 'Numpad1' || key === '1') {
+        if (typeof actions.onTab1 === 'function') { event.preventDefault(); actions.onTab1(); }
+      } else if (code === 'Digit2' || code === 'Numpad2' || key === '2') {
+        if (typeof actions.onTab2 === 'function') { event.preventDefault(); actions.onTab2(); }
+      } else if (code === 'Digit3' || code === 'Numpad3' || key === '3') {
+        if (typeof actions.onTab3 === 'function') { event.preventDefault(); actions.onTab3(); }
       }
     }
 
@@ -1207,6 +1218,18 @@ class FullscreenManager {
       });
     }
 
+    this.handleKeydown = (event) => {
+      if (!event || event.key !== "F11") return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      if (document.fullscreenElement) {
+        Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+      } else {
+        Promise.resolve(document.documentElement?.requestFullscreen?.()).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", this.handleKeydown);
+
     document.documentElement.addEventListener("fullscreenchange", ()=>{
       if (document.fullscreenElement) {
         this.expandButton?.classList.add("is-hidden");
@@ -1216,6 +1239,13 @@ class FullscreenManager {
         this.compressButton?.classList.add("is-hidden");
       }
     });
+  }
+
+  destroy() {
+    if (this.handleKeydown && typeof document !== "undefined") {
+      document.removeEventListener("keydown", this.handleKeydown);
+      this.handleKeydown = null;
+    }
   }
 }
 
@@ -2121,4 +2151,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, alertModal, quitConfirmationModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
