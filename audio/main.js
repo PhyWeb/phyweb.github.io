@@ -169,6 +169,11 @@ navManager.addLink(document.querySelector('#navbar-home-button'), '../index.html
 navManager.addLink(document.querySelector('#navbar-tracker-button'), '../tracker/index.html');
 navManager.addLink(document.querySelector('#navbar-grapher-button'), '../grapher/index.html');
 
+// Libération propre du micro et du contexte audio à la sortie de la page
+window.addEventListener("pagehide", () => {
+  audio.close();
+});
+
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------DROPDOWN MENU-----------------------------------------
 ----------------------------------------------------------------------------------------------*/
