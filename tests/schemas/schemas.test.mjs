@@ -151,6 +151,23 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         const ser = getCatalogItem('seringue');
         const svgSer = ser.render({ piston: 50, hasLiquid: true, liquidColor: '#9ad1f5' }, 'ser1');
         assert.ok(svgSer.includes('L 2,-1 L -2,-1') && svgSer.includes('mix-blend-mode: darken'));
+
+        // Pierre ponce : présence dans Synthèse & Séparation, rendu paramétrique et aimantation au fond d'un ballon
+        const ponce = getCatalogItem('pierre-ponce');
+        assert.ok(ponce && ponce.category === 'separation');
+        const svgPonce3 = ponce.render({ count: 3, spread: 30, size: 1, color: '#c7b8a1' }, 'pp1');
+        const svgPonce6 = ponce.render({ count: 6, spread: 50, size: 1.2, color: '#78716c' }, 'pp2');
+        assert.equal((svgPonce3.match(/<path d="/g) || []).length, 3);
+        assert.equal((svgPonce6.match(/<path d="/g) || []).length, 6);
+        assert.ok(svgPonce3.includes('fill="#c7b8a1"') && svgPonce6.includes('fill="#78716c"'));
+        assert.ok(ponce.getBBox({ count: 6, spread: 50, size: 1.2 }).width > ponce.getBBox({ count: 1, spread: 30, size: 1 }).width);
+
+        const ballon = { id: 'bal_pp', type: 'ballon', x: 300, y: 400, rotation: 0, scale: 1, flipX: false, props: { variant: 'monocol' } };
+        const pierrePonce = { id: 'pp_item', type: 'pierre-ponce', x: 0, y: 0, rotation: 0, scale: 1, flipX: false, props: { count: 4, spread: 34, size: 1 } };
+        const snapPonce = computeObjectSnap(pierrePonce, 304, 392, [ballon, pierrePonce]);
+        assert.equal(snapPonce.x, 300);
+        assert.equal(snapPonce.y, 396);
+        assert.ok(snapPonce.snappedPort !== null);
     });
 
     it('maintient la surface du liquide horizontale par contre-rotation quand un récipient est incliné', () => {

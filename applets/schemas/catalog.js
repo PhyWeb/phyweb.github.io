@@ -494,12 +494,14 @@ export const CATALOG = [
             if (p.variant === 'fond-plat') {
                 return [
                     { id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base plate' },
+                    { id: 'inside-bottom', x: 0, y: -4, type: 'surface', dir: 'up', label: 'Fond' },
                     { id: 'neck-top', x: 0, y: -132, type: 'neck-top', dir: 'up', angle: 0, label: 'Col' },
                     { id: 'clamp-target', x: 0, y: -125, type: 'clamp-target', dir: 'any', angle: 0, label: 'Col (pince)' }
                 ];
             }
             const anchors = [
                 { id: 'round-bottom', x: 0, y: 0, type: 'round-bottom', dir: 'down', label: 'Fond rond' },
+                { id: 'inside-bottom', x: 0, y: -4, type: 'surface', dir: 'up', label: 'Fond' },
                 { id: 'neck-top', x: 0, y: -142, type: 'neck-top', dir: 'up', angle: 0, label: 'Col central' },
                 { id: 'clamp-target', x: 0, y: -132, type: 'clamp-target', dir: 'any', angle: 0, label: 'Col (pince)' }
             ];
@@ -2261,6 +2263,81 @@ export const CATALOG = [
               <path class="verre" style="fill:none;" d="M -4,-164 L -4,-244 Q -4,-266 18,-266 L 194,-266 Q 216,-266 216,-244 L 216,-18 Q 216,-8 226,-8 L 266,-8 Q 276,-8 276,-18 L 276,-32" />
               <path class="verre" style="fill:none;" d="M 4,-164 L 4,-244 Q 4,-258 18,-258 L 194,-258 Q 208,-258 208,-244 L 208,-18 Q 208,0 226,0 L 266,0 Q 284,0 284,-18 L 284,-32" />
             `;
+        }
+    },
+
+    {
+        id: 'pierre-ponce',
+        name: 'Pierre ponce',
+        category: 'separation',
+        keywords: 'pierre ponce grains ebullition reflux distillation regulateur billes',
+        defaultProps: { count: 4, spread: 34, size: 1, color: '#a8a29e' },
+        propSchema: [
+            { key: 'count', label: 'Nombre de grains', type: 'range', min: 1, max: 7, step: 1 },
+            { key: 'spread', label: 'Étalement', type: 'range', min: 14, max: 70, step: 2, unit: 'mm', showIf: p => (Number(p.count) || 4) > 1 },
+            { key: 'size', label: 'Taille des grains', type: 'range', min: 0.6, max: 1.8, step: 0.1 },
+            { key: 'color', label: 'Couleur', type: 'color', presets: [
+                { label: 'Gris ponce', color: '#a8a29e' },
+                { label: 'Beige / Pierre', color: '#c7b8a1' },
+                { label: 'Gris foncé', color: '#78716c' },
+                { label: 'Céramique blanche', color: '#e7e5e4' }
+            ]}
+        ],
+        getBBox(p) {
+            const count = Math.max(1, Math.min(7, Math.round(Number(p.count) || 4)));
+            const spread = count === 1 ? 0 : Math.max(14, Number(p.spread) || 34);
+            const sz = Math.max(0.6, Number(p.size) || 1);
+            const halfW = spread / 2 + 7 * sz;
+            const h = 15 * sz;
+            return { x: -halfW, y: -h, width: halfW * 2, height: h + 1 };
+        },
+        getAnchors() {
+            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' }];
+        },
+        render(p) {
+            const count = Math.max(1, Math.min(7, Math.round(Number(p.count) || 4)));
+            const spread = count === 1 ? 0 : Math.max(14, Number(p.spread) || 34);
+            const sz = Math.max(0.6, Number(p.size) || 1);
+            const col = esc(p.color || '#a8a29e');
+            const shapes = [
+                {
+                    d: 'M -5.5,-0.5 C -5.8,-3.2 -2.8,-4.6 0.4,-4.2 C 3.6,-3.8 5.8,-2.0 5.4,0.8 C 5.0,3.2 2.2,4.0 -0.8,3.8 C -3.8,3.6 -5.2,2.0 -5.5,-0.5 Z',
+                    pores: [[-2.1, -0.8, 0.9], [1.6, -1.2, 0.7], [0.4, 1.4, 0.8]]
+                },
+                {
+                    d: 'M -4.6,0.2 C -4.8,-2.6 -2.0,-3.9 1.0,-3.6 C 3.8,-3.3 5.0,-1.0 4.5,1.4 C 4.0,3.4 1.2,3.8 -1.6,3.4 C -3.8,3.0 -4.5,2.0 -4.6,0.2 Z',
+                    pores: [[-1.4, -0.5, 0.8], [1.7, 0.8, 0.75]]
+                },
+                {
+                    d: 'M -5.2,0.5 C -5.0,-2.4 -1.6,-3.6 1.6,-3.3 C 4.4,-3.0 5.5,-0.8 4.8,1.5 C 4.1,3.3 1.0,3.4 -2.0,3.2 C -4.2,3.0 -5.3,2.1 -5.2,0.5 Z',
+                    pores: [[-1.8, 0.3, 0.85], [0.8, -1.1, 0.7], [2.3, 0.9, 0.65]]
+                },
+                {
+                    d: 'M -4.2,-0.2 C -4.0,-2.8 -1.4,-3.6 1.2,-3.2 C 3.6,-2.8 4.4,-0.8 4.0,1.4 C 3.5,3.2 0.8,3.5 -1.8,3.0 C -3.6,2.6 -4.4,1.5 -4.2,-0.2 Z',
+                    pores: [[-1.0, -0.8, 0.75], [1.2, 0.8, 0.8]]
+                }
+            ];
+            const angles = [-14, 10, -8, 16, -12, 8, -5];
+            const halfW = spread / 2 + 7 * sz;
+            const h = 15 * sz;
+            let grains = `<rect x="${(-halfW).toFixed(1)}" y="${(-h).toFixed(1)}" width="${(halfW * 2).toFixed(1)}" height="${(h + 1).toFixed(1)}" fill="transparent" />`;
+            for (let i = 0; i < count; i++) {
+                const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+                const cx = t * (spread / 2);
+                const cy = -4.2 * sz - (t * t) * 4.5 * sz - ((i % 2) * 1.6 * sz);
+                const sh = shapes[i % shapes.length];
+                const rot = angles[i % angles.length];
+                const pores = sh.pores.map(([px, py, pr]) =>
+                    `<circle cx="${px}" cy="${py}" r="${pr}" fill="rgba(0,0,0,0.38)" />`
+                ).join('');
+                grains += `
+                  <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rot}) scale(${sz.toFixed(2)})">
+                    <path d="${sh.d}" fill="${col}" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round" />
+                    ${pores}
+                  </g>
+                `;
+            }
+            return grains;
         }
     },
 
