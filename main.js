@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, globalShortcut, screen } = require('electron/main')
+const { app, BrowserWindow, shell, globalShortcut, screen, systemPreferences } = require('electron/main')
 const { ipcMain, session } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -119,8 +119,29 @@ const createWindow = (winPath) => {
 }
 
 app.whenReady().then(() => {
-  // Configuration des téléchargements : forcer l'affichage de la boîte "Enregistrer sous..."
+  // Configuration des permissions (microphone pour PhyWeb Audio, notamment macOS / Linux)
   if (session && session.defaultSession) {
+    session.defaultSession.setPermissionRequestHandler(async (_webContents, permission, callback, details) => {
+      if (permission === 'media') {
+        const mediaTypes = Array.isArray(details?.mediaTypes) ? details.mediaTypes : [];
+        const asksAudio = mediaTypes.length === 0 || mediaTypes.includes('audio');
+        if (asksAudio && process.platform === 'darwin' && typeof systemPreferences?.askForMediaAccess === 'function') {
+          try {
+            const granted = await systemPreferences.askForMediaAccess('microphone');
+            callback(Boolean(granted));
+            return;
+          } catch (_) {
+            callback(false);
+            return;
+          }
+        }
+        callback(asksAudio);
+        return;
+      }
+      callback(false);
+    });
+
+    // Configuration des téléchargements : forcer l'affichage de la boîte "Enregistrer sous..."
     session.defaultSession.on('will-download', (event, item, webContents) => {
       const filename = item.getFilename();
       const ext = path.extname(filename).replace('.', '').toLowerCase();
