@@ -118,6 +118,10 @@ tabManager.newTab({
   tabButton: $("#rec-tab-button"),
   tab: $("#rec-panel"),
   clickCB: ()=>{
+    recWaveChart.reflow();
+    if (!simpleMode) {
+      recFourierChart.reflow();
+    }
     if ($("#mic-tab-button").classList.contains("is-active")) {
       safeStartAudio("REC");
     } else {
@@ -1671,10 +1675,6 @@ function realtimeDraw() {
 }
 
 function recordDraw() {
-	// Redimensionnement des graphiques à la taille du conteneur
-	recWaveChart.reflow();
-	recFourierChart.reflow();
-	
 	// Mise à jour de la barre de progression
 	if($("#sample-progress-bar").classList.contains("is-hidden") === false){
 		
