@@ -48,7 +48,6 @@
     - animation RVB
     - exao spectrophotometre COM
     - appli calculs sur téléphone
-    - reflechir à la transparence des verreries notament quand un tuyou passe derriere etc...
 
 
 # NOTES:
