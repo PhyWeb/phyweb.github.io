@@ -22,14 +22,6 @@ setupGlobalShortcuts({
   onOpen: () => {
     $("#menu-open-file-button").click();
   },
-  onEscape: () => {
-
-
-    if (common?.modalManager?.getActiveModal()) {
-      common.modalManager.cancelActiveModal();
-      return;
-    }
-  },
   onDebug: () => {
   }
 });
