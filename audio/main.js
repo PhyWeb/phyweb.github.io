@@ -68,6 +68,8 @@ let recordedSampleRate; // Fréquence d'enregistrement effective
 let samplingStartTime;
 
 let onAudioDecodeEndedBuffer;
+let pendingImportedFileName = null;
+let currentRecFileName = null;
 
 // Variables de sauvegarde
 let saves = [];
@@ -228,6 +230,7 @@ const audioDropManager = new FileDropManager(document.body, async (file) => {
   tabManager.onTabClicked(1);
 
   // 3. Lire le fichier avec le fileReader existant
+  pendingImportedFileName = file.name ? file.name.replace(/\.[^/.]+$/, '') : null;
   fileReader.readAsArrayBuffer(file);
 
   // 4. Mettre à jour l'UI (masquer le bouton, afficher la barre de progression)
@@ -344,12 +347,14 @@ $("#pause-button").addEventListener("click", ()=>{
 
 // Bouton d'enregistrement temps réel
 $("#rt-save-to-tab-button").addEventListener("click", ()=>{
+	$("#save-name-input").value = "";
 	// Affichage de la boîte de dialogue de sauvegarde d'onglet
 	common.modalManager.openModal($("#save-modal"));
 })
 
 // Bouton d'enregistrement acquisition
 $("#rec-save-to-tab-button").addEventListener("click", ()=>{
+	$("#save-name-input").value = currentRecFileName || "";
 	// Affichage de la boîte de dialogue de sauvegarde d'onglet
 	common.modalManager.openModal($("#save-modal"));
 })
@@ -595,7 +600,9 @@ $("#file-input").addEventListener("change", async (event)=>{
   tabManager.onTabClicked(1);
 
   // Lire le fichier
-  fileReader.readAsArrayBuffer($("#file-input").files[0]);
+  const selectedFile = $("#file-input").files[0];
+  pendingImportedFileName = selectedFile?.name ? selectedFile.name.replace(/\.[^/.]+$/, '') : null;
+  fileReader.readAsArrayBuffer(selectedFile);
   
   // Mettre à jour l'UI
   $("#sample-panel").classList.add("is-hidden");
@@ -933,7 +940,7 @@ let drawDecodedAudio = (_rawData, _length, _start = 0)=>{
   recordedSampleRate = baseSampleRate;
 
   // Tracé des données
-  recordGraphDraw(convertFloat32ToInt16(_rawData.getChannelData(0), _length, _start), baseSampleRate);
+  recordGraphDraw(convertFloat32ToInt16(_rawData.getChannelData(0), _length, _start), pendingImportedFileName);
 }
 
 /*----------------------------------------------------------------------------------------------
@@ -1717,7 +1724,7 @@ function recordDraw() {
 		$("#sample-button").classList.remove("is-hidden");
 		$("#stop-sample-button").classList.add("is-hidden");
 
-		recordGraphDraw(audio.getRecord(), recSampleRate);
+		recordGraphDraw(audio.getRecord(), null);
 	} else if (audio.consumeRecordingCancelled()) {
 		// Arrêt anticipé avant capture de données : rétablir les contrôles d'acquisition
 		$("#sample-length-input-group").classList.remove("is-hidden");
@@ -1729,7 +1736,20 @@ function recordDraw() {
 	}
 }
 
-function recordGraphDraw(_data){
+function recordGraphDraw(_data, _fileName = null){
+  // Mémorisation et affichage éventuel du nom de fichier importé
+  currentRecFileName = _fileName || null;
+  const fileNameLabel = $("#rec-file-name-label");
+  const fileNameText = $("#rec-file-name-text");
+  if (fileNameLabel && fileNameText) {
+    if (currentRecFileName) {
+      fileNameText.textContent = currentRecFileName;
+      fileNameLabel.classList.remove("is-hidden");
+    } else {
+      fileNameText.textContent = "";
+      fileNameLabel.classList.add("is-hidden");
+    }
+  }
   // Création d'une nouvelle instance LinearData
   recWaveData = new LinearData(_data, 1 / baseSampleRate)
   // Affichage des commandes d'enregistrement et de lecture
