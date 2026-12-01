@@ -25,7 +25,7 @@
 
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
-#applets
+# Applets
     ajouter des a propos ?
     
 # Mendeleiev
