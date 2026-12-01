@@ -1867,10 +1867,10 @@ function draw() {
 ----------------------------------------------------------------------------------------------*/
 // TODO probablement passer ca dans audio.js avec tout ce qui touche au samplerate
 
-const PLAYBACK_CURSOR_ID = 'playback-cursor';
 let playbackState = {
 	active: false,
 	chart: null,
+	cursorEl: null,
 	startCtxTime: 0,
 	startPerfTime: 0,
 	duration: 0,
@@ -1878,30 +1878,46 @@ let playbackState = {
 	onEnded: null
 };
 
-function clearPlaybackCursor(chart) {
-	if (chart && chart.xAxis && chart.xAxis[0]) {
-		chart.xAxis[0].removePlotLine(PLAYBACK_CURSOR_ID);
+function clearPlaybackCursor() {
+	if (playbackState.cursorEl) {
+		playbackState.cursorEl.remove();
+		playbackState.cursorEl = null;
 	}
+}
+
+function ensurePlaybackCursor(chart) {
+	if (!chart || !chart.container) return null;
+	if (!playbackState.cursorEl) {
+		const el = document.createElement('div');
+		el.className = 'audio-playback-cursor';
+		el.style.cssText = 'position:absolute;top:0;left:0;width:2px;background:#ff3860;pointer-events:none;z-index:10;will-change:transform;';
+		chart.container.appendChild(el);
+		playbackState.cursorEl = el;
+	}
+	return playbackState.cursorEl;
 }
 
 function updatePlaybackCursorFrame() {
 	if (!playbackState.active || !playbackState.chart) return;
 
+	const chart = playbackState.chart;
 	const elapsed = (audio.audioCtx && typeof audio.audioCtx.currentTime === 'number')
 		? (audio.audioCtx.currentTime - playbackState.startCtxTime)
 		: ((performance.now() - playbackState.startPerfTime) / 1000);
 	const clampedTime = Math.max(0, Math.min(playbackState.duration, elapsed));
 
-	const axis = playbackState.chart.xAxis && playbackState.chart.xAxis[0];
-	if (axis) {
-		axis.removePlotLine(PLAYBACK_CURSOR_ID);
-		axis.addPlotLine({
-			id: PLAYBACK_CURSOR_ID,
-			value: clampedTime,
-			color: '#ff3860',
-			width: 2,
-			zIndex: 5
-		});
+	const axis = chart.xAxis && chart.xAxis[0];
+	const cursorEl = ensurePlaybackCursor(chart);
+	if (axis && cursorEl) {
+		const px = axis.toPixels(clampedTime, false);
+		const inPlot = Number.isFinite(px) && px >= chart.plotLeft && px <= chart.plotLeft + chart.plotWidth;
+		if (inPlot) {
+			cursorEl.style.visibility = 'visible';
+			cursorEl.style.height = chart.plotHeight + 'px';
+			cursorEl.style.transform = `translate3d(${px}px, ${chart.plotTop}px, 0)`;
+		} else {
+			cursorEl.style.visibility = 'hidden';
+		}
 	}
 
 	if (elapsed < playbackState.duration) {
@@ -1916,7 +1932,7 @@ function stopActivePlayback() {
 		cancelAnimationFrame(playbackState.rafId);
 		playbackState.rafId = null;
 	}
-	clearPlaybackCursor(playbackState.chart);
+	clearPlaybackCursor();
 	playbackState.active = false;
 	playbackState.chart = null;
 
@@ -1969,7 +1985,7 @@ function audioPlayback(_data, _sr, _callback, _chart = null){
 				cancelAnimationFrame(playbackState.rafId);
 				playbackState.rafId = null;
 			}
-			clearPlaybackCursor(playbackState.chart);
+			clearPlaybackCursor();
 			playbackState.active = false;
 			playbackState.chart = null;
 			const cb = playbackState.onEnded;
