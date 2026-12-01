@@ -100,6 +100,7 @@ tabManager.newTab({
   tabButton: $("#rt-tab-button"),
   tab: $("#rt-panel"),
   clickCB: ()=>{
+    stopActivePlayback();
     safeStartAudio("RT").then(ok => {
       if(ok) {
         rtWaveChart.reflow();
@@ -112,6 +113,7 @@ tabManager.newTab({
   tabButton: $("#rec-tab-button"),
   tab: $("#rec-panel"),
   clickCB: ()=>{
+    stopActivePlayback();
     recWaveChart.reflow();
     if (!simpleMode) {
       recFourierChart.reflow();
@@ -494,6 +496,9 @@ $("#sample-button").addEventListener("click", async ()=>{
   // Mémorisation de la fréquence d'échantillonnage
 	recordedSampleRate = recSampleRate;
 
+	// Arrêt d'une éventuelle lecture en cours avant une nouvelle acquisition
+	stopActivePlayback();
+
 	// Démarrage de l'acquisition des données
 	audio.startRecording(sampleLength);
 
@@ -519,6 +524,7 @@ $("#stop-sample-button").addEventListener("click",()=>{
 ------------------------------------REC & SAVE PLAY AND STOP------------------------------------
 ----------------------------------------------------------------------------------------------*/
 $("#rec-play-button").addEventListener("click", ()=>{
+  stopActivePlayback();
   $("#rec-play-button").classList.add("is-hidden");
   $("#rec-stop-button").classList.remove("is-hidden");
 
@@ -526,14 +532,15 @@ $("#rec-play-button").addEventListener("click", ()=>{
     $("#rec-play-button").classList.remove("is-hidden");
     $("#rec-stop-button").classList.add("is-hidden");
   }
-  audioPlayback(recWaveData.getData(baseSampleRate / recordedSampleRate), recordedSampleRate, onRecPlaybackEnded);
+  audioPlayback(recWaveData.getData(baseSampleRate / recordedSampleRate), recordedSampleRate, onRecPlaybackEnded, recWaveChart);
 });
 
 $("#rec-stop-button").addEventListener("click", ()=>{
-  audio.stop();
+  stopActivePlayback();
 });
 
 $("#sav-play-button").addEventListener("click", ()=>{
+  stopActivePlayback();
   $("#sav-play-button").classList.add("is-hidden");
   $("#sav-stop-button").classList.remove("is-hidden");
 
@@ -543,11 +550,11 @@ $("#sav-play-button").addEventListener("click", ()=>{
   }
 	// Rééchantillonnage des données si nécessaire
 	let sr = baseSampleRate / saves[tabManager.activeTab-2].displaySampleRateLvl;
-	audioPlayback(saves[tabManager.activeTab-2].linearData.getData(saves[tabManager.activeTab-2].displaySampleRateLvl), sr, onSavPlaybackEnded);
+	audioPlayback(saves[tabManager.activeTab-2].linearData.getData(saves[tabManager.activeTab-2].displaySampleRateLvl), sr, onSavPlaybackEnded, savWaveChart);
 });
 
 $("#sav-stop-button").addEventListener("click", ()=>{
-  audio.stop();
+  stopActivePlayback();
 });
 
 /*----------------------------------------------------------------------------------------------
@@ -1788,6 +1795,7 @@ function recordGraphDraw(_data, _fileName = null){
 }
 
 function saveDraw() {
+	stopActivePlayback();
 	// Redimensionnement des graphiques à la taille du conteneur
 	savWaveChart.reflow();
 	savFourierChart.reflow();
@@ -1859,7 +1867,72 @@ function draw() {
 ----------------------------------------------------------------------------------------------*/
 // TODO probablement passer ca dans audio.js avec tout ce qui touche au samplerate
 
-function audioPlayback(_data, _sr, _callback){
+const PLAYBACK_CURSOR_ID = 'playback-cursor';
+let playbackState = {
+	active: false,
+	chart: null,
+	startCtxTime: 0,
+	startPerfTime: 0,
+	duration: 0,
+	rafId: null,
+	onEnded: null
+};
+
+function clearPlaybackCursor(chart) {
+	if (chart && chart.xAxis && chart.xAxis[0]) {
+		chart.xAxis[0].removePlotLine(PLAYBACK_CURSOR_ID);
+	}
+}
+
+function updatePlaybackCursorFrame() {
+	if (!playbackState.active || !playbackState.chart) return;
+
+	const elapsed = (audio.audioCtx && typeof audio.audioCtx.currentTime === 'number')
+		? (audio.audioCtx.currentTime - playbackState.startCtxTime)
+		: ((performance.now() - playbackState.startPerfTime) / 1000);
+	const clampedTime = Math.max(0, Math.min(playbackState.duration, elapsed));
+
+	const axis = playbackState.chart.xAxis && playbackState.chart.xAxis[0];
+	if (axis) {
+		axis.removePlotLine(PLAYBACK_CURSOR_ID);
+		axis.addPlotLine({
+			id: PLAYBACK_CURSOR_ID,
+			value: clampedTime,
+			color: '#ff3860',
+			width: 2,
+			zIndex: 5
+		});
+	}
+
+	if (elapsed < playbackState.duration) {
+		playbackState.rafId = requestAnimationFrame(updatePlaybackCursorFrame);
+	} else {
+		playbackState.rafId = null;
+	}
+}
+
+function stopActivePlayback() {
+	if (playbackState.rafId !== null) {
+		cancelAnimationFrame(playbackState.rafId);
+		playbackState.rafId = null;
+	}
+	clearPlaybackCursor(playbackState.chart);
+	playbackState.active = false;
+	playbackState.chart = null;
+
+	if (audio.playbackSource) {
+		audio.playbackSource.onended = null;
+	}
+	audio.stop();
+
+	const cb = playbackState.onEnded;
+	playbackState.onEnded = null;
+	if (typeof cb === "function") {
+		cb();
+	}
+}
+
+function audioPlayback(_data, _sr, _callback, _chart = null){
 	if (!_data || _data.length === 0) {
 		if (typeof _callback === "function") _callback();
 		return;
@@ -1878,9 +1951,31 @@ function audioPlayback(_data, _sr, _callback){
 		audio.play(_data);
 	}
 
+	playbackState.active = true;
+	playbackState.chart = _chart;
+	playbackState.duration = _data.length / _sr;
+	playbackState.startCtxTime = (audio.audioCtx && typeof audio.audioCtx.currentTime === 'number') ? audio.audioCtx.currentTime : 0;
+	playbackState.startPerfTime = performance.now();
+	playbackState.onEnded = _callback;
+
+	if (_chart) {
+		updatePlaybackCursorFrame();
+	}
+
 	// Réinitialisation du gestionnaire de fin de lecture
 	if (audio.playbackSource) {
-		audio.playbackSource.onended = function(){ if (typeof _callback === "function") _callback(); };
+		audio.playbackSource.onended = function(){
+			if (playbackState.rafId !== null) {
+				cancelAnimationFrame(playbackState.rafId);
+				playbackState.rafId = null;
+			}
+			clearPlaybackCursor(playbackState.chart);
+			playbackState.active = false;
+			playbackState.chart = null;
+			const cb = playbackState.onEnded;
+			playbackState.onEnded = null;
+			if (typeof cb === "function") cb();
+		};
 	}
 }
 
