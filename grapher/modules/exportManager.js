@@ -692,6 +692,7 @@ export default class ExportManager {
         exportCurveLabels: resolvedOverrides,
         exportXExponent: xExponent,
         exportYExponent: currentYExponent,
+        marginBottom: null, // Annule la marge basse fixe (60px) de la vue écran pour laisser Highcharts s'adapter à la taille du texte
         spacing: [
           Math.round(10 * spacingFactor),
           Math.round(10 * spacingFactor),

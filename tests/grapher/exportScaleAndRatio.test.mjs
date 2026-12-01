@@ -79,6 +79,8 @@ describe('Export Grapher - Format (ratio), échelle des textes et résolution', 
       assert.equal(optsLarge.chart.width, 880);
       assert.equal(optsLarge.chart.height, 550);
       assert.equal(optsLarge.chart.exportTextScale, 1.5);
+      assert.equal(optsNormal.chart.marginBottom, null);
+      assert.equal(optsLarge.chart.marginBottom, null);
 
       assert.equal(optsNormal.xAxis[0].title.style.fontSize, '16px');
       assert.equal(optsNormal.xAxis[0].labels.style.fontSize, '12px');
