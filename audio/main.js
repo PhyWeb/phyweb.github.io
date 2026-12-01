@@ -652,7 +652,18 @@ function onAudioDecodeEnd(_rawData){
 
   let length = _rawData.duration * baseSampleRate;
   let forceSelection = document.getElementById('force-file-selection-input') && document.getElementById('force-file-selection-input').checked;
-  if(_rawData.duration > MAX_FILE_LOAD_DURATION || forceSelection){
+  const isTooLong = _rawData.duration > MAX_FILE_LOAD_DURATION;
+  if(isTooLong || forceSelection){
+    // Adapter le titre et le message d'avertissement selon que le fichier dépasse 60 s ou non
+    const modalTitle = $("#file-length-modal-title");
+    const modalWarning = $("#file-length-modal-warning");
+    if (modalTitle) {
+      modalTitle.textContent = isTooLong ? "Fichier trop long" : "Sélectionner une portion de l'audio";
+    }
+    if (modalWarning) {
+      modalWarning.classList.toggle("is-hidden", !isTooLong);
+    }
+
     // Création de l'aperçu visuel sous-échantillonné
     let channelData = _rawData.getChannelData(0);
     let step = Math.ceil(channelData.length / 500); // 500 blocs = 1000 points
