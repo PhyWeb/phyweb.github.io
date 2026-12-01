@@ -144,12 +144,26 @@ $("#file-tab-button").addEventListener("click",()=>{
 
 // Onglets de Fourier
 $("#regular-fourier-button").addEventListener("click",()=>{
+  if ($("#regular-fourier-button").classList.contains("is-active")) return;
   $("#regular-fourier-button").classList.add("is-active");
   $("#temporal-fourier-button").classList.remove("is-active");
+  if (tabManager.activeTab >= 2 && saves[tabManager.activeTab - 2]) {
+    onFourierReplotButtonClick();
+  }
 })
 $("#temporal-fourier-button").addEventListener("click",()=>{
+  if ($("#temporal-fourier-button").classList.contains("is-active")) return;
   $("#regular-fourier-button").classList.remove("is-active");
   $("#temporal-fourier-button").classList.add("is-active");
+  if (tabManager.activeTab >= 2 && saves[tabManager.activeTab - 2]) {
+    const ok = onFourierReplotButtonClick();
+    if (ok === false) {
+      // Rétablir l'état visuel du bouton si le passage en mode temporel a été refusé (ex: durée < 0,5 s)
+      const isRegular = saves[tabManager.activeTab - 2].fourierType === 0;
+      $("#regular-fourier-button").classList.toggle("is-active", isRegular);
+      $("#temporal-fourier-button").classList.toggle("is-active", !isRegular);
+    }
+  }
 })
 
 /*----------------------------------------------------------------------------------------------
@@ -2049,7 +2063,7 @@ function onFourierReplotButtonClick() {
 		// Vérification de la durée minimale d'échantillonnage
 		if(saves[tabManager.activeTab-2].fourierPlottingRange[1] - saves[tabManager.activeTab-2].fourierPlottingRange[0] < 0.5){
       showToast("La durée de l'enregistrement doit être supérieure à 0,5s pour réaliser une analyse spectrale temporelle.", "is-warning");
-			return;
+			return false;
 		}
 		// Affichage du spectrogramme temporel
 		$("#sav-fourier-container").classList.add("is-hidden");
@@ -2060,7 +2074,7 @@ function onFourierReplotButtonClick() {
 		let chunks = computeTemporalFourier(saves[tabManager.activeTab-2].linearData, baseSampleRate / saves[tabManager.activeTab-2].displaySampleRateLvl, saves[tabManager.activeTab-2].fourierPlottingRange);
 		if (chunks.length === 0) {
 			showToast("Aucune donnée exploitable dans cette plage pour le spectrogramme.", "is-warning");
-			return;
+			return false;
 		}
 		// Formatage des données
 		let highestAmplitude = 0;
