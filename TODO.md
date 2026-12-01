@@ -24,6 +24,9 @@
     une option pour que le premier et le dernier point soient a la limite du graphique et pas à 5% du bord
 
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
+
+#applets
+    ajouter des a propos ?
     
 # Mendeleiev
 # Optique

@@ -837,7 +837,7 @@ function aboutModal(_app){
   }
 
   // Description
-  let description;
+  let description = "";
   switch (_app) {
     case "":
       description = `<p>PhyWeb est une suite d'outils numériques interactifs conçus pour l'enseignement des sciences physiques.</p> 
@@ -2083,14 +2083,6 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
         </div>
       </div>
       <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">
-        <div class="navbar-item">
-          <a class="button is-white" id="about-button" title="À propos">
-            <span class="icon">
-              <i class="fas fa-circle-info"></i>
-            </span>
-            <span>À propos</span>
-          </a>
-        </div>
         <div class="navbar-item" id="expand-button" title="Passer en mode plein écran">
           <button class="button is-white">
             <span class="icon is-medium"><i class="fas fa-expand"></i></span>
