@@ -485,7 +485,7 @@ $("#sample-button").addEventListener("click", async ()=>{
 	samplingStartTime = Date.now();
 
 	// Affichage de la barre de progression
-  $("#sample-length-input").classList.add("is-hidden");
+  $("#sample-length-input-group").classList.add("is-hidden");
   $("#sample-length-presets")?.classList.add("is-hidden");
 	$("#sample-progress-bar").classList.remove("is-hidden");
   $("#sample-button").classList.add("is-hidden");
@@ -1711,7 +1711,7 @@ function recordDraw() {
 	// sample
 	if(audio.isDataAvailable() == true){
 		// Masquage de la barre de progression
-		$("#sample-length-input").classList.remove("is-hidden");
+		$("#sample-length-input-group").classList.remove("is-hidden");
 		$("#sample-length-presets")?.classList.remove("is-hidden");
 		$("#sample-progress-bar").classList.add("is-hidden");
 		$("#sample-button").classList.remove("is-hidden");
@@ -1720,7 +1720,7 @@ function recordDraw() {
 		recordGraphDraw(audio.getRecord(), recSampleRate);
 	} else if (audio.consumeRecordingCancelled()) {
 		// Arrêt anticipé avant capture de données : rétablir les contrôles d'acquisition
-		$("#sample-length-input").classList.remove("is-hidden");
+		$("#sample-length-input-group").classList.remove("is-hidden");
 		$("#sample-length-presets")?.classList.remove("is-hidden");
 		$("#sample-progress-bar").classList.add("is-hidden");
 		$("#sample-button").classList.remove("is-hidden");
