@@ -429,6 +429,28 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 /*----------------------------------------------------------------------------------------------
 ----------------------------------------REC SAMPLE LOGIC----------------------------------------
 ----------------------------------------------------------------------------------------------*/
+function updateSampleLengthPresetButtons() {
+  const currentVal = parseFloat($("#sample-length-input").value);
+  document.querySelectorAll(".sample-length-preset").forEach((btn) => {
+    const presetVal = parseFloat(btn.dataset.duration);
+    if (Number.isFinite(currentVal) && Math.abs(currentVal - presetVal) < 1e-6) {
+      btn.classList.add("is-link");
+    } else {
+      btn.classList.remove("is-link");
+    }
+  });
+}
+
+document.querySelectorAll(".sample-length-preset").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $("#sample-length-input").value = btn.dataset.duration;
+    sampleLength = parseFloat(btn.dataset.duration);
+    updateSampleLengthPresetButtons();
+  });
+});
+
+$("#sample-length-input").addEventListener("input", updateSampleLengthPresetButtons);
+
 $("#sample-button").addEventListener("click", async ()=>{
 	// Validation de la durée d'enregistrement
 	if($("#sample-length-input").value === ""){
@@ -464,6 +486,7 @@ $("#sample-button").addEventListener("click", async ()=>{
 
 	// Affichage de la barre de progression
   $("#sample-length-input").classList.add("is-hidden");
+  $("#sample-length-presets")?.classList.add("is-hidden");
 	$("#sample-progress-bar").classList.remove("is-hidden");
   $("#sample-button").classList.add("is-hidden");
 	$("#stop-sample-button").classList.remove("is-hidden");
@@ -1678,6 +1701,7 @@ function recordDraw() {
 	if(audio.isDataAvailable() == true){
 		// Masquage de la barre de progression
 		$("#sample-length-input").classList.remove("is-hidden");
+		$("#sample-length-presets")?.classList.remove("is-hidden");
 		$("#sample-progress-bar").classList.add("is-hidden");
 		$("#sample-button").classList.remove("is-hidden");
 		$("#stop-sample-button").classList.add("is-hidden");
@@ -1686,6 +1710,7 @@ function recordDraw() {
 	} else if (audio.consumeRecordingCancelled()) {
 		// Arrêt anticipé avant capture de données : rétablir les contrôles d'acquisition
 		$("#sample-length-input").classList.remove("is-hidden");
+		$("#sample-length-presets")?.classList.remove("is-hidden");
 		$("#sample-progress-bar").classList.add("is-hidden");
 		$("#sample-button").classList.remove("is-hidden");
 		$("#stop-sample-button").classList.add("is-hidden");
