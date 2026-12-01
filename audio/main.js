@@ -329,12 +329,14 @@ $("#pause-button").addEventListener("click", ()=>{
   if(paused == true){
 		paused = false;
 		$("#pause-button").classList.remove("is-warning");
+		$("#pause-button").innerHTML = '<span class="icon"><i class="fas fa-pause fa-lg"></i></span><span>Pause</span>';
 		// Masquage du bouton d'enregistrement
 		$("#rt-save-to-tab-button").parentNode.classList.add("is-hidden");
 	}
 	else{
 		paused = true;
 		$("#pause-button").classList.add("is-warning");
+		$("#pause-button").innerHTML = '<span class="icon"><i class="fas fa-play fa-lg"></i></span><span>Reprendre</span>';
 		// Affichage du bouton d'enregistrement
 		$("#rt-save-to-tab-button").parentNode.classList.remove("is-hidden");
 	}
