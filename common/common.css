@@ -581,3 +581,90 @@ html.is-electron .window-control:not(.is-hidden) {
     grid-template-columns: 1fr;
   }
 }
+
+/*----------------------------------------------------------------------------------------------
+----------------------------------- MODALE RACCOURCIS CLAVIER ----------------------------------
+----------------------------------------------------------------------------------------------*/
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.shortcuts-grid.is-single-col {
+  grid-template-columns: 1fr;
+}
+
+.shortcuts-heading {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin: 0 0 0.5rem 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+  color: #1e293b;
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.shortcut-row kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.shortcut-sep {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.shortcuts-tips {
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.shortcuts-tips ul {
+  margin: 0.4rem 0 0 1.2rem;
+  list-style: disc;
+}
+
+.shortcuts-tips li {
+  margin-bottom: 0.25rem;
+  line-height: 1.4;
+}
+
+@media screen and (max-width: 700px) {
+  .shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}

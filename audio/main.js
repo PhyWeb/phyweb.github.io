@@ -1,7 +1,7 @@
 import FOURIER from "./modules/fourier.js"
 import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange, formatAudioDuration} from "./modules/audio.js"
 
-import {Common, setupGlobalShortcuts ,alertModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
+import {Common, setupGlobalShortcuts ,alertModal, shortcutsModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
 
 import ExchangeManager from '../common/modules/ExchangeManager.js';
 
@@ -11,6 +11,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Common
 let common = new Common("Audio");
+
+const openShortcutsModal = () => {
+  shortcutsModal({
+    app: 'Audio',
+    sections: [
+      {
+        title: 'Fichier & Affichage',
+        items: [
+          { label: 'Nouvelle session', keys: 'Ctrl+N' },
+          { label: 'Ouvrir un fichier audio', keys: 'Ctrl+O' },
+          { label: 'Sauvegarder', keys: 'Ctrl+S' },
+          { label: 'Plein écran', keys: 'F11' },
+          { label: 'Fermer une fenêtre', keys: 'Échap' },
+          { label: 'Raccourcis clavier', keys: ['?', 'F1'] }
+        ]
+      }
+    ]
+  });
+};
+
+$("#shortcuts-button")?.addEventListener("click", openShortcutsModal);
+
 // Initialisation des raccourcis clavier globaux
 setupGlobalShortcuts({
   onSave: () => {
@@ -22,6 +44,7 @@ setupGlobalShortcuts({
   onOpen: () => {
     $("#menu-open-file-button").click();
   },
+  onHelp: openShortcutsModal,
   onDebug: () => {
   }
 });

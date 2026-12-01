@@ -226,6 +226,7 @@ function enforceIntegerInputs(){
  * @param {Function} [actions.onOpen] - Fonction appelée lors de Ctrl+O / Cmd+O
  * @param {Function} [actions.onPrint] - Fonction appelée lors de Ctrl+P / Cmd+P
  * @param {Function} [actions.onSettings] - Fonction appelée lors de Ctrl+, / Cmd+,
+ * @param {Function} [actions.onHelp] - Fonction appelée lors de F1 ou ? (hors saisie)
  * @param {Function} [actions.onEscape] - Fonction appelée lors de la touche Échap
  * @param {Function} [actions.onTab1] - Fonction appelée lors de Alt+1
  * @param {Function} [actions.onTab2] - Fonction appelée lors de Alt+2
@@ -248,6 +249,33 @@ function setupGlobalShortcuts(actions = {}) {
       }
       if (typeof actions.onEscape === 'function') actions.onEscape();
       return; // On s'arrête là
+    }
+
+    // Aide / Raccourcis clavier (F1 ou ? hors saisie et hors modale active)
+    if (typeof actions.onHelp === 'function') {
+      const hasActiveModal = Array.from(document.querySelectorAll('.modal') || [])
+        .some(m => m.classList && m.classList.contains('is-active'));
+      if (!hasActiveModal) {
+        if (event.key === 'F1' && !isCtrlOrCmd && !isAlt && !event.shiftKey) {
+          event.preventDefault();
+          actions.onHelp();
+          return;
+        }
+        if (event.key === '?' && !isCtrlOrCmd && !isAlt) {
+          const activeEl = document.activeElement;
+          const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
+          const isTyping = tag === 'input' ||
+                           tag === 'textarea' ||
+                           tag === 'select' ||
+                           Boolean(activeEl?.isContentEditable) ||
+                           Boolean(activeEl?.closest?.('.handsontable, .CodeMirror'));
+          if (!isTyping) {
+            event.preventDefault();
+            actions.onHelp();
+            return;
+          }
+        }
+      }
     }
 
     // Raccourcis avec Ctrl / Cmd (sans Alt)
@@ -787,6 +815,83 @@ function quitConfirmationModal(_cb){
     cancel: "Annuler",
     width: "42rem"
   })
+}
+
+function isMacPlatform() {
+  if (typeof navigator === 'undefined') return false;
+  const platform = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+  return platform.includes('mac');
+}
+
+function formatShortcutText(str, isMac = isMacPlatform()) {
+  if (!isMac) return String(str ?? '');
+  return String(str ?? '')
+    .replace(/\bCtrl\+/g, '⌘+')
+    .replace(/\bAlt\+/g, '⌥+');
+}
+
+function escapeShortcutHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Affiche une modale récapitulative des raccourcis clavier d'une application.
+ * @param {Object} config
+ * @param {string} [config.app] - Nom de l'application (ex: 'Grapher', 'Tracker', 'Audio')
+ * @param {Array<{title: string, items: Array<{label: string, keys: string|string[]}>}>} [config.sections]
+ * @param {string[]} [config.tips] - Astuces optionnelles affichées sous la grille
+ */
+function shortcutsModal(config = {}) {
+  const isMac = isMacPlatform();
+  const appName = config.app ? ` — ${escapeShortcutHtml(config.app)}` : '';
+  const sections = Array.isArray(config.sections) ? config.sections : [];
+  const tips = Array.isArray(config.tips) ? config.tips : [];
+
+  const renderKeys = (keys) => {
+    const list = Array.isArray(keys) ? keys : [keys];
+    return list
+      .map(k => `<kbd>${escapeShortcutHtml(formatShortcutText(k, isMac))}</kbd>`)
+      .join(' <span class="shortcut-sep">/</span> ');
+  };
+
+  const colsHtml = sections.map(section => {
+    const rowsHtml = (section.items || []).map(item => `
+      <div class="shortcut-row">
+        <span>${escapeShortcutHtml(item.label)}</span>
+        <span class="shortcut-keys">${renderKeys(item.keys)}</span>
+      </div>
+    `).join('');
+    return `
+      <div class="shortcuts-col">
+        <h4 class="shortcuts-heading">${escapeShortcutHtml(section.title)}</h4>
+        ${rowsHtml}
+      </div>
+    `;
+  }).join('');
+
+  const tipsHtml = tips.length > 0 ? `
+    <div class="shortcuts-tips">
+      <strong>Astuces</strong>
+      <ul>
+        ${tips.map(t => `<li>${escapeShortcutHtml(t)}</li>`).join('')}
+      </ul>
+    </div>
+  ` : '';
+
+  const gridClass = sections.length === 1 ? 'shortcuts-grid is-single-col' : 'shortcuts-grid';
+
+  return alertModal({
+    id: 'shortcuts-modal',
+    title: `<span class="icon mr-2"><i class="fa-solid fa-keyboard"></i></span>Raccourcis clavier${appName}`,
+    delete: true,
+    width: sections.length === 1 ? '34rem' : '48rem',
+    body: `<div class="${gridClass}">${colsHtml}</div>${tipsHtml}`,
+    cancel: 'Fermer'
+  });
 }
 
 function aboutModal(_app){
@@ -2143,4 +2248,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, shortcutsModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};

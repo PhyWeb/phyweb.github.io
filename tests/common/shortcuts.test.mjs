@@ -1,7 +1,7 @@
 import '../helpers/setup.mjs';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupGlobalShortcuts, FullscreenManager } from '../../common/common.js';
+import { setupGlobalShortcuts, FullscreenManager, shortcutsModal } from '../../common/common.js';
 
 class MockKeyboardEvent extends Event {
   constructor(type, options = {}) {
@@ -315,6 +315,126 @@ describe('FullscreenManager - Raccourci F11 en mode Web', () => {
       global.document.documentElement = prevDocEl;
       global.document.exitFullscreen = prevExit;
       global.document.fullscreenElement = prevFullscreenEl;
+    }
+  });
+});
+
+describe('Aide raccourcis clavier (onHelp ? / F1 et shortcutsModal)', () => {
+  it('déclenche onHelp sur F1 et ? (y compris avec Maj sur AZERTY) mais pas en cours de saisie ni quand une modale est ouverte', () => {
+    let helpCount = 0;
+    const cleanup = setupGlobalShortcuts({
+      onHelp: () => { helpCount++; }
+    });
+
+    const prevActiveElement = global.document.activeElement;
+    const prevQSA = global.document.querySelectorAll;
+
+    try {
+      global.document.querySelectorAll = () => [];
+      global.document.activeElement = { tagName: 'BODY', closest: () => null };
+
+      // F1
+      const evtF1 = new MockKeyboardEvent('keydown', { key: 'F1' });
+      global.document.dispatchEvent(evtF1);
+      assert.strictEqual(helpCount, 1);
+      assert.strictEqual(evtF1.defaultPrevented, true);
+
+      // ? (avec Shift comme sur AZERTY)
+      const evtQ = new MockKeyboardEvent('keydown', { key: '?', shiftKey: true });
+      global.document.dispatchEvent(evtQ);
+      assert.strictEqual(helpCount, 2);
+      assert.strictEqual(evtQ.defaultPrevented, true);
+
+      // ? dans un champ INPUT -> ignoré
+      global.document.activeElement = { tagName: 'INPUT', closest: () => null };
+      const evtInput = new MockKeyboardEvent('keydown', { key: '?', shiftKey: true });
+      global.document.dispatchEvent(evtInput);
+      assert.strictEqual(helpCount, 2);
+      assert.strictEqual(evtInput.defaultPrevented, false);
+
+      // ? dans CodeMirror / Handsontable -> ignoré
+      global.document.activeElement = { tagName: 'DIV', closest: (sel) => sel.includes('.CodeMirror') ? {} : null };
+      const evtCM = new MockKeyboardEvent('keydown', { key: '?', shiftKey: true });
+      global.document.dispatchEvent(evtCM);
+      assert.strictEqual(helpCount, 2);
+
+      // Modale déjà active -> F1 et ? ignorés
+      global.document.activeElement = { tagName: 'BODY', closest: () => null };
+      global.document.querySelectorAll = (sel) => sel === '.modal'
+        ? [{ classList: { contains: (c) => c === 'is-active' } }]
+        : [];
+      const evtModalF1 = new MockKeyboardEvent('keydown', { key: 'F1' });
+      global.document.dispatchEvent(evtModalF1);
+      const evtModalQ = new MockKeyboardEvent('keydown', { key: '?', shiftKey: true });
+      global.document.dispatchEvent(evtModalQ);
+      assert.strictEqual(helpCount, 2);
+    } finally {
+      cleanup();
+      global.document.activeElement = prevActiveElement;
+      global.document.querySelectorAll = prevQSA;
+    }
+  });
+
+  it('shortcutsModal crée une modale dynamique avec sections et touches formatées', () => {
+    const created = [];
+    global.__createElementOverride = (tag) => {
+      const classes = new Set();
+      const el = {
+        tagName: String(tag).toUpperCase(),
+        id: '',
+        innerHTML: '',
+        style: {},
+        dataset: {},
+        children: [],
+        set className(val) {
+          classes.clear();
+          String(val || '').split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+        },
+        get className() {
+          return Array.from(classes).join(' ');
+        },
+        classList: {
+          add: (...c) => c.forEach(x => classes.add(x)),
+          remove: (...c) => c.forEach(x => classes.delete(x)),
+          contains: (c) => classes.has(c)
+        },
+        addEventListener: () => {},
+        setAttribute: () => {},
+        appendChild: (child) => { el.children.push(child); return child; },
+        remove: () => {}
+      };
+      created.push(el);
+      return el;
+    };
+
+    let modal;
+    try {
+      modal = shortcutsModal({
+        app: 'Grapher',
+        sections: [
+          {
+            title: 'Fichier',
+            items: [
+              { label: 'Sauvegarder', keys: 'Ctrl+S' },
+              { label: 'Aide', keys: ['?', 'F1'] }
+            ]
+          }
+        ],
+        tips: ['Astuce test']
+      });
+
+      assert.ok(modal);
+      assert.strictEqual(modal.id, 'shortcuts-modal');
+      assert.strictEqual(modal.classList.contains('is-active'), true);
+      const bodyEl = created.find(el => el.classList.contains('modal-card-body'));
+      assert.ok(bodyEl);
+      assert.ok(bodyEl.innerHTML.includes('Sauvegarder'));
+      assert.ok(bodyEl.innerHTML.includes('<kbd>?</kbd>'));
+      assert.ok(bodyEl.innerHTML.includes('<kbd>F1</kbd>'));
+      assert.ok(bodyEl.innerHTML.includes('Astuce test'));
+    } finally {
+      modal?.remove?.();
+      global.__createElementOverride = null;
     }
   });
 });

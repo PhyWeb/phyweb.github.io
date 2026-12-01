@@ -1,5 +1,5 @@
 import { toSuperscript } from '../../common/formatter.js';
-import { setupGlobalShortcuts } from '../../common/common.js';
+import { setupGlobalShortcuts, shortcutsModal } from '../../common/common.js';
 import ExportManager, {
   MAX_PRINT_TABLE_POINTS,
   EXPORT_RATIO_DIMENSIONS,
@@ -122,6 +122,42 @@ export default class UIManager {
     this.initNewSessionModal();
     this.initExportModal();
 
+    const openShortcutsModal = () => {
+      shortcutsModal({
+        app: 'Grapher',
+        sections: [
+          {
+            title: 'Fichier & Affichage',
+            items: [
+              { label: 'Nouvelle session', keys: 'Ctrl+N' },
+              { label: 'Ouvrir un fichier', keys: 'Ctrl+O' },
+              { label: 'Sauvegarder', keys: 'Ctrl+S' },
+              { label: 'Exporter / Imprimer', keys: 'Ctrl+P' },
+              { label: 'Paramètres', keys: 'Ctrl+,' },
+              { label: 'Plein écran', keys: 'F11' },
+              { label: 'Raccourcis clavier', keys: ['?', 'F1'] }
+            ]
+          },
+          {
+            title: 'Navigation & Édition',
+            items: [
+              { label: 'Onglet Tableur', keys: 'Alt+1' },
+              { label: 'Onglet Grapheur', keys: 'Alt+2' },
+              { label: 'Onglet Calculs', keys: 'Alt+3' },
+              { label: 'Exécuter les calculs', keys: 'Ctrl+Entrée' },
+              { label: 'Supprimer le point sélectionné', keys: ['Suppr', 'Retour'] },
+              { label: 'Quitter outil / fermer modale', keys: 'Échap' }
+            ]
+          }
+        ]
+      });
+    };
+
+    const shortcutsButton = document.querySelector('#shortcuts-button');
+    if (shortcutsButton) {
+      shortcutsButton.addEventListener('click', openShortcutsModal);
+    }
+
     // Initialisation des raccourcis clavier globaux
     setupGlobalShortcuts({
       onSave: () => {
@@ -144,6 +180,7 @@ export default class UIManager {
         const settingsButton = document.querySelector('#settings-button');
         if (settingsButton) settingsButton.click();
       },
+      onHelp: openShortcutsModal,
       onEscape: () => {
         // Enlève le focus du bouton ou de l'élément actif
         if (document.activeElement) {

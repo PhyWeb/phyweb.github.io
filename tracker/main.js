@@ -6,7 +6,7 @@ import PLAYER from "./modules/player.js"
 import { isSupportedVideoFile } from "./modules/videoValidator.js"
 import { computeColumnWidth, applyResize } from "./modules/layoutResizer.js"
 
-import {Common, setupGlobalShortcuts, alertModal, showToast, NavigationManager, exportToPW, FileDropManager, isNumber} from "../common/common.js"
+import {Common, setupGlobalShortcuts, alertModal, shortcutsModal, showToast, NavigationManager, exportToPW, FileDropManager, isNumber} from "../common/common.js"
 
 import ExchangeManager from '../common/modules/ExchangeManager.js';
 
@@ -29,6 +29,41 @@ player.setModalManager(common.modalManager);
 // Initialisation des raccourcis clavier globaux
 const isCalibrating = () => player.isCalibrating;
 
+const openShortcutsModal = () => {
+  shortcutsModal({
+    app: 'Tracker',
+    sections: [
+      {
+        title: 'Fichier & Onglets',
+        items: [
+          { label: 'Ouvrir une vidéo', keys: ['Ctrl+O', 'Ctrl+N'] },
+          { label: 'Sauvegarder', keys: 'Ctrl+S' },
+          { label: 'Paramètres', keys: 'Ctrl+,' },
+          { label: 'Onglet Étalonnage', keys: 'Alt+1' },
+          { label: 'Onglet Mesures', keys: 'Alt+2' },
+          { label: 'Plein écran', keys: 'F11' },
+          { label: 'Annuler origine / étalonnage', keys: 'Échap' },
+          { label: 'Raccourcis clavier', keys: ['?', 'F1'] }
+        ]
+      },
+      {
+        title: 'Lecteur & Pointage',
+        items: [
+          { label: 'Lecture / Pause', keys: 'Espace' },
+          { label: 'Image suivante / précédente', keys: ['→ / ←', '↓ / ↑'] },
+          { label: 'Avancer / reculer de 10 images', keys: ['Maj+Flèches', 'Page↓ / Page↑'] },
+          { label: 'Première / dernière image', keys: ['Début', 'Fin'] },
+          { label: 'Activer / masquer la loupe', keys: ['L', 'M'] },
+          { label: 'Annuler le dernier point', keys: 'Ctrl+Z' },
+          { label: 'Effacer le point de l’image', keys: ['Suppr', 'Retour'] }
+        ]
+      }
+    ]
+  });
+};
+
+$("#shortcuts-button")?.addEventListener("click", openShortcutsModal);
+
 setupGlobalShortcuts({
   onSave: () => {
     if (isCalibrating()) return;
@@ -45,6 +80,10 @@ setupGlobalShortcuts({
   onSettings: () => {
     if (isCalibrating()) return;
     $("#settings-button")?.click();
+  },
+  onHelp: () => {
+    if (isCalibrating()) return;
+    openShortcutsModal();
   },
   onEscape: () => {
     // Si une modale est ouverte, on annule uniquement celle du premier plan
