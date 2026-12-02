@@ -2992,6 +2992,58 @@ export const CATALOG = [
         }
     },
 
+    {
+        id: 'mortier-pilon',
+        name: 'Mortier et pilon',
+        category: 'separation',
+        keywords: 'mortier pilon broyer broyage porcelaine poudre solide extraction pigments feuilles',
+        defaultProps: { hasPestle: true, hasSolid: true, solidStyle: 'poudre', solidColor: '#4caf50' },
+        propSchema: [
+            { key: 'hasPestle', label: 'Afficher le pilon', type: 'toggle' },
+            { key: 'hasSolid', label: 'Contient un solide', type: 'toggle' },
+            { key: 'solidStyle', label: 'Type de solide', type: 'select', options: SOLID_STYLE_OPTIONS, showIf: p => p.hasSolid },
+            { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: [
+                { label: 'Vert (Feuilles / Pigments)', color: '#4caf50' },
+                ...SOLID_PRESETS
+            ], showIf: p => p.hasSolid }
+        ],
+        getBBox(p = {}) {
+            if (p.hasPestle) return { x: -54, y: -116, width: 108, height: 116 };
+            return { x: -54, y: -62, width: 108, height: 62 };
+        },
+        getAnchors() {
+            return [
+                { id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' },
+                { id: 'inside-bottom', x: 0, y: -14, type: 'surface', dir: 'up', label: 'Fond' }
+            ];
+        },
+        render(p = {}, uid = 'mp') {
+            const cavity = 'M -42,-58 C -40,-30 -26,-14 0,-14 C 26,-14 40,-30 42,-58 Z';
+            const wall = 'M -52,-58 C -50,-28 -38,-12 -28,-7 L -28,-2 C -28,0 -26,0 -24,0 L 24,0 C 26,0 28,0 28,-2 L 28,-7 C 38,-12 50,-28 52,-58 C 52,-61 42,-61 42,-58 C 40,-30 26,-14 0,-14 C -26,-14 -40,-30 -42,-58 C -42,-61 -52,-61 -52,-58 Z';
+            const clipId = `mortar_clip_${esc(uid)}`;
+
+            const solidSvg = p.hasSolid ? `
+              <defs><clipPath id="${clipId}"><path d="${cavity}" /></clipPath></defs>
+              <g data-mortar-solid="true" clip-path="url(#${clipId})">
+                ${renderSolidInDish(p.solidStyle || 'poudre', p.solidColor || '#4caf50', -14, 60, { width: 52, height: 15 })}
+              </g>
+            ` : '';
+
+            const pestleSvg = p.hasPestle ? `
+              <g data-mortar-pestle="true" transform="translate(5, -24) rotate(26)">
+                <path d="M -9,0 C -11,-6 -9,-13 -5.5,-22 L -5,-74 C -7,-82 -8,-90 -4.5,-94 C -1.5,-97 1.5,-97 4.5,-94 C 8,-90 7,-82 5,-74 L 5.5,-22 C 9,-13 11,-6 9,0 C 5,5 -5,5 -9,0 Z" fill="#f1f5f9" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            ` : '';
+
+            return `
+              <path class="verre-fond" d="${cavity}" />
+              ${solidSvg}
+              ${pestleSvg}
+              <path d="${wall}" fill="#e2e8f0" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            `;
+        }
+    },
+
     // ---------------------------------------------------------------------
     // 5. MESURE & ÉLECTRICITÉ
     // ---------------------------------------------------------------------

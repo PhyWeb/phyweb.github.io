@@ -406,6 +406,15 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         const svgNuancier = papierPh.render({ variant: 'nuancier', highlightPh: true, ph: 7 }, 'phn');
         assert.ok(svgNuancier.includes('data-ph-variant="nuancier"') && svgNuancier.includes('data-ph-value="7"') && svgNuancier.includes(PH_COLORS[0]) && svgNuancier.includes(PH_COLORS[13]));
 
+        // Mortier et pilon : présence dans Synthèse & Séparation, pilon & solide optionnels
+        const mortier = getCatalogItem('mortier-pilon');
+        assert.ok(mortier && mortier.category === 'separation');
+        const svgMortFull = mortier.render({ hasPestle: true, hasSolid: true, solidColor: '#4caf50' }, 'mp1');
+        const svgMortVide = mortier.render({ hasPestle: false, hasSolid: false }, 'mp0');
+        assert.ok(svgMortFull.includes('data-mortar-pestle="true"') && svgMortFull.includes('data-mortar-solid="true"') && svgMortFull.includes('#4caf50'));
+        assert.ok(!svgMortVide.includes('data-mortar-pestle') && !svgMortVide.includes('data-mortar-solid'));
+        assert.ok(mortier.getBBox({ hasPestle: true }).height > mortier.getBBox({ hasPestle: false }).height);
+
         // Précipité flottant : 2 aspects (floconneux et suspension) et placement libre sans ancre base
         const precip = getCatalogItem('precipite');
         assert.equal(precip.getAnchors().length, 0);
