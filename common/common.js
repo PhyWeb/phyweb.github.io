@@ -1376,8 +1376,16 @@ export class NavigationManager {
    * @private
    */
   setupBeforeUnloadListener() {
+    if (typeof window === 'undefined') return;
+
+    // En mode Electron, la fermeture native est gérée par IPC (onCloseRequested) et la navigation par addLink.
+    // Annuler beforeunload dans Electron bloque silencieusement la fermeture sans afficher de boîte de dialogue.
+    if (window.electronAPI) {
+      return;
+    }
+
     const localHosts = ['localhost', '127.0.0.1'];
-    if (typeof window !== 'undefined' && window.location && localHosts.includes(window.location.hostname)) {
+    if (window.location && localHosts.includes(window.location.hostname)) {
       return;
     }
 
@@ -1445,10 +1453,17 @@ export class NavigationManager {
     if (!window.electronAPI) return;
 
     const closeButton = $("#window-close-button");
-    closeButton.addEventListener('click', () => {
-      console.log("Electron close button clicked");
-      this.confirmAndQuit();
-    });
+    if (closeButton) {
+      closeButton.addEventListener('click', () => {
+        this.confirmAndQuit();
+      });
+    }
+
+    if (typeof window.electronAPI.onCloseRequested === 'function') {
+      window.electronAPI.onCloseRequested(() => {
+        this.confirmAndQuit();
+      });
+    }
   }
 
   /**
@@ -1461,6 +1476,7 @@ export class NavigationManager {
     }
 
     this.alertModal({
+      id: 'quit-confirmation-modal',
       type: 'danger',
       title: "Quitter l'application",
       body: '<p>Êtes-vous sûr de vouloir quitter ? Toutes les données non sauvegardées seront perdues.</p>',
@@ -2237,8 +2253,14 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   // Initialiser Common
   const common = new Common(title);
 
-  // Activer le gestionnaire de navigation (qui va lier le bouton fermer d'Electron)
-  new NavigationManager(hasDataCallback);
+  // Activer le gestionnaire de navigation (bouton fermer Electron + liens de la navbar)
+  const navManager = new NavigationManager(hasDataCallback);
+  (nav.querySelectorAll('a[href]') || []).forEach((link) => {
+    const href = link.getAttribute('href');
+    if (href) {
+      navManager.addLink(link, href);
+    }
+  });
 
   if (typeof window !== 'undefined') {
     window.showToast = showToast;

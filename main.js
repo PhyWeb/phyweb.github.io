@@ -5,6 +5,10 @@ const fs = require('node:fs')
 
 // Création d'un Set global pour stocker les références des fenêtres
 const windows = new Set();
+// Fenêtres ayant enregistré un garde-fou de fermeture (NavigationManager)
+const guardedWindows = new WeakSet();
+// Fenêtres dont la fermeture a déjà été confirmée par le renderer
+const forceClosingWindows = new WeakSet();
 
 const createWindow = (winPath) => {
   // Définit le chemin du fichier de sauvegarde dans les données de l'utilisateur (AppData)
@@ -72,14 +76,32 @@ const createWindow = (winPath) => {
   windows.add(win);
   win.loadFile(winPath);
 
+  // Réinitialise le garde-fou lors d'une navigation vers une autre page
+  win.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) {
+      guardedWindows.delete(win);
+    }
+  });
+
   win.webContents.on('before-input-event', (_, input) => {
     if (input.type === 'keyDown' && input.key === 'F12') {
       win.webContents.toggleDevTools();
     }
   });
 
-  // Sauvegarde l'état juste avant la fermeture de la fenêtre
-  win.on('close', () => {
+  // Intercepte la fermeture native (Alt+F4, barre des tâches) et sauvegarde l'état
+  win.on('close', (event) => {
+    if (
+      !forceClosingWindows.has(win) &&
+      guardedWindows.has(win) &&
+      !win.webContents.isDestroyed() &&
+      !win.webContents.isCrashed()
+    ) {
+      event.preventDefault();
+      win.webContents.send('window-close-requested');
+      return;
+    }
+
     try {
       // Dimensions réelles hors maximisation
       const bounds = win.getNormalBounds(); 
@@ -94,7 +116,9 @@ const createWindow = (winPath) => {
     } catch (e) {
       console.error("Erreur lors de la sauvegarde de l'état", e);
     }
-    
+  });
+
+  win.on('closed', () => {
     windows.delete(win);
   });
 
@@ -226,9 +250,17 @@ app.whenReady().then(() => {
   });
 
   // Contrôles de fenêtre
+  ipcMain.on('register-close-guard', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win) guardedWindows.add(win);
+  });
+
   ipcMain.on('close', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) win.close();
+    if (win) {
+      forceClosingWindows.add(win);
+      win.close();
+    }
   });
 
   ipcMain.on('minimize', (event) => {
