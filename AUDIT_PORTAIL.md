@@ -68,7 +68,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
     - Remplacer `height: 510px` fixe sur `#download-modal-card` par un `min-height` ou une hauteur automatique.
     - Scoper `.mt-6` dans `@media (max-height: 780px)` en `.app-content .mt-6` pour ne pas écraser la classe utilitaire Bulma globalement.
 
-- [ ] **4.4. Améliorer `downloadFile()`**
+- [x] **4.4. Améliorer `downloadFile()`**
   - **Fichier :** `common/common.js` (`downloadFile`)
   - **À faire :**
     - Ajouter les types MIME manquants (`pws`, `svg`, `png`, `jpg`, `json`, avec fallback `application/octet-stream`).

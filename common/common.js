@@ -2003,25 +2003,34 @@ function exportToRW3(_series = [], _rowMustBeComplete = false, _title = ""){
   return rw3.join("\n");
 }
 
-async function downloadFile(_file, _type,_name){
-  let mime;
-  if(_type === "wav"){
-    mime = "audio/wav";
-  }
-  if(_type === "csv" || _type === "rw3" || _type === "pw"){
-    mime = "text/" + _type;
-  }
-  const blob = new Blob([_file], { type: mime });
+async function downloadFile(_file, _type, _name){
+  const ext = String(_type || "").replace(/^\./, "");
+  const extLower = ext.toLowerCase();
+  const mimeTypes = {
+    wav: "audio/wav",
+    csv: "text/csv;charset=utf-8",
+    rw3: "text/plain;charset=utf-8",
+    pw: "application/json;charset=utf-8",
+    pws: "application/json;charset=utf-8",
+    json: "application/json;charset=utf-8",
+    svg: "image/svg+xml;charset=utf-8",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    pdf: "application/pdf",
+    txt: "text/plain;charset=utf-8"
+  };
+  const mime = mimeTypes[extLower] || "application/octet-stream";
+  const blob = _file instanceof Blob ? _file : new Blob([_file], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  const ext = String(_type || "").replace(/^\./, "");
   const rawName = String(_name || "fichier").trim();
   const extRegex = ext ? new RegExp(`\\.${ext.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : null;
   const cleanName = extRegex ? rawName.replace(extRegex, '') : rawName;
   a.download = ext ? `${cleanName || "fichier"}.${ext}` : cleanName;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /*----------------------------------------------------------------------------------------------
