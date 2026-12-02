@@ -65,31 +65,40 @@ export function isNumber(str) {
 
 export async function electronSetup(){
   if (window.electronAPI){
+    const setMaximizedUI = (isMax) => {
+      const maxParent = $("#window-maximize-button")?.parentNode;
+      const restoreParent = $("#window-restore-button")?.parentNode;
+      if (isMax) {
+        maxParent?.classList?.add("is-hidden");
+        restoreParent?.classList?.remove("is-hidden");
+      } else {
+        maxParent?.classList?.remove("is-hidden");
+        restoreParent?.classList?.add("is-hidden");
+      }
+    };
+
     // Met à jour l'état du bouton "maximiser/restaurer" initialement
-    const isMaximized = await window.electronAPI.isMaximized()
-    if(isMaximized){
-      $("#window-maximize-button").parentNode.classList.add("is-hidden");
-      $("#window-restore-button").parentNode.classList.remove("is-hidden");
+    const isMaximized = await window.electronAPI.isMaximized();
+    if (isMaximized) {
+      setMaximizedUI(true);
     }
 
     // ACTIONS DES BOUTONS
-    $("#window-minimize-button").addEventListener('click', () => window.electronAPI.minimize())
-    $("#window-maximize-button").addEventListener('click', () => window.electronAPI.maximize())
-    $("#window-restore-button").addEventListener('click', () => window.electronAPI.restore())
+    $("#window-minimize-button")?.addEventListener('click', () => window.electronAPI.minimize());
+    $("#window-maximize-button")?.addEventListener('click', () => window.electronAPI.maximize());
+    $("#window-restore-button")?.addEventListener('click', () => window.electronAPI.restore());
     // Note : Le bouton de fermeture est déjà géré par NavigationManager
 
     // MISE À JOUR VISUELLE AUTOMATIQUE
     if (window.electronAPI.onMaximized && window.electronAPI.onUnmaximized) {
       window.electronAPI.onMaximized(() => {
-        $("#window-maximize-button").parentNode.classList.add("is-hidden");
-        $("#window-restore-button").parentNode.classList.remove("is-hidden");
+        setMaximizedUI(true);
       });
 
       window.electronAPI.onUnmaximized(async () => {
         const isFullscreen = await window.electronAPI.isFullscreen();
         if (!isFullscreen) {
-          $("#window-maximize-button").parentNode.classList.remove("is-hidden");
-          $("#window-restore-button").parentNode.classList.add("is-hidden");
+          setMaximizedUI(false);
         }
       });
     }
@@ -167,8 +176,7 @@ export async function electronSetup(){
         isDraggingFullscreen = false;
         isManualDragging = false;
         dragOffsetX = null;
-        $("#window-maximize-button").parentNode.classList.add("is-hidden");
-        $("#window-restore-button").parentNode.classList.remove("is-hidden");
+        setMaximizedUI(true);
         const navbar = document.querySelector(".navbar");
         if (navbar) {
           navbar.style.webkitAppRegion = "no-drag";
@@ -187,13 +195,7 @@ export async function electronSetup(){
           isDraggingFullscreen = false;
         }
         const isMax = await window.electronAPI.isMaximized();
-        if (isMax) {
-          $("#window-maximize-button").parentNode.classList.add("is-hidden");
-          $("#window-restore-button").parentNode.classList.remove("is-hidden");
-        } else {
-          $("#window-maximize-button").parentNode.classList.remove("is-hidden");
-          $("#window-restore-button").parentNode.classList.add("is-hidden");
-        }
+        setMaximizedUI(Boolean(isMax));
         const navbar = document.querySelector(".navbar");
         if (navbar) {
           navbar.removeEventListener("mousedown", handleFullscreenDragStart);

@@ -15,7 +15,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
 
 ## Logique & robustesse
 
-- [ ] **3.2. Ajouter des garde-fous null dans `electronSetup()`**
+- [x] **3.2. Ajouter des garde-fous null dans `electronSetup()`**
   - **Fichier :** `common/common.js` (`electronSetup`)
   - **Problème :** Les accès à `$("#window-maximize-button").parentNode`, `$("#window-restore-button").parentNode` et `$("#window-minimize-button").addEventListener(...)` lèvent une `TypeError` si l'un des éléments est absent du DOM.
   - **Note :** `#window-close-button` dans `NavigationManager` est déjà protégé.
