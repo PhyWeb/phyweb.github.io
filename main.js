@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, globalShortcut, screen, systemPreferences } = require('electron/main')
+const { app, BrowserWindow, dialog, shell, screen, systemPreferences } = require('electron/main')
 const { ipcMain, session } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -26,41 +26,113 @@ const guardedWindows = new WeakSet();
 // Fenêtres dont la fermeture a déjà été confirmée par le renderer
 const forceClosingWindows = new WeakSet();
 
+// Fichier .pw / .pws reçu via l'événement macOS open-file avant que app ne soit prêt
+let pendingOpenFile = null;
+
+const extractPhyWebFileFromArgs = (argv) => {
+  if (!Array.isArray(argv) || argv.length < 2) return null;
+  for (let i = argv.length - 1; i >= 1; i--) {
+    const arg = argv[i];
+    if (typeof arg !== 'string' || arg.startsWith('-')) continue;
+    const lowerPath = arg.toLowerCase();
+    if (!lowerPath.endsWith('.pw') && !lowerPath.endsWith('.pws')) continue;
+    try {
+      if (fs.existsSync(arg) && fs.statSync(arg).isFile()) {
+        return arg;
+      }
+    } catch (_) {
+      // Ignore les chemins inaccessibles
+    }
+  }
+  return null;
+};
+
+const openPhyWebFile = (filePath) => {
+  let fileContent;
+  try {
+    fileContent = fs.readFileSync(filePath, 'utf-8');
+    if (fileContent.charCodeAt(0) === 0xFEFF) {
+      fileContent = fileContent.slice(1);
+    }
+  } catch (error) {
+    console.error("Erreur lors de la lecture du fichier PhyWeb :", error);
+    dialog.showErrorBox(
+      "Impossible d'ouvrir le fichier",
+      `La lecture de « ${path.basename(filePath)} » a échoué.\n\n${error?.message || error}`
+    );
+    return null;
+  }
+
+  const isSchema = filePath.toLowerCase().endsWith('.pws');
+  const targetWin = createWindow(isSchema ? "applets/schemas/index.html" : "grapher/index.html");
+
+  targetWin.webContents.once('did-finish-load', () => {
+    targetWin.webContents.send('import-data', {
+      data: fileContent,
+      markAsSaved: true,
+      fileName: path.basename(filePath)
+    });
+  });
+
+  return targetWin;
+};
+
 const createWindow = (winPath) => {
   // Définit le chemin du fichier de sauvegarde dans les données de l'utilisateur (AppData)
   const stateFileName = winPath.replace(/[\/\\]/g, '_') + '-state.json';
   const stateFilePath = path.join(app.getPath('userData'), stateFileName);
 
   // Charge l'état précédent (ou valeurs par défaut)
-  let windowState = { width: 1280, height: 720 };
+  const DEFAULT_WIDTH = 1280;
+  const DEFAULT_HEIGHT = 720;
+  const MIN_SIZE = 400;
+  let windowState = { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT };
   try {
     if (fs.existsSync(stateFilePath)) {
-      windowState = JSON.parse(fs.readFileSync(stateFilePath, 'utf-8'));
-      
-      // Vérification multi-écrans
-      if (windowState.x !== undefined && windowState.y !== undefined) {
-        const displays = screen.getAllDisplays();
-        
-        // Vérifie si le coin supérieur gauche de la fenêtre est dans les limites d'un écran actif
-        const isVisible = displays.some(display => {
-          const bounds = display.bounds;
+      const parsed = JSON.parse(fs.readFileSync(stateFilePath, 'utf-8'));
+      if (parsed && typeof parsed === 'object') {
+        windowState = {
+          ...parsed,
+          width: Number.isFinite(parsed.width) && parsed.width >= MIN_SIZE ? Math.round(parsed.width) : DEFAULT_WIDTH,
+          height: Number.isFinite(parsed.height) && parsed.height >= MIN_SIZE ? Math.round(parsed.height) : DEFAULT_HEIGHT,
+          isMaximized: Boolean(parsed.isMaximized)
+        };
+      }
+
+      // Vérification multi-écrans sur workArea (exclut barre des tâches / dock)
+      const displays = screen.getAllDisplays();
+      let targetWorkArea = screen.getPrimaryDisplay().workArea;
+
+      if (Number.isFinite(windowState.x) && Number.isFinite(windowState.y)) {
+        const matchedDisplay = displays.find(display => {
+          const area = display.workArea;
           return (
-            windowState.x >= bounds.x &&
-            windowState.y >= bounds.y &&
-            windowState.x < bounds.x + bounds.width &&
-            windowState.y < bounds.y + bounds.height
+            windowState.x >= area.x &&
+            windowState.y >= area.y &&
+            windowState.x < area.x + area.width &&
+            windowState.y < area.y + area.height
           );
         });
 
-        // Si l'écran a été débranché, on supprime X et Y pour centrer la fenêtre sur l'écran principal
-        if (!isVisible) {
+        if (matchedDisplay) {
+          targetWorkArea = matchedDisplay.workArea;
+        } else {
+          // Si l'écran a été débranché ou si la fenêtre est hors zone visible, on recentre sur l'écran principal
           delete windowState.x;
           delete windowState.y;
         }
+      } else {
+        delete windowState.x;
+        delete windowState.y;
       }
+
+      // Borne les dimensions à la zone de travail de l'écran cible
+      windowState.width = Math.min(windowState.width, targetWorkArea.width);
+      windowState.height = Math.min(windowState.height, targetWorkArea.height);
     }
   } catch (e) {
     console.error("Impossible de lire l'état de la fenêtre", e);
+    windowState = { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT };
   }
 
   // Crée la fenêtre
@@ -181,7 +253,39 @@ const createWindow = (winPath) => {
   return win;
 }
 
-app.whenReady().then(() => {
+// Prise en charge de l'ouverture de fichiers .pw / .pws sur macOS
+app.on('open-file', (event, filePath) => {
+  event.preventDefault();
+  if (app.isReady()) {
+    openPhyWebFile(filePath);
+  } else {
+    pendingOpenFile = filePath;
+  }
+});
+
+// Verrou d'instance unique : réutilise l'instance existante au lieu de lancer un second Chromium
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, commandLine) => {
+    const fileToOpen = extractPhyWebFileFromArgs(commandLine);
+    if (fileToOpen) {
+      openPhyWebFile(fileToOpen);
+      return;
+    }
+
+    const existingWin = BrowserWindow.getAllWindows()[0];
+    if (existingWin) {
+      if (existingWin.isMinimized()) existingWin.restore();
+      existingWin.focus();
+    } else {
+      createWindow("index.html");
+    }
+  });
+
+  app.whenReady().then(() => {
   // Configuration des permissions (microphone pour PhyWeb Audio, notamment macOS / Linux)
   if (session && session.defaultSession) {
     session.defaultSession.setPermissionRequestHandler(async (_webContents, permission, callback, details) => {
@@ -238,42 +342,15 @@ app.whenReady().then(() => {
       });
     });
   }
-  const args = process.argv;
-  let fileToLoad = null;
-
-  // Vérification des arguments passés à l'application
-  if (args.length >= 2) {
-    const filePath = args[args.length - 1];
-    const lowerPath = filePath.toLowerCase();
-
-    // On vérifie que c'est bien un fichier .pw ou .pws
-    if (lowerPath.endsWith('.pw') || lowerPath.endsWith('.pws')) {
-      fileToLoad = filePath;
-    }
-  }
+  const fileToLoad = pendingOpenFile || extractPhyWebFileFromArgs(process.argv);
+  pendingOpenFile = null;
 
   // Fichier .pw ou .pws transmis lors de l'ouverture depuis l'explorateur
   if (fileToLoad) {
-    const isSchema = fileToLoad.toLowerCase().endsWith('.pws');
-    const targetWin = createWindow(isSchema ? "applets/schemas/index.html" : "grapher/index.html");
-
-    targetWin.webContents.once('did-finish-load', () => {
-      try {
-        // Lire le contenu du fichier et supprimer un éventuel BOM UTF-8
-        let fileContent = fs.readFileSync(fileToLoad, 'utf-8');
-        if (fileContent.charCodeAt(0) === 0xFEFF) {
-          fileContent = fileContent.slice(1);
-        }
-        // Envoyer les données à la fenêtre cible (fichier déjà enregistré sur disque)
-        targetWin.webContents.send('import-data', {
-          data: fileContent,
-          markAsSaved: true,
-          fileName: path.basename(fileToLoad)
-        });
-      } catch (error) {
-        console.error("Erreur lors de la lecture du fichier PhyWeb :", error);
-      }
-    });
+    const openedWin = openPhyWebFile(fileToLoad);
+    if (!openedWin) {
+      createWindow("index.html");
+    }
   } else {
     // Création de la fenêtre principale
     createWindow("index.html");
@@ -314,9 +391,13 @@ app.whenReady().then(() => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win) {
       if (win.isFullScreen()) win.setFullScreen(false);
-      win.restore();
+      if (win.isMaximized()) {
+        win.unmaximize();
+      } else {
+        win.restore();
+      }
     }
-  })
+  });
 
   ipcMain.on('maximize', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -397,8 +478,9 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow("index.html");
     }
-  })
-})
+  });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

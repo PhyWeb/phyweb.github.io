@@ -25,7 +25,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
   - **Problème :** `setupGlobalShortcuts` vérifie la présence d'une modale active uniquement pour `Escape` (et `onHelp`), pas pour `Ctrl+S`, `Ctrl+O`, `Ctrl+N`, `Ctrl+P`, `Ctrl+,` ni `Alt+1/2/3`.
   - **Correction :** Ignorer ces raccourcis si une `.modal.is-active` est ouverte.
 
-- [ ] **3.4. Durcir `main.js` (fenêtres & ouverture de fichiers `.pw` / `.pws`)**
+- [x] **3.4. Durcir `main.js` (fenêtres & ouverture de fichiers `.pw` / `.pws`)**
   - **Fichier :** `main.js`
   - **À faire :**
     - Utiliser `win.unmaximize()` (au lieu de `win.restore()`) dans le handler IPC `restore` pour un comportement portable Windows/Linux/macOS.
