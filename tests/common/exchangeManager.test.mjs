@@ -19,18 +19,22 @@ describe('ExchangeManager - Mode Web (pop-ups et fermeture IndexedDB)', () => {
     storedPayload = null;
 
     ExchangeManager._getDB = async () => ({
-      transaction: () => ({
-        objectStore: () => ({
-          put: (payload) => {
-            const req = {};
-            queueMicrotask(() => {
-              storedPayload = payload;
-              req.onsuccess?.();
-            });
-            return req;
-          }
-        })
-      }),
+      transaction: () => {
+        const tx = {
+          objectStore: () => ({
+            put: (payload) => {
+              const req = {};
+              queueMicrotask(() => {
+                storedPayload = payload;
+                req.onsuccess?.();
+                tx.oncomplete?.();
+              });
+              return req;
+            }
+          })
+        };
+        return tx;
+      },
       close: () => {
         dbClosed = true;
       }
@@ -113,6 +117,91 @@ describe('ExchangeManager - Mode Web (pop-ups et fermeture IndexedDB)', () => {
     });
 
     assert.equal(openCalls, 2);
+    assert.equal(dbClosed, true);
+  });
+
+  it('attend tx.oncomplete (et pas seulement request.onsuccess) avant de rediriger l\'onglet', async () => {
+    let triggerComplete;
+    const fakeTab = {
+      closed: false,
+      location: { href: '' },
+      close: () => { fakeTab.closed = true; }
+    };
+    global.window.open = () => fakeTab;
+
+    ExchangeManager._getDB = async () => ({
+      transaction: () => {
+        const tx = {
+          objectStore: () => ({
+            put: (payload) => {
+              const req = {};
+              queueMicrotask(() => {
+                storedPayload = payload;
+                req.onsuccess?.();
+                triggerComplete = () => tx.oncomplete?.();
+              });
+              return req;
+            }
+          })
+        };
+        return tx;
+      },
+      close: () => { dbClosed = true; }
+    });
+
+    const sendPromise = ExchangeManager.sendToGrapher('{"version":"3.0"}', '../grapher/index.html');
+    await new Promise((r) => setTimeout(r, 10));
+
+    assert.equal(fakeTab.location.href, '', 'ne doit pas rediriger avant tx.oncomplete');
+    assert.equal(dbClosed, false, 'ne doit pas fermer la DB avant tx.oncomplete');
+
+    triggerComplete();
+    await sendPromise;
+
+    assert.equal(fakeTab.location.href, '../grapher/index.html');
+    assert.equal(dbClosed, true);
+  });
+
+  it('attend tx.oncomplete dans checkStartupData après store.delete avant d\'invoquer le callback', async () => {
+    let triggerComplete;
+    let deletedKey = null;
+    let receivedData = null;
+
+    ExchangeManager._getDB = async () => ({
+      transaction: () => {
+        const tx = {
+          objectStore: () => ({
+            get: () => {
+              const req = { result: '{"version":"3.0"}' };
+              queueMicrotask(() => {
+                req.onsuccess?.();
+                triggerComplete = () => tx.oncomplete?.();
+              });
+              return req;
+            },
+            delete: (key) => {
+              deletedKey = key;
+              return {};
+            }
+          })
+        };
+        return tx;
+      },
+      close: () => { dbClosed = true; }
+    });
+
+    const checkPromise = ExchangeManager.checkStartupData((data) => {
+      receivedData = data;
+    });
+    await new Promise((r) => setTimeout(r, 10));
+
+    assert.equal(deletedKey, ExchangeManager.STORAGE_KEY);
+    assert.equal(receivedData, null, 'ne doit pas appeler le callback avant tx.oncomplete');
+
+    triggerComplete();
+    await checkPromise;
+
+    assert.equal(receivedData, '{"version":"3.0"}');
     assert.equal(dbClosed, true);
   });
 });

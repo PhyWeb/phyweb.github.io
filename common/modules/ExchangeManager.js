@@ -54,9 +54,11 @@ export default class ExchangeManager {
           const tx = db.transaction([this.STORE_NAME], 'readwrite');
           const store = tx.objectStore(this.STORE_NAME);
           const request = store.put(payload, this.STORAGE_KEY);
-          
-          request.onsuccess = resolve;
-          request.onerror = reject;
+
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || request.error);
+          tx.onabort = () => reject(tx.error || new Error('Transaction IndexedDB annulée'));
+          request.onerror = () => reject(request.error);
         });
 
         // Une fois l'écriture terminée, on redirige l'onglet ouvert (ou on tente une ouverture directe)
@@ -107,15 +109,19 @@ export default class ExchangeManager {
           const tx = db.transaction([this.STORE_NAME], 'readwrite');
           const store = tx.objectStore(this.STORE_NAME);
           const request = store.get(this.STORAGE_KEY);
-          
+          let result;
+
           request.onsuccess = () => {
-            if (request.result) {
+            result = request.result;
+            if (result) {
               // On nettoie tout de suite le storage pour ne pas recharger ces données au prochain F5
               store.delete(this.STORAGE_KEY);
             }
-            resolve(request.result);
           };
           request.onerror = () => reject(request.error);
+          tx.oncomplete = () => resolve(result);
+          tx.onerror = () => reject(tx.error || request.error);
+          tx.onabort = () => reject(tx.error || new Error('Transaction IndexedDB annulée'));
         });
 
         // Si des données étaient en attente, on lance le callback (transfert web non sauvegardé sur disque)
