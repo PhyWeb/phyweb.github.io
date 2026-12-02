@@ -49,6 +49,15 @@ class Common {
   }
 }
 
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function isNumber(str) {
   const s = typeof str === "string" ? str.trim().replace(",", ".") : str;
   return !isNaN(s) && !isNaN(parseFloat(s));
@@ -1165,7 +1174,7 @@ class TabManager {
     icon.className = "icon";
 
     let name = document.createElement("span");
-    name.innerHTML = _name;
+    name.textContent = _name;
 
     let close = document.createElement("span");
     close.className = "icon tab-delete button has-text-danger is-white";
@@ -1229,7 +1238,7 @@ class TabManager {
     alertModal({
       type: "warning",
       title: "Fermer un onglet",
-      body: "Etes-vous sur de vouloir fermer l'onglet : <strong>" + tabToDelete.name + "</strong>",
+      body: "Êtes-vous sûr de vouloir fermer l'onglet : <strong>" + escapeHtml(tabToDelete.name) + "</strong>",
       confirm: {
         label: "Fermer l'onglet",
         type: "danger",
@@ -2108,8 +2117,19 @@ export function showToast(message, type = 'is-info', duration = 4000) {
   const iconClass = icons[type] || 'fa-solid fa-circle-info';
 
   const toast = document.createElement('div');
-  toast.className = `notification ${type} is-light`; 
-  toast.innerHTML = `<span class="icon"><i class="${iconClass}"></i></span><span>${message}</span>`;
+  toast.className = `notification ${type} is-light`;
+
+  const iconWrapper = document.createElement('span');
+  iconWrapper.className = 'icon';
+  const icon = document.createElement('i');
+  icon.className = iconClass;
+  iconWrapper.appendChild(icon);
+
+  const textSpan = document.createElement('span');
+  textSpan.textContent = message == null ? '' : String(message);
+
+  toast.appendChild(iconWrapper);
+  toast.appendChild(textSpan);
 
   let timerId = null;
   // Fonction pour faire disparaître le toast en douceur
@@ -2207,7 +2227,7 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
           </div>
         </div>
         <div class="navbar-item" style="height: 100%;">
-          <h1 class="title is-4 mb-0">${title}</h1>
+          <h1 class="title is-4 mb-0" data-applet-title></h1>
         </div>
       </div>
       <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">
@@ -2253,6 +2273,12 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
       </div>
     </div>
   `;
+
+  // Définir le titre en texte brut (évite toute injection HTML)
+  const titleEl = nav.querySelector('[data-applet-title]');
+  if (titleEl) {
+    titleEl.textContent = title == null ? '' : String(title);
+  }
 
   // Injecter la navbar générée dans le conteneur
   container.appendChild(nav);

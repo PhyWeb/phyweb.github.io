@@ -699,7 +699,7 @@ export default class ModelUI {
   toggleModelVisibility(model) {
     // Vérification que l'abscisse est la bonne
     if (model.visible === false && model.x.title !== this.ui.grapher.currentXCurve) {
-      showToast(`Pour afficher ce modèle, vous devez sélectionner <strong>${model.x.title}</strong> comme grandeur en abscisse.`, "is-danger");
+      showToast(`Pour afficher ce modèle, vous devez sélectionner « ${model.x.title} » comme grandeur en abscisse.`, "is-danger");
       return; // Empêche le reste du code de s'exécuter
     }
 
