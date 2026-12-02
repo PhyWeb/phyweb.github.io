@@ -386,6 +386,14 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(!svgCristSans.includes('data-ice-cubes'));
         assert.ok(svgCristAvec.includes('data-ice-cubes="7"') && svgCristAvec.includes('ice_clip_cr1'));
 
+        // Cuve à CCM : plaque paramétrable, front de solvant et taches (Rf + couleur)
+        const ccm = getCatalogItem('cuve-ccm');
+        const svgCcmDef = ccm.render(ccm.defaultProps, 'ccm1');
+        assert.ok(svgCcmDef.includes('data-ccm-plate="true"') && svgCcmDef.includes('data-ccm-front="85"'));
+        assert.equal((svgCcmDef.match(/data-ccm-spot="true"/g) || []).length, 4);
+        const svgCcmVide = ccm.render({ lidClosed: false, liquidLevel: 15, liquidColor: '#9ad1f5', hasPlate: false }, 'ccm0');
+        assert.ok(!svgCcmVide.includes('data-ccm-plate'));
+
         // Précipité flottant : 2 aspects (floconneux et suspension) et placement libre sans ancre base
         const precip = getCatalogItem('precipite');
         assert.equal(precip.getAnchors().length, 0);

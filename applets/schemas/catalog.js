@@ -1105,10 +1105,26 @@ export const CATALOG = [
         id: 'cuve-ccm',
         name: 'Cuve à CCM',
         category: 'verrerie',
-        keywords: 'cuve ccm chromatographie eluant couvercle',
-        defaultProps: { lidClosed: true, liquidLevel: 15, liquidColor: '#9ad1f5' },
+        keywords: 'cuve ccm chromatographie plaque silice taches front solvant eluant couvercle',
+        defaultProps: {
+            lidClosed: true,
+            liquidLevel: 15,
+            liquidColor: '#9ad1f5',
+            hasPlate: true,
+            frontLevel: 85,
+            laneCount: 3,
+            spots: [
+                { lane: 1, rf: 35, color: '#3b9eff' },
+                { lane: 2, rf: 72, color: '#f4d35e' },
+                { lane: 3, rf: 35, color: '#3b9eff' },
+                { lane: 3, rf: 72, color: '#f4d35e' }
+            ]
+        },
         propSchema: [
             { key: 'lidClosed', label: 'Couvercle fermé', type: 'toggle' },
+            { key: 'hasPlate', label: 'Plaque CCM', type: 'toggle' },
+            { key: 'frontLevel', label: 'Front de solvant', type: 'range', min: 0, max: 100, step: 5, unit: '%', showIf: p => p.hasPlate },
+            { key: 'laneCount', label: 'Nombre de dépôts', type: 'range', min: 1, max: 4, step: 1, showIf: p => p.hasPlate },
             { key: 'liquidLevel', label: 'Niveau éluant', type: 'range', min: 0, max: 50, step: 5, unit: '%' },
             { key: 'liquidColor', label: 'Couleur éluant', type: 'color', presets: LIQUID_PRESETS, showIf: p => (p.liquidLevel || 0) > 0 }
         ],
@@ -1128,8 +1144,60 @@ export const CATALOG = [
               <rect class="verre" x="-78" y="-192" width="156" height="12" rx="2" />
               <rect class="verre" x="-14" y="-204" width="28" height="12" rx="3" />
             ` : '';
+
+            let plateSvg = '';
+            if (p.hasPlate) {
+                const yBase = -32;
+                const yTopMax = -148;
+                const frontPct = Math.max(0, Math.min(100, Number(p.frontLevel ?? 85)));
+                const frontY = yBase - (frontPct / 100) * (yBase - yTopMax);
+                const laneCount = Math.max(1, Math.min(4, Math.round(Number(p.laneCount) || 3)));
+                const laneX = (lane) => {
+                    const idx = Math.max(1, Math.min(laneCount, Math.round(Number(lane) || 1)));
+                    if (laneCount === 1) return 0;
+                    if (laneCount === 2) return idx === 1 ? -22 : 22;
+                    return -31 + ((idx - 1) / (laneCount - 1)) * 62;
+                };
+                const laneLetters = ['A', 'B', 'C', 'D'];
+                const ticks = Array.from({ length: laneCount }, (_, i) => {
+                    const x = laneX(i + 1);
+                    return `
+                      <line x1="${x.toFixed(1)}" y1="${yBase - 2.5}" x2="${x.toFixed(1)}" y2="${yBase + 2.5}" stroke="#475569" stroke-width="1.1" />
+                      <text x="${x.toFixed(1)}" y="${yBase + 11.5}" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="600" fill="#475569">${laneLetters[i]}</text>
+                    `;
+                }).join('');
+
+                const wetRegion = frontPct > 0 ? `
+                  <rect x="-45.5" y="${frontY.toFixed(1)}" width="91" height="${(-2 - frontY).toFixed(1)}" fill="#e0f2fe" fill-opacity="0.34" />
+                  <line data-ccm-front="${frontPct}" x1="-45" y1="${frontY.toFixed(1)}" x2="45" y2="${frontY.toFixed(1)}" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" />
+                ` : '';
+
+                const spots = Array.isArray(p.spots) ? p.spots : [];
+                const spotsSvg = spots
+                    .filter(s => s && Number(s.lane) >= 1 && Number(s.lane) <= laneCount)
+                    .map(s => {
+                        const x = laneX(s.lane);
+                        const rf = Math.max(0, Math.min(100, Number(s.rf ?? 50)));
+                        const cy = frontPct > 0
+                            ? (yBase - (rf / 100) * (yBase - frontY))
+                            : yBase;
+                        return `<ellipse data-ccm-spot="true" cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5.2" ry="3.8" fill="${esc(s.color || '#3b9eff')}" fill-opacity="0.88" stroke="rgba(0,0,0,0.35)" stroke-width="0.8" />`;
+                    }).join('');
+
+                plateSvg = `
+                  <g data-ccm-plate="true">
+                    <rect x="-46" y="-158" width="92" height="156" rx="1" fill="#fcfcfd" stroke="#334155" stroke-width="1.8" />
+                    ${wetRegion}
+                    <line x1="-44" y1="${yBase}" x2="44" y2="${yBase}" stroke="#64748b" stroke-width="1.05" />
+                    ${ticks}
+                    ${spotsSvg}
+                  </g>
+                `;
+            }
+
             return `
               <path class="verre-fond" d="${bg}" />
+              ${plateSvg}
               ${renderClippedLiquid(uid, clip, -170, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 64.5, rimPoints: [[-64.5, -172], [64.5, -172]], sealed: Boolean(p.lidClosed) })}
               <path class="verre" style="fill:none;" d="M -74,-180 L -66,-172 L -66,-8 C -66,-3 -62,0 -57,0 L 57,0 C 62,0 66,-3 66,-8 L 66,-172 L 74,-180" />
               ${lid}

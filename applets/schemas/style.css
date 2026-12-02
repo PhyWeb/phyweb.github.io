@@ -714,6 +714,32 @@ input, select, textarea {
     line-height: 1.4;
 }
 
+.ccm-spot-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ccm-spot-row .ccm-spot-lane {
+    flex: 0 0 42px;
+    max-width: 42px;
+    padding: 2px 3px;
+}
+
+.ccm-spot-row .ccm-spot-rf {
+    flex: 1 1 55px;
+    min-width: 45px;
+    cursor: pointer;
+}
+
+.ccm-spot-row .ccm-spot-rf-val {
+    font-size: 0.72rem;
+    font-family: monospace;
+    color: var(--schemas-muted);
+    min-width: 28px;
+    text-align: right;
+}
+
 .color-swatches {
     display: flex;
     flex-wrap: wrap;

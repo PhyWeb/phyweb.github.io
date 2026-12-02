@@ -289,6 +289,36 @@ export function createInspectorController(ctx) {
             specificHtml += `</div>`;
         }
 
+        let ccmSpotsHtml = '';
+        if (item.type === 'cuve-ccm' && item.props?.hasPlate) {
+            const laneCount = Math.max(1, Math.min(4, Math.round(Number(item.props.laneCount) || 3)));
+            const laneLetters = ['A', 'B', 'C', 'D'];
+            const spots = Array.isArray(item.props.spots) ? item.props.spots : [];
+            const rows = spots.map((s, idx) => {
+                const laneOpts = Array.from({ length: laneCount }, (_, i) =>
+                    `<option value="${i + 1}" ${Number(s.lane) === i + 1 ? 'selected' : ''}>${laneLetters[i]}</option>`
+                ).join('');
+                return `
+                  <div class="ccm-spot-row" data-spot-idx="${idx}">
+                    <select class="prop-select ccm-spot-lane" title="Dépôt">${laneOpts}</select>
+                    <input type="range" class="ccm-spot-rf" min="5" max="95" step="5" value="${s.rf ?? 50}" title="Hauteur Rf (%)">
+                    <span class="prop-val ccm-spot-rf-val">${((s.rf ?? 50) / 100).toFixed(2)}</span>
+                    <input type="color" class="color-picker-native ccm-spot-color" value="${s.color || '#3b9eff'}" title="Couleur de la tache">
+                    <button type="button" class="mini-btn is-danger ccm-spot-del" title="Supprimer la tache" style="flex:0 0 auto;padding:2px 6px"><i class="fas fa-xmark"></i></button>
+                  </div>
+                `;
+            }).join('');
+            ccmSpotsHtml = `
+              <div class="prop-section">
+                <div class="prop-section-title" style="display:flex;justify-content:space-between;align-items:center">
+                  <span>Taches CCM (R<sub>f</sub>)</span>
+                  <button type="button" class="mini-btn" id="btnAddCcmSpot" style="flex:0 0 auto;padding:2px 8px;font-size:0.72rem"><i class="fas fa-plus"></i> Tache</button>
+                </div>
+                ${rows || '<div style="font-size:0.74rem;color:var(--schemas-muted)">Aucune tache</div>'}
+              </div>
+            `;
+        }
+
         const isLocked = Boolean(item.locked);
         const hasGlassBg = def.render(item.props || {}, '_probe').includes('verre-fond');
         inspectorBodyEl.innerHTML = `
@@ -308,6 +338,7 @@ export function createInspectorController(ctx) {
           </div>
 
           ${specificHtml}
+          ${ccmSpotsHtml}
 
           <div class="prop-section">
             <div class="prop-section-title">Orientation & Taille</div>
@@ -407,6 +438,13 @@ export function createInspectorController(ctx) {
                         item.props.solidColor = SOLID_STYLE_DEFAULT_COLORS[newVal] ?? item.props.solidColor;
                     }
                 }
+                if (item.type === 'cuve-ccm' && key === 'laneCount') {
+                    const maxLane = Math.max(1, Math.min(4, Math.round(Number(newVal) || 3)));
+                    if (Array.isArray(item.props.spots)) {
+                        item.props.spots = item.props.spots.map(s => ({ ...s, lane: Math.min(maxLane, Math.max(1, Number(s.lane) || 1)) }));
+                    }
+                    needsRerenderOnRelease = true;
+                }
                 const valEl = inspectorBodyEl.querySelector(`[data-val-for="${key}"]`);
                 if (valEl) valEl.textContent = `${newVal}${field?.unit || ''}`;
                 ctx.renderScene();
@@ -436,6 +474,59 @@ export function createInspectorController(ctx) {
             btn.addEventListener('click', () => {
                 store.pushHistory();
                 item.props[btn.dataset.colorProp] = btn.dataset.colorVal;
+                ctx.renderScene();
+                renderInspector();
+            });
+        });
+
+        const btnAddCcmSpot = inspectorBodyEl.querySelector('#btnAddCcmSpot');
+        if (btnAddCcmSpot) {
+            btnAddCcmSpot.addEventListener('click', () => {
+                store.pushHistory();
+                const laneCount = Math.max(1, Math.min(4, Math.round(Number(item.props.laneCount) || 3)));
+                const spots = Array.isArray(item.props.spots) ? item.props.spots.map(s => ({ ...s })) : [];
+                const palette = ['#3b9eff', '#f4d35e', '#e06358', '#4ecdc4', '#b832a8', '#d98a2b'];
+                spots.push({
+                    lane: (spots.length % laneCount) + 1,
+                    rf: 50,
+                    color: palette[spots.length % palette.length]
+                });
+                item.props.spots = spots;
+                ctx.renderScene();
+                renderInspector();
+            });
+        }
+        inspectorBodyEl.querySelectorAll('.ccm-spot-row').forEach(row => {
+            const idx = Number(row.dataset.spotIdx);
+            const selLane = row.querySelector('.ccm-spot-lane');
+            const inpRf = row.querySelector('.ccm-spot-rf');
+            const valRf = row.querySelector('.ccm-spot-rf-val');
+            const inpCol = row.querySelector('.ccm-spot-color');
+            const btnDel = row.querySelector('.ccm-spot-del');
+            selLane.addEventListener('change', () => {
+                store.pushHistory();
+                item.props.spots = item.props.spots.map((s, i) => i === idx ? { ...s, lane: Number(selLane.value) } : s);
+                ctx.renderScene();
+            });
+            let rfHist = false;
+            inpRf.addEventListener('input', () => {
+                if (!rfHist) { store.pushHistory(); rfHist = true; }
+                const rf = Number(inpRf.value);
+                item.props.spots = item.props.spots.map((s, i) => i === idx ? { ...s, rf } : s);
+                valRf.textContent = (rf / 100).toFixed(2);
+                ctx.renderScene();
+            });
+            inpRf.addEventListener('change', () => { rfHist = false; });
+            let colHist = false;
+            inpCol.addEventListener('input', () => {
+                if (!colHist) { store.pushHistory(); colHist = true; }
+                item.props.spots = item.props.spots.map((s, i) => i === idx ? { ...s, color: inpCol.value } : s);
+                ctx.renderScene();
+            });
+            inpCol.addEventListener('change', () => { colHist = false; });
+            btnDel.addEventListener('click', () => {
+                store.pushHistory();
+                item.props.spots = item.props.spots.filter((_, i) => i !== idx);
                 ctx.renderScene();
                 renderInspector();
             });
