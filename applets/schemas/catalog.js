@@ -67,6 +67,23 @@ export const SGH_OPTIONS = [
     { value: 'gaz', label: 'SGH04 — Gaz sous pression' }
 ];
 
+export const PH_COLORS = [
+    '#d92626', // pH 1
+    '#e6492d', // pH 2
+    '#f07828', // pH 3
+    '#f5a623', // pH 4
+    '#f7d038', // pH 5
+    '#b8d432', // pH 6
+    '#52b74a', // pH 7
+    '#2fa872', // pH 8
+    '#28969e', // pH 9
+    '#2b78c2', // pH 10
+    '#3b55b5', // pH 11
+    '#5b42a6', // pH 12
+    '#7a3394', // pH 13
+    '#5c2278'  // pH 14
+];
+
 export const SHAPE_STROKE_PRESETS = [
     { label: 'Noir / Ardoise', color: '#1e293b' },
     { label: 'Rouge', color: '#e03131' },
@@ -3328,6 +3345,73 @@ export const CATALOG = [
               <rect class="ecran" x="-19" y="-54" width="38" height="20" rx="2" />
               <text class="texte-ecran" style="font-size: 8.5px;" x="17" y="-40.5">${esc(p.display ?? '00:00.0')}</text>
               <path d="M -16,-20 Q 0,-23 16,-20 L 13,-14 Q 0,-11 -13,-14 Z" fill="#444444" stroke="#000000" stroke-width="1.5" stroke-linejoin="round" />
+            `;
+        }
+    },
+
+    {
+        id: 'papier-ph',
+        name: 'Papier pH',
+        category: 'mesure',
+        keywords: 'papier ph bandelette indicateur universel acide basique neutre nuancier echelle teintes',
+        defaultProps: { variant: 'bandelette', tested: true, ph: 7, highlightPh: false },
+        propSchema: [
+            { key: 'variant', label: 'Aspect', type: 'select', options: [
+                { value: 'bandelette', label: 'Bandelette (avec goutte)' },
+                { value: 'nuancier', label: 'Nuancier pH (1 à 14)' }
+            ]},
+            { key: 'tested', label: 'Goutte déposée', type: 'toggle', showIf: p => (p.variant || 'bandelette') === 'bandelette' },
+            { key: 'highlightPh', label: 'Repérer un pH', type: 'toggle', showIf: p => p.variant === 'nuancier' },
+            { key: 'ph', label: 'Valeur du pH', type: 'range', min: 1, max: 14, step: 1, showIf: p => (p.variant === 'nuancier' ? p.highlightPh : p.tested) }
+        ],
+        getBBox(p = {}) {
+            if (p.variant === 'nuancier') return { x: -108, y: -46, width: 216, height: 46 };
+            return { x: -28, y: -15, width: 56, height: 15 };
+        },
+        getAnchors() {
+            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' }];
+        },
+        render(p = {}) {
+            const ph = Math.max(1, Math.min(14, Math.round(Number(p.ph) || 7)));
+            const phColor = PH_COLORS[ph - 1];
+
+            if (p.variant === 'nuancier') {
+                const startX = -101.5;
+                const step = 14.5;
+                const swatches = PH_COLORS.map((col, idx) => {
+                    const num = idx + 1;
+                    const sx = startX + idx * step;
+                    const isHi = Boolean(p.highlightPh) && num === ph;
+                    const hiBox = isHi
+                        ? `<rect x="${(sx - 1).toFixed(1)}" y="-30" width="14.5" height="19" rx="1.5" fill="none" stroke="#0f172a" stroke-width="2" />
+                           <polygon points="${(sx + 6.25).toFixed(1)},-32 ${(sx + 3).toFixed(1)},-36.5 ${(sx + 9.5).toFixed(1)},-36.5" fill="#0f172a" />`
+                        : '';
+                    return `
+                      <rect x="${sx.toFixed(1)}" y="-29" width="12.5" height="17" rx="1" fill="${col}" stroke="rgba(0,0,0,0.28)" stroke-width="0.7" />
+                      <text x="${(sx + 6.25).toFixed(1)}" y="-3.5" text-anchor="middle" font-family="sans-serif" font-size="7.5" font-weight="${isHi ? '800' : '600'}" fill="#0f172a">${num}</text>
+                      ${hiBox}
+                    `;
+                }).join('');
+                return `
+                  <g data-ph-variant="nuancier"${p.highlightPh ? ` data-ph-value="${ph}"` : ''}>
+                    <rect x="-108" y="-44" width="216" height="44" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8" />
+                    <text x="0" y="-34" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#334155">Échelle de teintes — Papier pH</text>
+                    ${swatches}
+                  </g>
+                `;
+            }
+
+            const spot = p.tested ? `
+              <ellipse cx="0" cy="-7" rx="11.5" ry="5.6" fill="${phColor}" fill-opacity="0.34" />
+              <path d="M -8.5,-7.2 C -9,-10.8 -4,-12.2 0.5,-11.8 C 5.5,-11.4 9.2,-9.8 8.8,-6.8 C 8.4,-3.8 4.2,-2.2 -0.5,-2.4 C -5.2,-2.6 -8.1,-4.0 -8.5,-7.2 Z" fill="${phColor}" fill-opacity="0.92" stroke="rgba(0,0,0,0.22)" stroke-width="0.6" />
+              <ellipse cx="-2.8" cy="-8.8" rx="2.6" ry="1.1" fill="#ffffff" fill-opacity="0.45" transform="rotate(-12 -2.8 -8.8)" />
+            ` : '';
+            return `
+              <g data-ph-variant="bandelette"${p.tested ? ` data-ph-value="${ph}"` : ''}>
+                <rect x="-28" y="-14" width="56" height="14" rx="1.5" fill="#f6e27a" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round" />
+                <rect x="-27" y="-2.5" width="54" height="1.8" fill="rgba(0,0,0,0.08)" />
+                ${spot}
+              </g>
             `;
         }
     },

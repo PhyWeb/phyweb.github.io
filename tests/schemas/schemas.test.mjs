@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, SOLID_PRESETS, SOLID_STYLE_OPTIONS, SOLID_STYLE_DEFAULT_COLORS, SGH_OPTIONS, getCatalogItem } from '../../applets/schemas/catalog.js';
+import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, SOLID_PRESETS, SOLID_STYLE_OPTIONS, SOLID_STYLE_DEFAULT_COLORS, SGH_OPTIONS, PH_COLORS, getCatalogItem } from '../../applets/schemas/catalog.js';
 import {
     localToWorld,
     getWorldAnchors,
@@ -393,6 +393,18 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.equal((svgCcmDef.match(/data-ccm-spot="true"/g) || []).length, 4);
         const svgCcmVide = ccm.render({ lidClosed: false, liquidLevel: 15, liquidColor: '#9ad1f5', hasPlate: false }, 'ccm0');
         assert.ok(!svgCcmVide.includes('data-ccm-plate'));
+
+        // Papier pH : bandelette (avec ou sans goutte, couleur pH 1..14) et nuancier 1..14
+        const papierPh = getCatalogItem('papier-ph');
+        assert.ok(papierPh && papierPh.category === 'mesure');
+        assert.equal(PH_COLORS.length, 14);
+        const svgPhAcide = papierPh.render({ variant: 'bandelette', tested: true, ph: 2 }, 'ph1');
+        const svgPhBasique = papierPh.render({ variant: 'bandelette', tested: true, ph: 12 }, 'ph2');
+        const svgPhSec = papierPh.render({ variant: 'bandelette', tested: false, ph: 7 }, 'ph0');
+        assert.ok(svgPhAcide.includes(PH_COLORS[1]) && svgPhBasique.includes(PH_COLORS[11]));
+        assert.ok(!svgPhSec.includes('data-ph-value'));
+        const svgNuancier = papierPh.render({ variant: 'nuancier', highlightPh: true, ph: 7 }, 'phn');
+        assert.ok(svgNuancier.includes('data-ph-variant="nuancier"') && svgNuancier.includes('data-ph-value="7"') && svgNuancier.includes(PH_COLORS[0]) && svgNuancier.includes(PH_COLORS[13]));
 
         // Précipité flottant : 2 aspects (floconneux et suspension) et placement libre sans ancre base
         const precip = getCatalogItem('precipite');
