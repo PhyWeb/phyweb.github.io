@@ -618,6 +618,33 @@ function renderBottleLabel(p, { w, yCenter, baseFont = 16, pictoSize = 20, compa
     return `<g data-bottle-label="true">${content}</g>`;
 }
 
+function renderIceCubes(count, width, size = 1, centerY = 0) {
+    const n = Math.max(1, Math.min(9, Math.round(Number(count) || 5)));
+    const w = Math.max(20, Number(width) || 90);
+    const s = Math.max(0.55, Math.min(1.6, Number(size) || 1));
+    const angles = [-14, 11, -7, 16, -12, 9, -16, 13, -5];
+    const yJitters = [0.5, -1.8, 1.4, -1.0, 0.8, -1.5, 1.2, -0.6, 0.4];
+    const halfSpan = Math.max(0, w / 2 - 11 * s);
+
+    const drawCube = (cx, cy, rot) => `
+      <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rot}) scale(${s.toFixed(2)})">
+        <rect x="-8.5" y="-7.5" width="17" height="15" rx="3" fill="#f0f9ff" fill-opacity="0.90" stroke="#0369a1" stroke-opacity="0.78" stroke-width="1.4" />
+        <path d="M -6.5,5.8 L 6.5,5.8 C 7.3,5.8 7.8,5.2 7.8,4.4 L 7.8,-4.5 L 3.8,-1.5 L -5.5,3.2 Z" fill="#bae6fd" fill-opacity="0.65" />
+        <path d="M -6.2,-4.5 L 3.5,-4.5 M -6.2,-4.5 L -6.2,2.5" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.92" />
+        <circle cx="-3.2" cy="-1.6" r="1.0" fill="#ffffff" fill-opacity="0.85" />
+      </g>
+    `;
+
+    const cubes = [];
+    for (let i = 0; i < n; i++) {
+        const frac = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+        const cx = frac * halfSpan;
+        const cy = centerY + yJitters[i % yJitters.length] * s;
+        cubes.push(drawCube(cx, cy, angles[i % angles.length]));
+    }
+    return `<g data-ice-cubes="${n}">${cubes.join('')}</g>`;
+}
+
 // =========================================================================
 // CATALOGUE DES OBJETS UNIFIÉS
 // =========================================================================
@@ -1014,13 +1041,15 @@ export const CATALOG = [
         id: 'cristallisoir',
         name: 'Cristallisoir',
         category: 'verrerie',
-        keywords: 'cristallisoir cuve bain marie glace',
-        defaultProps: { size: 'petit', liquidLevel: 45, liquidColor: '#9ad1f5' },
+        keywords: 'cristallisoir cuve bain marie glace glacons refroidissement recristallisation',
+        defaultProps: { size: 'petit', hasIce: false, iceCount: 6, liquidLevel: 45, liquidColor: '#9ad1f5' },
         propSchema: [
             { key: 'size', label: 'Taille', type: 'select', options: [
                 { value: 'petit', label: 'Petit (Ø 180 mm)' },
                 { value: 'grand', label: 'Grand (Ø 240 mm)' }
             ]},
+            { key: 'hasIce', label: 'Glaçons (bain de glace)', type: 'toggle' },
+            { key: 'iceCount', label: 'Nombre de glaçons', type: 'range', min: 2, max: 9, step: 1, showIf: p => p.hasIce },
             ...LIQUID_PROPS_SCHEMA
         ],
         getBBox(p) {
@@ -1034,21 +1063,40 @@ export const CATALOG = [
             ];
         },
         render(p, uid, ctx = {}) {
-            if (p.size === 'grand') {
-                const bg = 'M -136,-120 L -120,-104 L -120,-16 C -120,-7 -113,0 -104,0 L 104,0 C 113,0 120,-7 120,-16 L 120,-120 Z';
-                const clip = 'M -118.5,-118 L -118.5,-16 C -118.5,-8 -112,-1.5 -104,-1.5 L 104,-1.5 C 112,-1.5 118.5,-8 118.5,-16 L 118.5,-118 Z';
-                return `
-                  <path class="verre-fond" d="${bg}" />
-                  ${renderClippedLiquid(uid, clip, -110, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 118.5, rimPoints: [[-118.5, -118], [118.5, -118]], fillToRim: Boolean(p.fillToRim) })}
-                  <path class="verre" style="fill:none;" d="M -136,-120 L -120,-104 L -120,-16 C -120,-7 -113,0 -104,0 L 104,0 C 113,0 120,-7 120,-16 L 120,-120" />
+            const isGrand = p.size === 'grand';
+            const bg = isGrand
+                ? 'M -136,-120 L -120,-104 L -120,-16 C -120,-7 -113,0 -104,0 L 104,0 C 113,0 120,-7 120,-16 L 120,-120 Z'
+                : 'M -104,-90 L -90,-76 L -90,-14 C -90,-6 -84,0 -76,0 L 76,0 C 84,0 90,-6 90,-14 L 90,-90 Z';
+            const clip = isGrand
+                ? 'M -118.5,-118 L -118.5,-16 C -118.5,-8 -112,-1.5 -104,-1.5 L 104,-1.5 C 112,-1.5 118.5,-8 118.5,-16 L 118.5,-118 Z'
+                : 'M -88.5,-88 L -88.5,-14 C -88.5,-7 -83,-1.5 -76,-1.5 L 76,-1.5 C 83,-1.5 88.5,-7 88.5,-14 L 88.5,-88 Z';
+            const outline = isGrand
+                ? 'M -136,-120 L -120,-104 L -120,-16 C -120,-7 -113,0 -104,0 L 104,0 C 113,0 120,-7 120,-16 L 120,-120'
+                : 'M -104,-90 L -90,-76 L -90,-14 C -90,-6 -84,0 -76,0 L 76,0 C 84,0 90,-6 90,-14 L 90,-90';
+            const minY = isGrand ? -110 : -82;
+            const halfW = isGrand ? 118.5 : 88.5;
+            const rimY = isGrand ? -118 : -88;
+
+            let iceSvg = '';
+            if (p.hasIce) {
+                const lvl = p.fillToRim ? 100 : Math.max(0, Math.min(100, Number(p.liquidLevel) || 0));
+                const iceSize = isGrand ? 1.15 : 0.95;
+                // Flottent aux 2/3 immergés à la surface du liquide, ou posés au fond si vide
+                const iceY = lvl > 0
+                    ? Math.min(-10 * iceSize, (-1.5 + (minY - (-1.5)) * (lvl / 100)) + 2.5 * iceSize)
+                    : (-10 * iceSize);
+                const iceClipId = `ice_clip_${esc(uid)}`;
+                iceSvg = `
+                  <defs><clipPath id="${iceClipId}"><path d="${clip}" /></clipPath></defs>
+                  <g clip-path="url(#${iceClipId})">${renderIceCubes(p.iceCount ?? 6, (halfW - 6) * 2, iceSize, iceY)}</g>
                 `;
             }
-            const bg = 'M -104,-90 L -90,-76 L -90,-14 C -90,-6 -84,0 -76,0 L 76,0 C 84,0 90,-6 90,-14 L 90,-90 Z';
-            const clip = 'M -88.5,-88 L -88.5,-14 C -88.5,-7 -83,-1.5 -76,-1.5 L 76,-1.5 C 83,-1.5 88.5,-7 88.5,-14 L 88.5,-88 Z';
+
             return `
               <path class="verre-fond" d="${bg}" />
-              ${renderClippedLiquid(uid, clip, -82, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 88.5, rimPoints: [[-88.5, -88], [88.5, -88]], fillToRim: Boolean(p.fillToRim) })}
-              <path class="verre" style="fill:none;" d="M -104,-90 L -90,-76 L -90,-14 C -90,-6 -84,0 -76,0 L 76,0 C 84,0 90,-6 90,-14 L 90,-90" />
+              ${renderClippedLiquid(uid, clip, minY, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: halfW, rimPoints: [[-halfW, rimY], [halfW, rimY]], fillToRim: Boolean(p.fillToRim) })}
+              ${iceSvg}
+              <path class="verre" style="fill:none;" d="${outline}" />
             `;
         }
     },
@@ -3628,6 +3676,40 @@ export const CATALOG = [
             ).join('');
 
             return `${hitArea}${halo}${flocs}${specks}`;
+        }
+    },
+
+    {
+        id: 'glacons',
+        name: 'Glaçons (bain de glace)',
+        category: 'effets',
+        keywords: 'glacons glace bain froid refroidissement recristallisation synthese',
+        defaultProps: { count: 5, width: 90, size: 1 },
+        propSchema: [
+            { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 9, step: 1 },
+            { key: 'width', label: 'Étalement', type: 'range', min: 24, max: 200, step: 4, unit: 'mm', showIf: p => (Number(p.count) || 5) > 1 },
+            { key: 'size', label: 'Taille', type: 'range', min: 0.6, max: 1.5, step: 0.1 }
+        ],
+        getBBox(p = {}) {
+            const n = Math.max(1, Math.min(9, Math.round(Number(p.count) || 5)));
+            const s = Math.max(0.55, Math.min(1.6, Number(p.size) || 1));
+            const w = n === 1 ? 24 * s : Math.max(24 * s, Number(p.width) || 90);
+            const h = 24 * s;
+            return { x: -w / 2, y: -h / 2, width: w, height: h };
+        },
+        getAnchors() {
+            return [];
+        },
+        render(p = {}) {
+            const n = Math.max(1, Math.min(9, Math.round(Number(p.count) || 5)));
+            const w = Math.max(20, Number(p.width) || 90);
+            const s = Math.max(0.55, Math.min(1.6, Number(p.size) || 1));
+            const hitW = n === 1 ? 24 * s : Math.max(24 * s, w);
+            const hitH = 22 * s;
+            return `
+              <rect x="${(-hitW / 2).toFixed(1)}" y="${(-hitH / 2).toFixed(1)}" width="${hitW.toFixed(1)}" height="${hitH.toFixed(1)}" fill="transparent" />
+              ${renderIceCubes(n, w, s, 0)}
+            `;
         }
     },
 

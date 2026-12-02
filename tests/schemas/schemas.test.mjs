@@ -363,9 +363,9 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(!svgAmpOpen.includes('#9ad1f5') && !svgAmpOpen.includes('#f4d35e'));
     });
 
-    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité flottant)', () => {
+    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité flottant, glaçons)', () => {
         assert.ok(CATEGORIES.some(c => c.id === 'effets'));
-        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite']) {
+        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite', 'glacons']) {
             const def = getCatalogItem(id);
             assert.ok(def && def.category === 'effets', `Effet manquant ou mauvaise catégorie: ${id}`);
             const bb = def.getBBox(def.defaultProps);
@@ -373,6 +373,18 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
             const svg = def.render(def.defaultProps, `eff_${id}`);
             assert.ok(svg.trim().length > 0);
         }
+
+        // Glaçons (indépendants + option bain de glace dans le cristallisoir)
+        const glacons = getCatalogItem('glacons');
+        assert.equal(glacons.getAnchors().length, 0);
+        const svgGlac = glacons.render({ count: 4, width: 100, size: 1 }, 'gl1');
+        assert.ok(svgGlac.includes('data-ice-cubes="4"'));
+
+        const cristallisoir = getCatalogItem('cristallisoir');
+        const svgCristSans = cristallisoir.render({ size: 'petit', hasIce: false, liquidLevel: 50, liquidColor: '#9ad1f5' }, 'cr0');
+        const svgCristAvec = cristallisoir.render({ size: 'grand', hasIce: true, iceCount: 7, liquidLevel: 60, liquidColor: '#9ad1f5' }, 'cr1');
+        assert.ok(!svgCristSans.includes('data-ice-cubes'));
+        assert.ok(svgCristAvec.includes('data-ice-cubes="7"') && svgCristAvec.includes('ice_clip_cr1'));
 
         // Précipité flottant : 2 aspects (floconneux et suspension) et placement libre sans ancre base
         const precip = getCatalogItem('precipite');
