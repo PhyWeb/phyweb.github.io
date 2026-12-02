@@ -232,6 +232,19 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         const svgVide = coupelle.render({ hasSolid: false, solidStyle: 'cristaux', solidColor: '#3b9eff' }, 'cp_vide');
         assert.ok(!svgVide.includes('data-solid-style='));
         assert.equal(coupelle.getBBox({ hasSolid: false }).height, 16);
+
+        // Spatule : solide optionnel sur le bout cuillère ou le bout plat
+        const spatule = getCatalogItem('spatule');
+        const svgSpatVide = spatule.render({ hasSolid: false }, 'sp0');
+        assert.ok(!svgSpatVide.includes('data-solid-style='));
+        const svgSpatCuil = spatule.render({ hasSolid: true, solidEnd: 'cuillere', solidStyle: 'poudre', solidAmount: 65, solidColor: '#4ecdc4' }, 'sp1');
+        const svgSpatPlat = spatule.render({ hasSolid: true, solidEnd: 'plat', solidStyle: 'cristaux', solidAmount: 80, solidColor: '#3b9eff' }, 'sp2');
+        const svgSpatPast = spatule.render({ hasSolid: true, solidEnd: 'cuillere', solidStyle: 'pastilles', solidAmount: 65, solidColor: '#e9ecef' }, 'sp3');
+        assert.ok(svgSpatCuil.includes('data-spatula-end="cuillere"') && svgSpatCuil.includes('data-solid-style="poudre"'));
+        assert.ok(svgSpatPlat.includes('data-spatula-end="plat"') && svgSpatPlat.includes('data-solid-style="cristaux"'));
+        assert.ok(svgSpatPast.includes('rx="7.4"') && !svgSpatPast.includes('scale('), 'Les pastilles sur la spatule doivent rester à l’échelle 1:1');
+        assert.ok(spatule.getBBox({ hasSolid: false }).width > spatule.getBBox({ hasSolid: false }).height);
+        assert.ok(spatule.getBBox({ hasSolid: true }).height > spatule.getBBox({ hasSolid: false }).height);
     });
 
     it('maintient la surface du liquide horizontale par contre-rotation quand un récipient est incliné', () => {

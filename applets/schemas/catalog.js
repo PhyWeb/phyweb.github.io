@@ -387,6 +387,116 @@ function renderSolidInDish(style, color, baseY = -1.5, amount = 65, dims = null)
     return `<g data-solid-style="${esc(kind)}" data-solid-amount="${pct}" transform="translate(0, ${baseY})">${inner}</g>`;
 }
 
+function renderSolidOnSpatula(style, color, amount = 65, isFlat = false) {
+    const col = esc(color || '#4ecdc4');
+    const kind = style || 'poudre';
+    const pct = Math.max(20, Math.min(100, Number(amount ?? 65)));
+    const t = (pct - 20) / 80;
+    const tx = isFlat ? -99 : 91;
+    const ty = isFlat ? -0.5 : 5.5;
+
+    if (kind === 'poudre') {
+        const dims = isFlat
+            ? { width: 14 + 8 * t, height: 4.5 + 4.5 * t }
+            : { width: 20 + 14 * t, height: 6 + 7 * t };
+        return `<g data-spatula-end="${isFlat ? 'plat' : 'cuillere'}" transform="translate(${tx}, ${ty})">${renderSolidInDish('poudre', color, 0, pct, dims)}</g>`;
+    }
+
+    let inner = '';
+    if (kind === 'pastilles') {
+        const pellets = isFlat
+            ? (pct > 65
+                ? [
+                    { cx: 0, cy: -7.2, rx: 7.4, ry: 3.4, rot: 4 },
+                    { cx: 0, cy: -3.4, rx: 7.4, ry: 3.4, rot: -3 }
+                ]
+                : [{ cx: 0, cy: -3.4, rx: 7.4, ry: 3.4, rot: -3 }])
+            : (pct <= 45
+                ? [{ cx: 0, cy: -3.4, rx: 7.4, ry: 3.4, rot: -4 }]
+                : (pct <= 75
+                    ? [
+                        { cx: -5.5, cy: -3.4, rx: 7.4, ry: 3.4, rot: 7 },
+                        { cx: 5.5, cy: -4.2, rx: 7.4, ry: 3.4, rot: -10 }
+                    ]
+                    : [
+                        { cx: 0, cy: -8.0, rx: 7.4, ry: 3.4, rot: -3 },
+                        { cx: -6.5, cy: -3.4, rx: 7.4, ry: 3.4, rot: 8 },
+                        { cx: 6.5, cy: -3.5, rx: 7.4, ry: 3.4, rot: -9 }
+                    ]));
+        inner = pellets.map(p => `
+          <g transform="translate(${p.cx}, ${p.cy}) rotate(${p.rot})">
+            <ellipse cx="0" cy="1.3" rx="${p.rx}" ry="${p.ry}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" />
+            <ellipse cx="0" cy="1.3" rx="${p.rx}" ry="${p.ry}" fill="rgba(0,0,0,0.16)" />
+            <ellipse cx="0" cy="0" rx="${p.rx}" ry="${p.ry}" fill="${col}" stroke="rgba(0,0,0,0.52)" stroke-width="0.9" />
+            <ellipse cx="${(-p.rx * 0.24).toFixed(1)}" cy="${(-p.ry * 0.25).toFixed(1)}" rx="${(p.rx * 0.42).toFixed(1)}" ry="${(p.ry * 0.34).toFixed(1)}" fill="rgba(255,255,255,0.45)" />
+          </g>
+        `).join('');
+    } else if (kind === 'cristaux') {
+        const pool = isFlat
+            ? [
+                { z: 2, d: 'M -6,0 L -8,-8.5 L 0,-13.5 L 7,-7.5 L 4.5,0 Z', hi: 'M -8,-8.5 L 0,-13.5 L 0,-6 Z', sh: 'M 0,-13.5 L 7,-7.5 L 4.5,0 L 0,-6 Z' },
+                { z: 1, d: 'M -10,0 L -9,-10 L -2.5,-15 L 2,-8.5 L -1,0 Z', hi: 'M -9,-10 L -2.5,-15 L -3,-7 Z', sh: 'M -2.5,-15 L 2,-8.5 L -1,0 L -3,-7 Z' }
+            ]
+            : [
+                { z: 2, d: 'M -11,0 L -13,-8.5 L -5.5,-13.5 L 1,-7.5 L -1.5,0 Z', hi: 'M -13,-8.5 L -5.5,-13.5 L -5.5,-6 Z', sh: 'M -5.5,-13.5 L 1,-7.5 L -1.5,0 L -5.5,-6 Z' },
+                { z: 2, d: 'M -1,0 L 1,-10 L 8.5,-14 L 14.5,-7 L 10.5,0 Z', hi: 'M 1,-10 L 8.5,-14 L 6.5,-6.5 Z', sh: 'M 8.5,-14 L 14.5,-7 L 10.5,0 L 6.5,-6.5 Z' },
+                { z: 1, d: 'M -5,-2 L -7,-12.5 L 0,-18 L 7,-12.5 L 5,-2 Z', hi: 'M -7,-12.5 L 0,-18 L 0,-9 Z', sh: 'M 0,-18 L 7,-12.5 L 5,-2 L 0,-9 Z' },
+                { z: 1, d: 'M -15,-1 L -14,-10 L -7.5,-15.5 L -2,-8 L -5,0 Z', hi: 'M -14,-10 L -7.5,-15.5 L -8,-7 Z', sh: 'M -7.5,-15.5 L -2,-8 L -5,0 L -8,-7 Z' }
+            ];
+        const count = isFlat
+            ? (pct <= 55 ? 1 : 2)
+            : (pct <= 40 ? 2 : (pct <= 75 ? 3 : 4));
+        inner = pool.slice(0, count).sort((a, b) => a.z - b.z).map(c => `
+          <path d="${c.d}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          ${c.hi ? `<path d="${c.hi}" fill="rgba(255,255,255,0.40)" />` : ''}
+          ${c.sh ? `<path d="${c.sh}" fill="rgba(0,0,0,0.16)" />` : ''}
+        `).join('');
+    } else if (kind === 'grenaille') {
+        const pool = isFlat
+            ? [
+                { z: 2, d: 'M -6,-2 C -7,-6.5 -1,-8.5 4,-6.8 C 8,-5.5 7,-0.8 2,-0.2 C -3,0.2 -5.5,-0.2 -6,-2 Z', hx: -1, hy: -5.2, hr: 1.6 },
+                { z: 1, d: 'M -10,-6 C -10,-10.5 -5,-12.5 0,-10.5 C 3,-9 2,-4.5 -2,-3.8 C -6,-3 -10,-4 -10,-6 Z', hx: -5.5, hy: -9, hr: 1.5 }
+            ]
+            : [
+                { z: 2, d: 'M -12,-2 C -13,-6.5 -7,-8.5 -2,-6.8 C 2,-5.5 1,-0.8 -4,-0.2 C -9,0.2 -11.5,-0.2 -12,-2 Z', hx: -7, hy: -5.2, hr: 1.6 },
+                { z: 2, d: 'M 0,-2.2 C -1,-6.8 5,-8.5 10,-6.5 C 14,-5 13,-0.8 8,-0.2 C 3,0.2 0.5,-0.2 0,-2.2 Z', hx: 5, hy: -5.2, hr: 1.5 },
+                { z: 1, d: 'M -4,-8.5 C -4,-13.5 1,-15 6,-13 C 9,-11.5 9,-7 4,-6 C -1,-5 -4,-6 -4,-8.5 Z', hx: 0.5, hy: -11.5, hr: 1.7 },
+                { z: 1, d: 'M -14,-7 C -14,-11.5 -9,-13.5 -4,-11.5 C -1,-10 -2,-5.5 -6,-4.8 C -10,-4 -14,-5 -14,-7 Z', hx: -9.5, hy: -10, hr: 1.5 }
+            ];
+        const count = isFlat
+            ? (pct <= 50 ? 1 : 2)
+            : (pct <= 40 ? 2 : (pct <= 75 ? 3 : 4));
+        inner = pool.slice(0, count).sort((a, b) => a.z - b.z).map(n => `
+          <path d="${n.d}" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+          <circle cx="${n.hx}" cy="${n.hy}" r="${n.hr}" fill="rgba(255,255,255,0.52)" />
+        `).join('');
+    } else if (kind === 'morceaux') {
+        const drawCube = (x, y, w, h, dx, dy) => `
+          <polygon points="${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="rgba(255,255,255,0.34)" />
+          <polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}" fill="rgba(0,0,0,0.18)" />
+        `;
+        const cubes = (!isFlat && pct > 55)
+            ? [[-14, -8.5], [-0.5, -8.5]]
+            : [[-7.5, -8.5]];
+        inner = cubes.map(([x, y]) => drawCube(x, y, 11.5, 8.5, 4, 3)).join('');
+    } else if (kind === 'ruban') {
+        inner = isFlat
+            ? `
+              <path d="M -10,-1.5 C -7,-8.5 1,-9.5 6,-6 C 8.5,-4.2 10,-5.5 11,-4.2 L 9.5,-1.5 C 7,-2.8 4.5,-1 1,-3.5 C -2,-5.5 -5.5,-5 -7.5,-0.5 Z" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+              <path d="M -6.5,-4.2 C -3,-6.8 1,-6.8 4.5,-4.5" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-linecap="round" />
+            `
+            : `
+              <path d="M -14,-1.5 C -11,-10 -2,-11.5 4,-7.5 C 9,-4 13,-7.5 16,-5 L 14,-2 C 11,-4 7,-0.5 2,-4.2 C -2.5,-7.2 -8,-6.2 -10.5,-0.5 Z" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+              <path d="M -9.5,-5 C -5,-8.5 0,-8.5 4.5,-5.5" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-linecap="round" />
+            `;
+    }
+
+    return `<g data-spatula-end="${isFlat ? 'plat' : 'cuillere'}" transform="translate(${tx}, ${ty})"><g data-solid-style="${esc(kind)}" data-solid-amount="${pct}">${inner}</g></g>`;
+}
+
 // =========================================================================
 // CATALOGUE DES OBJETS UNIFIÉS
 // =========================================================================
@@ -1481,17 +1591,37 @@ export const CATALOG = [
         id: 'spatule',
         name: 'Spatule',
         category: 'dosage',
-        keywords: 'spatule prelever solide poudre',
-        defaultProps: {},
-        propSchema: [],
-        getBBox() {
-            return { x: -12, y: -222, width: 20, height: 222 };
+        keywords: 'spatule prelever solide poudre cristaux pastilles grenaille',
+        defaultProps: { hasSolid: false, solidEnd: 'cuillere', solidStyle: 'poudre', solidAmount: 65, solidColor: '#4ecdc4' },
+        propSchema: [
+            { key: 'hasSolid', label: 'Contient un solide', type: 'toggle' },
+            { key: 'solidEnd', label: 'Extrémité', type: 'select', options: [
+                { value: 'cuillere', label: 'Bout cuillère' },
+                { value: 'plat', label: 'Bout plat' }
+            ], showIf: p => p.hasSolid },
+            { key: 'solidStyle', label: 'Type de solide', type: 'select', options: SOLID_STYLE_OPTIONS, showIf: p => p.hasSolid },
+            { key: 'solidAmount', label: 'Quantité', type: 'range', min: 20, max: 100, step: 5, unit: '%', showIf: p => p.hasSolid },
+            { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: SOLID_PRESETS, showIf: p => p.hasSolid }
+        ],
+        getBBox(p = {}) {
+            return p.hasSolid
+                ? { x: -111, y: -16, width: 222, height: 30 }
+                : { x: -111, y: -4, width: 222, height: 18 };
         },
         getAnchors() {
-            return [{ id: 'tip', x: 0, y: 0, type: 'tip', dir: 'down', label: 'Bout plat' }];
+            return [
+                { id: 'tip-spoon', x: 111, y: 0, type: 'tip', dir: 'right', label: 'Bout cuillère' },
+                { id: 'tip-flat', x: -111, y: 0, type: 'tip', dir: 'left', label: 'Bout plat' }
+            ];
         },
-        render() {
-            return `<path class="metal" d="M -2,-222 C -12,-214 -14,-198 -4,-185 L -2,-182 L -2,-28 L -4,-24 L -4,0 L 0.5,0 L 1.5,-24 L 2,-28 L 2,-184 C -7,-196 -6,-210 1,-220 Z" />`;
+        render(p = {}) {
+            const solid = p.hasSolid
+                ? renderSolidOnSpatula(p.solidStyle, p.solidColor, p.solidAmount, p.solidEnd === 'plat')
+                : '';
+            return `
+              ${solid}
+              <path class="metal" d="M 111,2 C 103,12 87,14 74,4 L 71,2 L -83,2 L -87,4 L -111,4 L -111,-0.5 L -87,-1.5 L -83,-2 L 73,-2 C 85,7 99,6 109,-1 Z" />
+            `;
         }
     },
 

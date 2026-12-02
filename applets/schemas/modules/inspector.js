@@ -398,7 +398,7 @@ export function createInspectorController(ctx) {
                         item.props.display = modeDefaults[newVal] ?? '0.00';
                     }
                 }
-                if ((item.type === 'coupelle-pesee' || item.type === 'verre-montre' || item.type === 'solide') && key === 'solidStyle') {
+                if ((item.type === 'coupelle-pesee' || item.type === 'verre-montre' || item.type === 'solide' || item.type === 'spatule') && key === 'solidStyle') {
                     const prevDefault = SOLID_STYLE_DEFAULT_COLORS[prevVal || 'poudre'];
                     if (!item.props.solidColor || item.props.solidColor === prevDefault) {
                         item.props.solidColor = SOLID_STYLE_DEFAULT_COLORS[newVal] ?? item.props.solidColor;
