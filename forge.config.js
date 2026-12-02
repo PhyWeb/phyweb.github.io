@@ -7,7 +7,25 @@ module.exports = {
   packagerConfig: {
     prune: true,
     asar: true,
-    ignore: "/portable",
+    ignore: [
+      /^\/portable(\/|$)/,
+      /^\/devCert\.pfx$/,
+      /\.pfx$/i,
+      /^\/tests(\/|$)/,
+      /^\/test(\/|$)/,
+      /^\/scratch(\/|$)/,
+      /^\/\.github(\/|$)/,
+      /^\/\.vscode(\/|$)/,
+      /^\/\.git(\/|$)/,
+      /^\/AGENTS\.md$/,
+      /^\/TODO\.md$/,
+      /^\/buglist\.md$/,
+      /^\/generate-appx-assets\.js$/,
+      /^\/404\.html$/,
+      /^\/CNAME$/,
+      /^\/appxmanifest\.xml$/,
+      /^\/forge\.config\.js$/,
+    ],
     icon: './assets/icons/phyweb'
   },
 
