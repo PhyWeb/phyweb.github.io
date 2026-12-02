@@ -35,7 +35,6 @@
 # Chromato
 # Spectres
 # Schemas
-    plusieurs styles dans la coupelle
     ajouter une icone différente pour les pws
 
 
