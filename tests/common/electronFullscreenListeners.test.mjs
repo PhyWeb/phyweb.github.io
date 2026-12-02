@@ -179,5 +179,45 @@ describe('electronSetup - Gestion des écouteurs plein écran et prévention des
     assert.strictEqual(windowListeners.mouseup.size, 0, 'aucun listener mouseup résiduel');
     assert.strictEqual(mockNavbar.style.webkitAppRegion, 'drag');
   });
+
+  it('ignore la résolution tardive de restoreAndDrag si mouseup survient pendant l await', async () => {
+    let resolveRestore;
+    let moveCalls = 0;
+    global.window.electronAPI.restoreAndDrag = () => new Promise((resolve) => {
+      resolveRestore = resolve;
+    });
+    global.window.electronAPI.moveWindowTo = () => { moveCalls++; };
+
+    await electronSetup();
+    callbacks.enterFullscreen();
+
+    const mousedownHandler = Array.from(navbarListeners.mousedown)[0];
+    mousedownHandler({
+      target: { closest: () => null },
+      screenX: 100,
+      screenY: 50
+    });
+
+    const mousemoveHandler = Array.from(windowListeners.mousemove)[0];
+    const mouseupHandler = Array.from(windowListeners.mouseup)[0];
+
+    // Démarre le drag (bloque sur restoreAndDrag)
+    const movePromise = mousemoveHandler({
+      screenX: 130,
+      screenY: 70,
+      clientX: 130
+    });
+
+    // L'utilisateur relâche la souris avant que restoreAndDrag ne se résolve
+    await mouseupHandler({});
+
+    // restoreAndDrag se résout ensuite
+    resolveRestore(60);
+    await movePromise;
+
+    assert.strictEqual(moveCalls, 0, 'moveWindowTo ne doit PAS être appelé après mouseup');
+    assert.strictEqual(windowListeners.mousemove.size, 0);
+    assert.strictEqual(windowListeners.mouseup.size, 0);
+  });
 });
 

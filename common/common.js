@@ -88,6 +88,7 @@ export async function electronSetup(){
     if (window.electronAPI.onEnterFullscreen && window.electronAPI.onLeaveFullscreen) {
       let isDraggingFullscreen = false;
       let isManualDragging = false;
+      let dragSessionId = 0;
       let startX = 0, startY = 0;
       let dragOffsetX = null;
       let dragOffsetY = 15; // Décalage vertical approximatif de la barre de titre
@@ -113,8 +114,14 @@ export async function electronSetup(){
           if (Math.abs(e.screenX - startX) > 5 || Math.abs(e.screenY - startY) > 5) {
             isDraggingFullscreen = false;
             isManualDragging = true;
-            const clickRatioX = e.clientX / window.innerWidth;
-            dragOffsetX = await window.electronAPI.restoreAndDrag(e.screenX, e.screenY, clickRatioX);
+            const currentSession = ++dragSessionId;
+            const clickRatioX = window.innerWidth > 0 ? e.clientX / window.innerWidth : 0.5;
+            const resolvedOffsetX = await window.electronAPI.restoreAndDrag(e.screenX, e.screenY, clickRatioX);
+            // Ignore le résultat si mouseup ou un changement d'état a annulé le drag pendant l'await
+            if (!isManualDragging || currentSession !== dragSessionId) {
+              return;
+            }
+            dragOffsetX = resolvedOffsetX;
           }
         }
         if (isManualDragging && dragOffsetX !== null) {
@@ -125,6 +132,7 @@ export async function electronSetup(){
       const handleFullscreenDragEnd = async () => {
         cleanupWindowDragListeners();
         isDraggingFullscreen = false;
+        dragSessionId++;
         if (isManualDragging) {
           isManualDragging = false;
           dragOffsetX = null;
@@ -134,8 +142,6 @@ export async function electronSetup(){
             const navbar = document.querySelector(".navbar");
             if (navbar) {
               navbar.style.webkitAppRegion = "drag";
-
-
             }
           }
         }
@@ -148,6 +154,7 @@ export async function electronSetup(){
 
       window.electronAPI.onEnterFullscreen(() => {
         cleanupWindowDragListeners();
+        dragSessionId++;
         isDraggingFullscreen = false;
         isManualDragging = false;
         dragOffsetX = null;

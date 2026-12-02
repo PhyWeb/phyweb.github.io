@@ -298,19 +298,45 @@ app.whenReady().then(() => {
     if (win) win.setFullScreen(val);
   });
 
-  ipcMain.handle('restore-and-drag', (event, screenX, screenY, clickRatioX) => {
+  ipcMain.handle('restore-and-drag', async (event, screenX, screenY, clickRatioX) => {
     const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      win.setFullScreen(false);
-      const bounds = win.getBounds();
-      const offsetX = Math.round(bounds.width * clickRatioX);
-      const offsetY = 15;
-      const newX = Math.round(screenX - offsetX);
-      const newY = Math.round(screenY - offsetY);
-      win.setBounds({ x: newX, y: newY, width: bounds.width, height: bounds.height });
-      return offsetX;
+    if (!win) return 0;
+
+    // Récupère les dimensions normales (hors plein écran / maximisation) avant la transition
+    const normalBounds = win.getNormalBounds();
+
+    if (win.isFullScreen()) {
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          win.removeListener('leave-full-screen', done);
+          resolve();
+        };
+        const timer = setTimeout(done, 400);
+        win.once('leave-full-screen', done);
+        win.setFullScreen(false);
+      });
     }
-    return 0;
+
+    if (win.isDestroyed()) return 0;
+
+    if (win.isMaximized()) {
+      win.unmaximize();
+    }
+
+    const bounds = normalBounds && normalBounds.width > 0 && normalBounds.height > 0
+      ? normalBounds
+      : win.getNormalBounds();
+    const ratio = Number.isFinite(clickRatioX) ? Math.min(1, Math.max(0, clickRatioX)) : 0.5;
+    const offsetX = Math.round(bounds.width * ratio);
+    const offsetY = 15;
+    const newX = Math.round(screenX - offsetX);
+    const newY = Math.round(screenY - offsetY);
+    win.setBounds({ x: newX, y: newY, width: bounds.width, height: bounds.height });
+    return offsetX;
   });
 
   ipcMain.on('move-window-to', (event, x, y) => {
