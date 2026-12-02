@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, getCatalogItem } from '../../applets/schemas/catalog.js';
+import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, SOLID_PRESETS, SOLID_STYLE_OPTIONS, SOLID_STYLE_DEFAULT_COLORS, getCatalogItem } from '../../applets/schemas/catalog.js';
 import {
     localToWorld,
     getWorldAnchors,
@@ -170,6 +170,70 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(snapPonce.snappedPort !== null);
     });
 
+    it('propose plusieurs styles de solides usuels avec quantité réglable (coupelle, verre de montre et objet indépendant)', () => {
+        const coupelle = getCatalogItem('coupelle-pesee');
+        const verreMontre = getCatalogItem('verre-montre');
+        const solide = getCatalogItem('solide');
+        assert.ok(coupelle && verreMontre && solide);
+        assert.equal(solide.category, 'dosage');
+
+        const styleValues = SOLID_STYLE_OPTIONS.map(o => o.value);
+        assert.deepEqual(styleValues, ['poudre', 'cristaux', 'pastilles', 'grenaille', 'morceaux', 'ruban']);
+
+        const presetColors = new Set(SOLID_PRESETS.map(p => p.color));
+        for (const style of styleValues) {
+            assert.ok(presetColors.has(SOLID_STYLE_DEFAULT_COLORS[style]), `La couleur par défaut du style ${style} doit exister dans SOLID_PRESETS`);
+        }
+
+        const renderedSet = new Set();
+        for (const style of styleValues) {
+            const color = SOLID_STYLE_DEFAULT_COLORS[style];
+            const svgMin = coupelle.render({ hasSolid: true, solidStyle: style, solidAmount: 20, solidColor: color }, `cp_${style}_min`);
+            const svgMax = coupelle.render({ hasSolid: true, solidStyle: style, solidAmount: 100, solidColor: color }, `cp_${style}_max`);
+            assert.ok(svgMin.includes(`data-solid-style="${style}"`) && svgMin.includes('data-solid-amount="20"'));
+            assert.ok(svgMax.includes(`data-solid-style="${style}"`) && svgMax.includes('data-solid-amount="100"'));
+            assert.ok(svgMax.includes(color), `Couleur ${color} non appliquée pour le style ${style}`);
+            assert.notEqual(svgMin, svgMax, `La quantité doit modifier le rendu du style ${style}`);
+            renderedSet.add(svgMax);
+
+            const bbMin = solide.getBBox({ solidStyle: style, solidAmount: 20 });
+            const bbMax = solide.getBBox({ solidStyle: style, solidAmount: 100 });
+            assert.ok(bbMax.height > bbMin.height || bbMax.width > bbMin.width, `La BBox du solide ${style} doit croître avec la quantité`);
+
+            const svgVm = verreMontre.render({ hasSolid: true, solidStyle: style, solidAmount: 65, solidColor: color }, `vm_${style}`);
+            assert.ok(svgVm.includes(`data-solid-style="${style}"`));
+
+            const svgSolo = solide.render({ solidStyle: style, solidAmount: 65, solidColor: color }, `sol_${style}`);
+            assert.ok(svgSolo.includes(`data-solid-style="${style}"`) && svgSolo.includes('translate(0, 0)'));
+        }
+        assert.equal(renderedSet.size, styleValues.length, 'Chaque style de solide doit produire un rendu SVG distinct');
+
+        // Largeur et épaisseur sur l'objet indépendant Solide / Dépôt (et suppression du doublon depot)
+        assert.equal(getCatalogItem('depot'), null);
+        const bbPoudreEtroit = solide.getBBox({ solidStyle: 'poudre', width: 20, height: 10 });
+        const bbPoudreLarge = solide.getBBox({ solidStyle: 'poudre', width: 96, height: 28 });
+        assert.ok(bbPoudreLarge.width > bbPoudreEtroit.width && bbPoudreLarge.height > bbPoudreEtroit.height);
+        const bbCristauxEtroit = solide.getBBox({ solidStyle: 'cristaux', solidAmount: 65, width: 24 });
+        const bbCristauxLarge = solide.getBBox({ solidStyle: 'cristaux', solidAmount: 65, width: 90 });
+        assert.ok(bbCristauxLarge.width > bbCristauxEtroit.width);
+
+        // Aimantation d'un solide indépendant au fond d'une coupelle vide
+        const coupelleItem = { id: 'cp_snap', type: 'coupelle-pesee', x: 250, y: 300, rotation: 0, scale: 1, flipX: false, props: { hasSolid: false } };
+        const solideItem = { id: 'sol_snap', type: 'solide', x: 0, y: 0, rotation: 0, scale: 1, flipX: false, props: { solidStyle: 'pastilles', solidAmount: 65 } };
+        const snap = computeObjectSnap(solideItem, 253, 296, [coupelleItem, solideItem]);
+        assert.equal(snap.x, 250);
+        assert.equal(snap.y, 298.5);
+        assert.ok(snap.snappedPort !== null);
+
+        // Compatibilité descendante (solidStyle / solidAmount absents => poudre, 65%) et coupelle vide
+        const svgLegacy = coupelle.render({ hasSolid: true, solidColor: '#7b2cbf' }, 'cp_legacy');
+        assert.ok(svgLegacy.includes('data-solid-style="poudre"') && svgLegacy.includes('data-solid-amount="65"') && svgLegacy.includes('#7b2cbf'));
+
+        const svgVide = coupelle.render({ hasSolid: false, solidStyle: 'cristaux', solidColor: '#3b9eff' }, 'cp_vide');
+        assert.ok(!svgVide.includes('data-solid-style='));
+        assert.equal(coupelle.getBBox({ hasSolid: false }).height, 16);
+    });
+
     it('maintient la surface du liquide horizontale par contre-rotation quand un récipient est incliné', () => {
         const tube = getCatalogItem('tube-essais');
         const svgIncline = tube.render({ liquidLevel: 50, liquidColor: '#9ad1f5', stopper: 'none' }, 't1', { rotation: 35, flipX: false });
@@ -226,9 +290,9 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(!svgAmpOpen.includes('#9ad1f5') && !svgAmpOpen.includes('#f4d35e'));
     });
 
-    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité flottant, dépôt)', () => {
+    it('expose la catégorie Effets (écoulement, gouttes, bulles, vapeur, précipité flottant)', () => {
         assert.ok(CATEGORIES.some(c => c.id === 'effets'));
-        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite', 'depot']) {
+        for (const id of ['ecoulement', 'gouttes', 'bulles', 'vapeur', 'precipite']) {
             const def = getCatalogItem(id);
             assert.ok(def && def.category === 'effets', `Effet manquant ou mauvaise catégorie: ${id}`);
             const bb = def.getBBox(def.defaultProps);
@@ -244,10 +308,6 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         const svgSusp = precip.render({ style: 'suspension', width: 42, height: 36, color: '#f4d35e' }, 'pr2');
         assert.ok(svgFloc.includes('<path d="') && svgFloc.includes('#3b9eff'));
         assert.ok(svgSusp.includes('<polygon points="') && svgSusp.includes('#f4d35e'));
-
-        // Dépôt solide : ancre base pour s'aimanter au fond d'un récipient
-        const depot = getCatalogItem('depot');
-        assert.ok(depot.getAnchors().some(a => a.type === 'base' && a.y === 0));
     });
 
     it('expose la catégorie Formes & Flèches (flèche, ligne, rectangle, ellipse, accolade)', () => {

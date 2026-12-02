@@ -1,5 +1,5 @@
 // Panneau de propriétés à droite (Inspecteur : Scène, Multi-sélection, Objet, Connecteur, Légende)
-import { getCatalogItem } from '../catalog.js';
+import { getCatalogItem, SOLID_STYLE_DEFAULT_COLORS } from '../catalog.js';
 import { localToWorld, normalizeAngle } from '../snapping.js';
 
 export const LABEL_SYMBOLS = [
@@ -396,6 +396,12 @@ export function createInspectorController(ctx) {
                     const prevDefault = modeDefaults[prevVal];
                     if (!item.props.display || item.props.display === prevDefault) {
                         item.props.display = modeDefaults[newVal] ?? '0.00';
+                    }
+                }
+                if ((item.type === 'coupelle-pesee' || item.type === 'verre-montre' || item.type === 'solide') && key === 'solidStyle') {
+                    const prevDefault = SOLID_STYLE_DEFAULT_COLORS[prevVal || 'poudre'];
+                    if (!item.props.solidColor || item.props.solidColor === prevDefault) {
+                        item.props.solidColor = SOLID_STYLE_DEFAULT_COLORS[newVal] ?? item.props.solidColor;
                     }
                 }
                 const valEl = inspectorBodyEl.querySelector(`[data-val-for="${key}"]`);

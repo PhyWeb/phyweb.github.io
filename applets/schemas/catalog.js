@@ -26,12 +26,32 @@ export const LIQUID_PRESETS = [
 
 export const SOLID_PRESETS = [
     { label: 'Turquoise (CuSO₄)', color: '#4ecdc4' },
-    { label: 'Blanc (NaCl)', color: '#e9ecef' },
+    { label: 'Bleu (CuSO₄·5H₂O)', color: '#3b9eff' },
+    { label: 'Blanc (NaCl / NaOH / Sucre)', color: '#e9ecef' },
     { label: 'Violet (KMnO₄)', color: '#7b2cbf' },
     { label: 'Jaune (Soufre)', color: '#f4d35e' },
     { label: 'Cuivre', color: '#c87a52' },
-    { label: 'Gris (Fer/Zinc)', color: '#8d99ae' }
+    { label: 'Gris (Fer / Zinc / Mg)', color: '#8d99ae' },
+    { label: 'Noir (Carbone / CuO)', color: '#334155' }
 ];
+
+export const SOLID_STYLE_OPTIONS = [
+    { value: 'poudre', label: 'Poudre fine (sel, soufre…)' },
+    { value: 'cristaux', label: 'Cristaux (CuSO₄, KMnO₄…)' },
+    { value: 'pastilles', label: 'Pastilles (soude NaOH…)' },
+    { value: 'grenaille', label: 'Grenailles (zinc, fer…)' },
+    { value: 'morceaux', label: 'Morceaux / Cubes (sucre…)' },
+    { value: 'ruban', label: 'Ruban / Fil métallique (Mg, Cu…)' }
+];
+
+export const SOLID_STYLE_DEFAULT_COLORS = {
+    poudre: '#4ecdc4',
+    cristaux: '#3b9eff',
+    pastilles: '#e9ecef',
+    grenaille: '#8d99ae',
+    morceaux: '#e9ecef',
+    ruban: '#8d99ae'
+};
 
 export const SHAPE_STROKE_PRESETS = [
     { label: 'Noir / Ardoise', color: '#1e293b' },
@@ -166,6 +186,206 @@ const LIQUID_PROPS_SCHEMA = [
     { key: 'fillToRim', label: 'À ras bord (dépl. d’eau)', type: 'toggle' },
     { key: 'liquidColor', label: 'Couleur liquide', type: 'color', presets: LIQUID_PRESETS, showIf: p => p.fillToRim || (p.liquidLevel || 0) > 0 }
 ];
+
+const SOLID_PROPS_SCHEMA = [
+    { key: 'hasSolid', label: 'Contient un solide', type: 'toggle' },
+    { key: 'solidStyle', label: 'Type de solide', type: 'select', options: SOLID_STYLE_OPTIONS, showIf: p => p.hasSolid },
+    { key: 'solidAmount', label: 'Quantité', type: 'range', min: 20, max: 100, step: 5, unit: '%', showIf: p => p.hasSolid },
+    { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: SOLID_PRESETS, showIf: p => p.hasSolid }
+];
+
+const STANDALONE_SOLID_PROPS_SCHEMA = [
+    { key: 'solidStyle', label: 'Type de solide', type: 'select', options: SOLID_STYLE_OPTIONS },
+    { key: 'width', label: 'Largeur', type: 'range', min: 16, max: 120, step: 2, unit: 'mm' },
+    { key: 'height', label: 'Épaisseur', type: 'range', min: 6, max: 40, step: 2, unit: 'mm', showIf: p => (p.solidStyle || 'poudre') === 'poudre' },
+    { key: 'solidAmount', label: 'Quantité', type: 'range', min: 20, max: 100, step: 5, unit: '%', showIf: p => (p.solidStyle || 'poudre') !== 'poudre' },
+    { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: SOLID_PRESETS }
+];
+
+function getSolidMetrics(style, amount, dims = null) {
+    const kind = style || 'poudre';
+    const pct = Math.max(20, Math.min(100, Number(amount ?? 65)));
+    const t = (pct - 20) / 80;
+    if (kind === 'poudre') {
+        if (dims && (dims.width != null || dims.height != null)) {
+            const w = Math.max(16, Number(dims.width) || 52);
+            const h = Math.max(6, Number(dims.height) || 16);
+            return { halfW: Math.ceil(w / 2 + 2), height: Math.ceil(h + 2) };
+        }
+        const sx = 0.56 + 0.56 * t;
+        const sy = 0.44 + 0.72 * t;
+        return { halfW: Math.ceil(29 * sx + 2), height: Math.ceil(16 * sy + 2) };
+    }
+    let base;
+    if (kind === 'cristaux') {
+        base = { halfW: pct <= 35 ? 16 : 25, height: pct > 80 ? 23 : (pct > 40 ? 19 : 15) };
+    } else if (kind === 'pastilles') {
+        base = { halfW: pct <= 25 ? 10 : 24, height: pct > 85 ? 20 : (pct > 50 ? 16 : 10) };
+    } else if (kind === 'grenaille') {
+        base = { halfW: pct <= 35 ? 15 : 25, height: pct > 80 ? 20 : (pct > 45 ? 16 : 11) };
+    } else if (kind === 'morceaux') {
+        base = { halfW: pct <= 30 ? 11 : (pct <= 55 ? 20 : 26), height: pct <= 55 ? 13 : 21 };
+    } else {
+        // ruban
+        base = { halfW: pct <= 45 ? 22 : 26, height: pct > 75 ? 22 : (pct > 45 ? 17 : 12) };
+    }
+    if (dims && dims.width != null) {
+        const targetW = Math.max(16, Number(dims.width) || 52);
+        const wx = targetW / (base.halfW * 2);
+        const wy = Math.max(0.45, Math.min(1.5, 0.35 + 0.65 * wx));
+        return { halfW: Math.ceil(targetW / 2 + 2), height: Math.ceil(base.height * wy + 2) };
+    }
+    return base;
+}
+
+function renderSolidInDish(style, color, baseY = -1.5, amount = 65, dims = null) {
+    const col = esc(color || '#4ecdc4');
+    const kind = style || 'poudre';
+    const pct = Math.max(20, Math.min(100, Number(amount ?? 65)));
+    const t = (pct - 20) / 80;
+    let inner = '';
+
+    if (kind === 'cristaux') {
+        const allCrystals = [
+            // Ordonnés par priorité d'apparition (du centre vers l'extérieur/haut), avec couche z (0=fond -> 2=devant)
+            { z: 2, d: 'M -11,0 L -13,-8.5 L -5.5,-13.5 L 1,-7.5 L -1.5,0 Z', hi: 'M -13,-8.5 L -5.5,-13.5 L -5.5,-6 Z', sh: 'M -5.5,-13.5 L 1,-7.5 L -1.5,0 L -5.5,-6 Z' },
+            { z: 2, d: 'M -1,0 L 1,-10 L 8.5,-14 L 14.5,-7 L 10.5,0 Z', hi: 'M 1,-10 L 8.5,-14 L 6.5,-6.5 Z', sh: 'M 8.5,-14 L 14.5,-7 L 10.5,0 L 6.5,-6.5 Z' },
+            { z: 1, d: 'M -5,-2 L -7,-12.5 L 0,-18 L 7,-12.5 L 5,-2 Z', hi: 'M -7,-12.5 L 0,-18 L 0,-9 Z', sh: 'M 0,-18 L 7,-12.5 L 5,-2 L 0,-9 Z' },
+            { z: 2, d: 'M -22,-2 L -18,-9 L -10.5,-6.5 L -12.5,0 L -19,0 Z', hi: 'M -22,-2 L -18,-9 L -15.5,-4 Z', sh: 'M -18,-9 L -10.5,-6.5 L -12.5,0 L -15.5,-4 Z' },
+            { z: 2, d: 'M 10.5,0 L 14.5,-7.5 L 23,-5.5 L 20,0 Z', hi: 'M 14.5,-7.5 L 23,-5.5 L 16.5,-3 Z', sh: '' },
+            { z: 1, d: 'M -17,0 L -21,-8 L -13.5,-13.5 L -7.5,-6.5 L -9.5,0 Z', hi: 'M -21,-8 L -13.5,-13.5 L -12.5,-6.5 Z', sh: 'M -13.5,-13.5 L -7.5,-6.5 L -9.5,0 L -12.5,-6.5 Z' },
+            { z: 1, d: 'M 7.5,0 L 11.5,-12 L 20,-9.5 L 22,-3 L 17.5,0 Z', hi: 'M 11.5,-12 L 20,-9.5 L 14.5,-5.5 Z', sh: 'M 20,-9.5 L 22,-3 L 17.5,0 L 14.5,-5.5 Z' },
+            { z: 0, d: 'M -11,-8 L -14,-16 L -7,-20.5 L -2,-13 Z', hi: 'M -14,-16 L -7,-20.5 L -7.5,-13 Z', sh: 'M -7,-20.5 L -2,-13 L -7.5,-13 Z' },
+            { z: 0, d: 'M 2,-12 L 7,-20 L 14,-15.5 L 10.5,-8 Z', hi: 'M 2,-12 L 7,-20 L 7.5,-12.5 Z', sh: 'M 7,-20 L 14,-15.5 L 10.5,-8 L 7.5,-12.5 Z' },
+            { z: 0, d: 'M -4,-13 L -2.5,-22 L 3,-21.5 L 4.5,-12.5 Z', hi: 'M -4,-13 L -2.5,-22 L 0.5,-16 Z', sh: 'M -2.5,-22 L 3,-21.5 L 4.5,-12.5 L 0.5,-16 Z' }
+        ];
+        const visibleCount = Math.max(2, Math.min(allCrystals.length, Math.round(2 + t * (allCrystals.length - 2))));
+        const crystals = allCrystals.slice(0, visibleCount).sort((a, b) => a.z - b.z);
+        inner = crystals.map(c => `
+          <path d="${c.d}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          ${c.hi ? `<path d="${c.hi}" fill="rgba(255,255,255,0.40)" />` : ''}
+          ${c.sh ? `<path d="${c.sh}" fill="rgba(0,0,0,0.16)" />` : ''}
+        `).join('');
+    } else if (kind === 'pastilles') {
+        const allPellets = [
+            { z: 2, cx: 0, cy: -3.4, rx: 7.5, ry: 3.4, rot: -3 },
+            { z: 2, cx: -13.5, cy: -3.5, rx: 7.3, ry: 3.3, rot: 8 },
+            { z: 2, cx: 13.5, cy: -3.6, rx: 7.3, ry: 3.3, rot: -10 },
+            { z: 1, cx: -9.5, cy: -7.6, rx: 7.3, ry: 3.4, rot: -13 },
+            { z: 1, cx: 9.5, cy: -7.6, rx: 7.3, ry: 3.4, rot: 12 },
+            { z: 1, cx: -0.5, cy: -11.0, rx: 7.5, ry: 3.4, rot: -4 },
+            { z: 0, cx: -11.5, cy: -12.5, rx: 7.1, ry: 3.2, rot: 10 },
+            { z: 0, cx: 11.5, cy: -12.5, rx: 7.1, ry: 3.2, rot: -12 },
+            { z: 0, cx: 0.5, cy: -15.4, rx: 7.3, ry: 3.3, rot: 5 }
+        ];
+        const visibleCount = Math.max(1, Math.min(allPellets.length, Math.round(1 + t * (allPellets.length - 1))));
+        const pellets = allPellets.slice(0, visibleCount).sort((a, b) => a.z - b.z);
+        inner = pellets.map(p => `
+          <g transform="translate(${p.cx}, ${p.cy}) rotate(${p.rot})">
+            <ellipse cx="0" cy="1.3" rx="${p.rx}" ry="${p.ry}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" />
+            <ellipse cx="0" cy="1.3" rx="${p.rx}" ry="${p.ry}" fill="rgba(0,0,0,0.16)" />
+            <ellipse cx="0" cy="0" rx="${p.rx}" ry="${p.ry}" fill="${col}" stroke="rgba(0,0,0,0.52)" stroke-width="0.9" />
+            <ellipse cx="${(-p.rx * 0.24).toFixed(1)}" cy="${(-p.ry * 0.25).toFixed(1)}" rx="${(p.rx * 0.42).toFixed(1)}" ry="${(p.ry * 0.34).toFixed(1)}" fill="rgba(255,255,255,0.45)" />
+          </g>
+        `).join('');
+    } else if (kind === 'grenaille') {
+        const allNuggets = [
+            { z: 2, d: 'M -12,-2 C -13,-6.5 -7,-8.5 -2,-6.8 C 2,-5.5 1,-0.8 -4,-0.2 C -9,0.2 -11.5,-0.2 -12,-2 Z', hx: -7, hy: -5.2, hr: 1.6 },
+            { z: 2, d: 'M 0,-2.2 C -1,-6.8 5,-8.5 10,-6.5 C 14,-5 13,-0.8 8,-0.2 C 3,0.2 0.5,-0.2 0,-2.2 Z', hx: 5, hy: -5.2, hr: 1.5 },
+            { z: 1, d: 'M -4,-9 C -4,-14 1,-15.5 6,-13.5 C 9,-12 9,-7.5 4,-6.5 C -1,-5.5 -4,-6.5 -4,-9 Z', hx: 0.5, hy: -12, hr: 1.7 },
+            { z: 2, d: 'M -23,-2.5 C -24,-6.5 -19,-8.5 -14,-7 C -10,-5.5 -11,-1 -15,-0.2 C -19,0.2 -22.5,-0.5 -23,-2.5 Z', hx: -18.5, hy: -5.5, hr: 1.4 },
+            { z: 2, d: 'M 12,-2.2 C 11,-6.2 16,-8.2 21,-6.5 C 24,-5.2 23.5,-1 19,-0.2 C 15,0.2 12.5,-0.2 12,-2.2 Z', hx: 17.5, hy: -5, hr: 1.3 },
+            { z: 1, d: 'M -17,-6 C -18,-11 -13,-13.5 -8,-11.5 C -4,-10 -5,-5.5 -9,-4.5 C -13,-3.5 -16.5,-4 -17,-6 Z', hx: -13, hy: -10, hr: 1.5 },
+            { z: 1, d: 'M 7,-6.5 C 7,-11 12,-13 17,-10.5 C 20,-9 19,-4.5 15,-4 C 10,-3.5 7,-4.5 7,-6.5 Z', hx: 12.5, hy: -9.5, hr: 1.5 },
+            { z: 0, d: 'M -13,-12 C -13,-16 -8,-18 -3,-16 C 0,-14.5 -1,-10.5 -6,-10 C -10,-9.5 -13,-10.5 -13,-12 Z', hx: -8.5, hy: -14.5, hr: 1.4 },
+            { z: 0, d: 'M 3,-12 C 3,-16 8,-18 13,-15.5 C 16,-14 15,-10 10,-9.5 C 6,-9 3,-10 3,-12 Z', hx: 8.5, hy: -14.2, hr: 1.4 },
+            { z: 0, d: 'M -5,-14.5 C -5,-18.5 0,-20 5,-18 C 8,-16.5 7,-13 2,-12.5 C -2,-12 -5,-13 -5,-14.5 Z', hx: 0, hy: -17, hr: 1.5 }
+        ];
+        const visibleCount = Math.max(2, Math.min(allNuggets.length, Math.round(2 + t * (allNuggets.length - 2))));
+        const nuggets = allNuggets.slice(0, visibleCount).sort((a, b) => a.z - b.z);
+        inner = nuggets.map(n => `
+          <path d="${n.d}" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+          <circle cx="${n.hx}" cy="${n.hy}" r="${n.hr}" fill="rgba(255,255,255,0.52)" />
+        `).join('');
+    } else if (kind === 'morceaux') {
+        const drawCube = (x, y, w, h, dx, dy) => `
+          <polygon points="${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="rgba(255,255,255,0.34)" />
+          <polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}" fill="${col}" stroke="rgba(0,0,0,0.55)" stroke-width="0.95" stroke-linejoin="round" />
+          <polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}" fill="rgba(0,0,0,0.18)" />
+        `;
+        const layouts = {
+            1: [[-7.5, -8.5]],
+            2: [[-16, -8.5], [1.5, -8.5]],
+            3: [[-19, -8.5], [4.5, -8.5], [-7.5, -16]],
+            4: [[-21, -8.5], [-6, -8.5], [9, -8.5], [-12.5, -16]],
+            5: [[-21, -8.5], [-6, -8.5], [9, -8.5], [-13.5, -16], [1.5, -16]]
+        };
+        const count = pct <= 30 ? 1 : (pct <= 55 ? 2 : (pct <= 75 ? 3 : (pct <= 90 ? 4 : 5)));
+        inner = layouts[count].map(([x, y]) => drawCube(x, y, 11.5, 8.5, 4, 3)).join('');
+    } else if (kind === 'ruban') {
+        const loopTop = pct > 75 ? `
+          <path d="M -17,-9 C -14,-19 -2,-21.5 8,-17.5 C 15,-14.8 18,-10.5 15,-8 L 11,-10 C 13,-11.5 11,-13.5 6.5,-15 C -1,-17.5 -10,-16 -12.5,-8.5 Z" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+          <path d="M -12,-14.5 C -6,-18 2,-18 7.5,-15.5" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-linecap="round" />
+        ` : '';
+        const loopBack = pct > 45 ? `
+          <path d="M -23,-3.5 C -22,-13.5 -10,-16.5 -1,-13.5 C 8,-10.5 14,-15 21,-10 C 23.5,-8.2 22.5,-4.5 19,-3.5 L 15,-5.5 C 17.5,-6.2 18,-8.2 16,-9.2 C 11,-11.8 6,-7.5 -2,-10 C -9,-12.2 -17,-10 -18,-3 Z" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+          <path d="M -19.5,-8 C -14,-13 -6,-13.5 0,-11.5" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-linecap="round" />
+        ` : '';
+        inner = `
+          ${loopTop}
+          ${loopBack}
+          <path d="M -18,-1.5 C -14,-10 -3,-11.5 4,-7.5 C 11,-3.5 17,-8 24,-5.5 L 22,-2.2 C 16,-4.2 10,-0.2 2.5,-4.2 C -3,-7.2 -11,-6.2 -13.5,-0.5 Z" fill="${col}" stroke="rgba(0,0,0,0.58)" stroke-width="1" stroke-linejoin="round" />
+          <path d="M -13,-4.8 C -7.5,-8.5 -1,-8.5 4.5,-5.5" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-linecap="round" />
+        `;
+    } else {
+        // Poudre fine (défaut) — cône naturel à angle de talus, ombrage conique et grain fin
+        const hasDims = dims && (dims.width != null || dims.height != null);
+        const sx = hasDims ? (Math.max(16, Number(dims.width) || 52) / 54) : (0.56 + 0.56 * t);
+        const sy = hasDims ? (Math.max(6, Number(dims.height) || 16) / 15.8) : (0.44 + 0.72 * t);
+        const ridgeStroke = (1.1 / ((sx + sy) / 2)).toFixed(2);
+        const ridge = 'M -27,0 C -21,-0.6 -15.5,-4.5 -9,-10.2 C -4.8,-13.8 -2.2,-15.8 0,-15.8 C 2.2,-15.8 4.8,-13.6 9.2,-9.8 C 15.5,-4.4 21,-0.6 27,0';
+        const heap = `${ridge} Z`;
+        const shade = 'M 0,-15.8 C 2.2,-15.8 4.8,-13.6 9.2,-9.8 C 15.5,-4.4 21,-0.6 27,0 L 2,0 C 4,-5.5 3.5,-11.5 0,-15.8 Z';
+        const highlight = 'M -17,-3.5 C -12,-7.5 -6.5,-12 -1.2,-14.6 C -3.2,-10.5 -6.5,-6.5 -11.5,-3 Z';
+        const microGrains = [
+            [-16, -1.8, 0.65, true], [-11, -4.5, 0.6, true], [-5, -2.5, 0.7, true],
+            [-2, -8.5, 0.6, true], [4, -4.2, 0.65, true], [9, -6.2, 0.6, true],
+            [14, -2.2, 0.65, true], [19, -1.3, 0.55, true], [1, -12, 0.55, true],
+            [-13, -3.2, 0.6, false], [-7, -7.2, 0.65, false], [-3, -11.2, 0.6, false],
+            [2, -6.8, 0.6, false], [7, -3.0, 0.65, false], [12, -4.5, 0.55, false],
+            [-9, -1.8, 0.6, false]
+        ].map(([x, y, r, dark]) =>
+            `<circle cx="${(x * sx).toFixed(1)}" cy="${(y * sy).toFixed(1)}" r="${r}" fill="${dark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.42)'}" />`
+        ).join('');
+        const looseGrains = [
+            [-28.5, -0.9, 0.75], [-25.5, -2.0, 0.65], [26.5, -1.8, 0.65], [28.8, -0.9, 0.75]
+        ].map(([x, y, r]) =>
+            `<circle cx="${(x * sx).toFixed(1)}" cy="${(y * sy).toFixed(1)}" r="${r}" fill="${col}" stroke="rgba(0,0,0,0.35)" stroke-width="0.45" />`
+        ).join('');
+        inner = `
+          <g transform="scale(${sx.toFixed(3)}, ${sy.toFixed(3)})">
+            <path d="${heap}" fill="${col}" />
+            <path d="${shade}" fill="rgba(0,0,0,0.14)" />
+            <path d="${highlight}" fill="rgba(255,255,255,0.28)" />
+            <path d="${ridge}" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="${ridgeStroke}" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          ${microGrains}
+          ${looseGrains}
+        `;
+    }
+
+    if (kind !== 'poudre' && dims && dims.width != null) {
+        const base = getSolidMetrics(kind, pct);
+        const targetW = Math.max(16, Number(dims.width) || 52);
+        const wx = targetW / (base.halfW * 2);
+        const wy = Math.max(0.45, Math.min(1.5, 0.35 + 0.65 * wx));
+        inner = `<g transform="scale(${wx.toFixed(3)}, ${wy.toFixed(3)})">${inner}</g>`;
+    }
+
+    return `<g data-solid-style="${esc(kind)}" data-solid-amount="${pct}" transform="translate(0, ${baseY})">${inner}</g>`;
+}
 
 // =========================================================================
 // CATALOGUE DES OBJETS UNIFIÉS
@@ -690,21 +910,24 @@ export const CATALOG = [
         id: 'verre-montre',
         name: 'Verre de montre',
         category: 'verrerie',
-        keywords: 'verre montre coupelle solide pesee',
-        defaultProps: { hasSolid: false, solidColor: '#4ecdc4' },
-        propSchema: [
-            { key: 'hasSolid', label: 'Contient un solide', type: 'toggle' },
-            { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: SOLID_PRESETS, showIf: p => p.hasSolid }
-        ],
-        getBBox() {
-            return { x: -65, y: -15, width: 130, height: 18 };
+        keywords: 'verre montre coupelle solide pesee poudre cristaux pastilles grenaille',
+        defaultProps: { hasSolid: false, solidStyle: 'poudre', solidAmount: 65, solidColor: '#4ecdc4' },
+        propSchema: SOLID_PROPS_SCHEMA,
+        getBBox(p = {}) {
+            if (!p.hasSolid) return { x: -65, y: -15, width: 130, height: 18 };
+            const { height } = getSolidMetrics(p.solidStyle, p.solidAmount);
+            const top = Math.min(-15, -(height + 5));
+            return { x: -65, y: top, width: 130, height: 3 - top };
         },
         getAnchors() {
-            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' }];
+            return [
+                { id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' },
+                { id: 'inside-bottom', x: 0, y: -4.5, type: 'surface', dir: 'up', label: 'Fond' }
+            ];
         },
         render(p) {
             const solid = p.hasSolid
-                ? `<path fill="${esc(p.solidColor)}" d="M -26,-6 Q 0,-18 26,-6 Q 0,-1 -26,-6 Z" />`
+                ? renderSolidInDish(p.solidStyle, p.solidColor, -4.5, p.solidAmount)
                 : '';
             return `
               ${solid}
@@ -1209,26 +1432,48 @@ export const CATALOG = [
         id: 'coupelle-pesee',
         name: 'Coupelle de pesée',
         category: 'dosage',
-        keywords: 'coupelle pesee balance solide poudre',
-        defaultProps: { hasSolid: true, solidColor: '#4ecdc4' },
-        propSchema: [
-            { key: 'hasSolid', label: 'Contient un solide', type: 'toggle' },
-            { key: 'solidColor', label: 'Couleur solide', type: 'color', presets: SOLID_PRESETS, showIf: p => p.hasSolid }
-        ],
-        getBBox() {
-            return { x: -44, y: -16, width: 88, height: 16 };
+        keywords: 'coupelle pesee balance solide poudre cristaux pastilles grenaille sucre ruban magnesium',
+        defaultProps: { hasSolid: true, solidStyle: 'poudre', solidAmount: 65, solidColor: '#4ecdc4' },
+        propSchema: SOLID_PROPS_SCHEMA,
+        getBBox(p = {}) {
+            if (!p.hasSolid) return { x: -44, y: -16, width: 88, height: 16 };
+            const { height } = getSolidMetrics(p.solidStyle, p.solidAmount);
+            const top = Math.min(-16, -(height + 2));
+            return { x: -44, y: top, width: 88, height: -top };
         },
         getAnchors() {
-            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' }];
+            return [
+                { id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' },
+                { id: 'inside-bottom', x: 0, y: -1.5, type: 'surface', dir: 'up', label: 'Fond' }
+            ];
         },
         render(p) {
             const solid = p.hasSolid
-                ? `<path fill="${esc(p.solidColor)}" d="M -24,-7.5 Q 0,-15.5 24,-7.5 L 19,-1.5 L -19,-1.5 Z" />`
+                ? renderSolidInDish(p.solidStyle, p.solidColor, -1.5, p.solidAmount)
                 : '';
             return `
               ${solid}
               <path class="trait" d="M -44,-14 L -30,-2 C -27,-0.5 -24,0 -20,0 L 20,0 C 24,0 27,-0.5 30,-2 L 44,-14" />
             `;
+        }
+    },
+
+    {
+        id: 'solide',
+        name: 'Solide / Dépôt',
+        category: 'dosage',
+        keywords: 'solide depot residu decantation fond echantillon poudre cristaux pastilles grenaille morceaux sucre ruban magnesium zinc cuivre sel soude pesee',
+        defaultProps: { solidStyle: 'poudre', width: 52, height: 16, solidAmount: 65, solidColor: '#4ecdc4' },
+        propSchema: STANDALONE_SOLID_PROPS_SCHEMA,
+        getBBox(p = {}) {
+            const { halfW, height } = getSolidMetrics(p.solidStyle, p.solidAmount, { width: p.width, height: p.height });
+            return { x: -halfW, y: -height, width: halfW * 2, height: height + 1 };
+        },
+        getAnchors() {
+            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base' }];
+        },
+        render(p) {
+            return renderSolidInDish(p.solidStyle, p.solidColor, 0, p.solidAmount, { width: p.width, height: p.height });
         }
     },
 
@@ -3110,70 +3355,6 @@ export const CATALOG = [
             ).join('');
 
             return `${hitArea}${halo}${flocs}${specks}`;
-        }
-    },
-
-    {
-        id: 'depot',
-        name: 'Dépôt solide',
-        category: 'effets',
-        keywords: 'depot solide poudre cristaux tas fond decantation residu',
-        defaultProps: { width: 52, height: 16, color: '#4ecdc4' },
-        propSchema: [
-            { key: 'width', label: 'Largeur', type: 'range', min: 16, max: 120, step: 2, unit: 'mm' },
-            { key: 'height', label: 'Épaisseur', type: 'range', min: 8, max: 40, step: 2, unit: 'mm' },
-            { key: 'color', label: 'Couleur', type: 'color', presets: [
-                { label: 'Turquoise (CuSO₄)', color: '#4ecdc4' },
-                { label: 'Blanc (NaCl / AgCl)', color: '#e2e8f0' },
-                { label: 'Bleu (Cu(OH)₂)', color: '#3b9eff' },
-                { label: 'Rouille (Fe(OH)₃)', color: '#c85a2a' },
-                { label: 'Jaune (Soufre / PbI₂)', color: '#f4d35e' },
-                { label: 'Cuivre', color: '#c87a52' },
-                { label: 'Gris (Fer / Zinc)', color: '#8d99ae' }
-            ]}
-        ],
-        getBBox(p) {
-            const w = Math.max(16, Number(p.width) || 52);
-            const h = Math.max(8, Number(p.height) || 16);
-            return { x: -w / 2 - 2, y: -h - 3, width: w + 4, height: h + 4 };
-        },
-        getAnchors() {
-            return [{ id: 'base', x: 0, y: 0, type: 'base', dir: 'down', label: 'Base dépôt' }];
-        },
-        render(p) {
-            const w = Math.max(16, Number(p.width) || 52);
-            const h = Math.max(8, Number(p.height) || 16);
-            const hw = w / 2;
-            const col = esc(p.color || '#4ecdc4');
-
-            const heap = `M ${(-hw).toFixed(1)},0 C ${(-hw * 0.94).toFixed(1)},${(-h * 0.28).toFixed(1)} ${(-hw * 0.70).toFixed(1)},${(-h * 0.56).toFixed(1)} ${(-hw * 0.42).toFixed(1)},${(-h * 0.78).toFixed(1)} C ${(-hw * 0.18).toFixed(1)},${(-h * 0.98).toFixed(1)} ${(hw * 0.10).toFixed(1)},${(-h * 1.04).toFixed(1)} ${(hw * 0.30).toFixed(1)},${(-h * 0.86).toFixed(1)} C ${(hw * 0.56).toFixed(1)},${(-h * 0.66).toFixed(1)} ${(hw * 0.86).toFixed(1)},${(-h * 0.38).toFixed(1)} ${hw.toFixed(1)},0 Z`;
-            const shade = `M ${(-hw * 0.90).toFixed(1)},0 C ${(-hw * 0.35).toFixed(1)},${(-h * 0.16).toFixed(1)} ${(hw * 0.20).toFixed(1)},${(-h * 0.40).toFixed(1)} ${(hw * 0.52).toFixed(1)},${(-h * 0.62).toFixed(1)} C ${(hw * 0.76).toFixed(1)},${(-h * 0.42).toFixed(1)} ${(hw * 0.92).toFixed(1)},${(-h * 0.20).toFixed(1)} ${hw.toFixed(1)},0 Z`;
-            const highlight = `M ${(-hw * 0.52).toFixed(1)},${(-h * 0.58).toFixed(1)} Q ${(-hw * 0.12).toFixed(1)},${(-h * 0.92).toFixed(1)} ${(hw * 0.16).toFixed(1)},${(-h * 0.80).toFixed(1)} Q ${(-hw * 0.16).toFixed(1)},${(-h * 0.72).toFixed(1)} ${(-hw * 0.52).toFixed(1)},${(-h * 0.58).toFixed(1)} Z`;
-
-            // Texture granuleuse à l'intérieur du dépôt
-            const textureDots = [
-                [-0.58, 0.24, 1.1, true], [-0.34, 0.46, 1.2, false], [-0.14, 0.22, 1.3, true],
-                [0.08, 0.58, 1.1, false], [0.28, 0.32, 1.2, true], [0.52, 0.22, 1.1, true],
-                [-0.24, 0.68, 1.0, false], [0.40, 0.50, 1.0, true], [0.02, 0.34, 1.1, false]
-            ].map(([fx, fy, r, dark]) =>
-                `<circle cx="${(fx * hw).toFixed(1)}" cy="${(-fy * h).toFixed(1)}" r="${r}" fill="${dark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.34)'}" />`
-            ).join('');
-
-            // Quelques petits cristaux posés sur la crête du tas
-            const crestGrains = [
-                [-0.36, 0.82, 1.5], [-0.06, 0.96, 1.7], [0.24, 0.88, 1.4], [0.48, 0.68, 1.3]
-            ].map(([fx, fy, r]) =>
-                `<circle cx="${(fx * hw).toFixed(1)}" cy="${(-fy * h).toFixed(1)}" r="${r}" fill="${col}" stroke="rgba(0,0,0,0.42)" stroke-width="0.9" />`
-            ).join('');
-
-            return `
-              <path d="${heap}" fill="${col}" />
-              <path d="${shade}" fill="rgba(0,0,0,0.14)" />
-              <path d="${highlight}" fill="rgba(255,255,255,0.22)" />
-              ${textureDots}
-              <path d="${heap}" fill="none" stroke="rgba(0,0,0,0.48)" stroke-width="1.5" stroke-linejoin="round" />
-              ${crestGrains}
-            `;
         }
     },
 
