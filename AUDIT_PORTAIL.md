@@ -46,7 +46,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
 
 ## UX, Accessibilité & Hygiène du code
 
-- [ ] **4.1. Accessibilité HTML du portail**
+- [x] **4.1. Accessibilité HTML du portail**
   - **Fichier :** `index.html`
   - **À faire :**
     - Ajouter `lang="fr"` sur `<html>`.
