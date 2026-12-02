@@ -258,40 +258,38 @@ function setupGlobalShortcuts(actions = {}) {
     const key = event.key ? event.key.toLowerCase() : '';
     const code = event.code || '';
 
+    // Si une modale est actuellement ouverte, on bloque tous les raccourcis globaux de l'arrière-plan
+    const hasActiveModal = Array.from(document.querySelectorAll('.modal') || [])
+      .some(m => m.classList && m.classList.contains('is-active'));
+    if (hasActiveModal) {
+      return;
+    }
+
     // Touche Échap (Escape)
     if (key === 'escape') {
-      // Si une modale est actuellement ouverte, la touche Échap lui est réservée
-      const activeModals = Array.from(document.querySelectorAll('.modal') || []).filter(m => m.classList && m.classList.contains('is-active'));
-      if (activeModals.length > 0) {
-        return;
-      }
       if (typeof actions.onEscape === 'function') actions.onEscape();
       return; // On s'arrête là
     }
 
-    // Aide / Raccourcis clavier (F1 ou ? hors saisie et hors modale active)
+    // Aide / Raccourcis clavier (F1 ou ? hors saisie)
     if (typeof actions.onHelp === 'function') {
-      const hasActiveModal = Array.from(document.querySelectorAll('.modal') || [])
-        .some(m => m.classList && m.classList.contains('is-active'));
-      if (!hasActiveModal) {
-        if (event.key === 'F1' && !isCtrlOrCmd && !isAlt && !event.shiftKey) {
+      if (event.key === 'F1' && !isCtrlOrCmd && !isAlt && !event.shiftKey) {
+        event.preventDefault();
+        actions.onHelp();
+        return;
+      }
+      if (event.key === '?' && !isCtrlOrCmd && !isAlt) {
+        const activeEl = document.activeElement;
+        const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
+        const isTyping = tag === 'input' ||
+                         tag === 'textarea' ||
+                         tag === 'select' ||
+                         Boolean(activeEl?.isContentEditable) ||
+                         Boolean(activeEl?.closest?.('.handsontable, .CodeMirror'));
+        if (!isTyping) {
           event.preventDefault();
           actions.onHelp();
           return;
-        }
-        if (event.key === '?' && !isCtrlOrCmd && !isAlt) {
-          const activeEl = document.activeElement;
-          const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
-          const isTyping = tag === 'input' ||
-                           tag === 'textarea' ||
-                           tag === 'select' ||
-                           Boolean(activeEl?.isContentEditable) ||
-                           Boolean(activeEl?.closest?.('.handsontable, .CodeMirror'));
-          if (!isTyping) {
-            event.preventDefault();
-            actions.onHelp();
-            return;
-          }
         }
       }
     }

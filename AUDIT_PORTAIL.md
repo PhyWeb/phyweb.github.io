@@ -20,7 +20,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
   - **Problème :** Les accès à `$("#window-maximize-button").parentNode`, `$("#window-restore-button").parentNode` et `$("#window-minimize-button").addEventListener(...)` lèvent une `TypeError` si l'un des éléments est absent du DOM.
   - **Note :** `#window-close-button` dans `NavigationManager` est déjà protégé.
 
-- [ ] **3.3. Bloquer les raccourcis globaux lorsqu'une modale est ouverte**
+- [x] **3.3. Bloquer les raccourcis globaux lorsqu'une modale est ouverte**
   - **Fichier :** `common/common.js` (`setupGlobalShortcuts`)
   - **Problème :** `setupGlobalShortcuts` vérifie la présence d'une modale active uniquement pour `Escape` (et `onHelp`), pas pour `Ctrl+S`, `Ctrl+O`, `Ctrl+N`, `Ctrl+P`, `Ctrl+,` ni `Alt+1/2/3`.
   - **Correction :** Ignorer ces raccourcis si une `.modal.is-active` est ouverte.

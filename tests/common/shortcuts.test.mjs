@@ -437,5 +437,53 @@ describe('Aide raccourcis clavier (onHelp ? / F1 et shortcutsModal)', () => {
       global.__createElementOverride = null;
     }
   });
+
+  it('bloque tous les raccourcis globaux (Ctrl+S/O/N/P/,, Alt+1/2/3, Ctrl+Alt+N/D) lorsqu une modale est active', () => {
+    const prevQSA = global.document.querySelectorAll;
+    let triggered = 0;
+    const inc = () => { triggered++; };
+
+    const cleanup = setupGlobalShortcuts({
+      onSave: inc,
+      onOpen: inc,
+      onNew: inc,
+      onPrint: inc,
+      onSettings: inc,
+      onTab1: inc,
+      onTab2: inc,
+      onTab3: inc,
+      onDebug: inc,
+      onEscape: inc
+    });
+
+    try {
+      global.document.querySelectorAll = (sel) => sel === '.modal'
+        ? [{ classList: { contains: (c) => c === 'is-active' } }]
+        : [];
+
+      const events = [
+        new MockKeyboardEvent('keydown', { key: 's', ctrlKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'o', ctrlKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'n', ctrlKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'p', ctrlKey: true }),
+        new MockKeyboardEvent('keydown', { key: ',', ctrlKey: true }),
+        new MockKeyboardEvent('keydown', { key: '1', code: 'Digit1', altKey: true }),
+        new MockKeyboardEvent('keydown', { key: '2', code: 'Digit2', altKey: true }),
+        new MockKeyboardEvent('keydown', { key: '3', code: 'Digit3', altKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'n', ctrlKey: true, altKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'd', ctrlKey: true, altKey: true }),
+        new MockKeyboardEvent('keydown', { key: 'Escape' })
+      ];
+
+      for (const evt of events) {
+        global.document.dispatchEvent(evt);
+        assert.strictEqual(evt.defaultPrevented, false);
+      }
+      assert.strictEqual(triggered, 0, 'Aucun raccourci global ne doit se déclencher derrière une modale active');
+    } finally {
+      cleanup();
+      global.document.querySelectorAll = prevQSA;
+    }
+  });
 });
 
