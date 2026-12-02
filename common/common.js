@@ -935,7 +935,7 @@ async function aboutModal(_app){
           <div class="field-body">
             <div class="field">
               <div class="content pt-3">
-                <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank">phyweb.fr</a>.</p>
+                <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">phyweb.fr</a>.</p>
               </div>
             </div>
           </div>
@@ -1015,7 +1015,7 @@ async function aboutModal(_app){
   let year = d.getFullYear();
   alertModal({
     id: "about-modal",
-    title: "A propos de PhyWeb " + _app + " " + version,
+    title: ["À propos de PhyWeb", _app, version].filter(Boolean).join(" "),
     delete: true,
     width: "50rem",
     body: `<div class="field is-horizontal">
@@ -1043,7 +1043,7 @@ async function aboutModal(_app){
                 <div class="field">
                     <div class="content">
                         <p class="pt-3">
-                            <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank">Dépôt GitHub</a>
+                            <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
                         </p>
                     </div>
                 </div>
@@ -1070,7 +1070,7 @@ async function aboutModal(_app){
           <div class="field-body">
             <div class="field">
               <article class="message is-link">
-                <div class="message-header" id="licence-header" style="border-radius:6px">
+                <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
                   <a>PhyWeb ` + _app + ` Copyright (c) ` + year + ` Gaétan Walter</a>
                 </div>
                 <div class="message-body is-hidden" id="licence-body">
@@ -1109,6 +1109,9 @@ async function aboutModal(_app){
       try {
         const licensesUrl = new URL('./licenses.json', import.meta.url).href;
         const res = await fetch(licensesUrl);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data = await res.json();
         content.innerHTML = "";
         data.forEach(lib => {

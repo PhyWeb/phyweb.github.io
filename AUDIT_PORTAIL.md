@@ -53,7 +53,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
     - Corriger `<title>Phyweb</title>` en `PhyWeb`.
     - Remplacer les `<a class="button">` sans `href` (`#about-button`, `#window-minimize-button`, `#window-restore-button`, `#window-maximize-button`, `#window-close-button`) par des `<button type="button" aria-label="...">` pour les rendre atteignables au clavier (`Tab`) et lisibles par les lecteurs d'écran.
 
-- [ ] **4.2. Finitions de la modale « À propos »**
+- [x] **4.2. Finitions de la modale « À propos »**
   - **Fichier :** `common/common.js` (`aboutModal`)
   - **À faire :**
     - Corriger `"A propos de PhyWeb"` en `"À propos de PhyWeb"`.
