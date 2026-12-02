@@ -1354,6 +1354,65 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         const dropdown = document.getElementById('presets-dropdown');
         if (dropdown) dropdown.classList.remove('is-active');
+        return;
+    }
+
+    if (document.querySelector('.modal.is-active')) return;
+
+    const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+    const isCtrlOrCmd = (e.ctrlKey || e.metaKey) && !isAltGr;
+    const isAlt = e.altKey && !isAltGr;
+    const key = e.key || '';
+    const lowerKey = key.toLowerCase();
+    const code = e.code || '';
+
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName ? activeEl.tagName.toLowerCase() : '';
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(activeEl?.isContentEditable);
+
+    if (isCtrlOrCmd && !isAlt && !e.shiftKey) {
+        if (lowerKey === 's') {
+            e.preventDefault();
+            downloadImage();
+            return;
+        }
+        if (lowerKey === 'c') {
+            const hasSelection = Boolean(window.getSelection && window.getSelection().toString());
+            if (!isTyping && !hasSelection) {
+                e.preventDefault();
+                copyToClipboard();
+            }
+            return;
+        }
+    }
+
+    if (isCtrlOrCmd || isAlt || isAltGr || isTyping) return;
+
+    if (key === '+' || code === 'NumpadAdd') {
+        e.preventDefault();
+        const span = state.viewMaxNm - state.viewMinNm;
+        const center = (state.viewMinNm + state.viewMaxNm) / 2;
+        const newSpan = Math.max(3, span / 1.25);
+        setZoomRange(center - newSpan / 2, center + newSpan / 2, true);
+        return;
+    }
+
+    if (key === '-' || code === 'NumpadSubtract') {
+        e.preventDefault();
+        const span = state.viewMaxNm - state.viewMinNm;
+        const center = (state.viewMinNm + state.viewMaxNm) / 2;
+        const newSpan = Math.min(ABS_MAX_NM - ABS_MIN_NM, span * 1.25);
+        setZoomRange(center - newSpan / 2, center + newSpan / 2, true);
+        return;
+    }
+
+    if (key === '0' || code === 'Numpad0' || (code === 'Digit0' && !e.shiftKey)) {
+        e.preventDefault();
+        if (state.showUVIR) {
+            setZoomRange(ABS_MIN_NM, ABS_MAX_NM, true);
+        } else {
+            setZoomRange(LAMBDA_MIN_VISIBLE, LAMBDA_MAX_VISIBLE, true);
+        }
     }
 });
 

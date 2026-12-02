@@ -477,10 +477,14 @@ describe('ExchangeManager.checkStartupData - propagation du drapeau markAsSaved'
   it('transmet { markAsSaved: false } pour un transfert Web via IndexedDB et nettoie le store', async () => {
     delete window.electronAPI;
     const deletedKeys = [];
+    let currentTx = null;
     const fakeStore = {
       get: () => {
         const req = { result: '{"version":"3.0"}', onsuccess: null, onerror: null };
-        queueMicrotask(() => req.onsuccess?.());
+        queueMicrotask(() => {
+          req.onsuccess?.();
+          queueMicrotask(() => currentTx?.oncomplete?.());
+        });
         return req;
       },
       delete: (key) => {
@@ -489,9 +493,16 @@ describe('ExchangeManager.checkStartupData - propagation du drapeau markAsSaved'
     };
     const fakeDb = {
       objectStoreNames: { contains: () => true },
-      transaction: () => ({
-        objectStore: () => fakeStore
-      })
+      transaction: () => {
+        currentTx = {
+          objectStore: () => fakeStore,
+          oncomplete: null,
+          onerror: null,
+          onabort: null
+        };
+        return currentTx;
+      },
+      close: () => {}
     };
     global.indexedDB = {
       open: () => {

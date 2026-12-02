@@ -7,6 +7,7 @@ class MockKeyboardEvent extends Event {
   constructor(type, options = {}) {
     super(type, { cancelable: true });
     this.key = options.key || '';
+    this.code = options.code || '';
     this.ctrlKey = Boolean(options.ctrlKey);
     this.altKey = Boolean(options.altKey);
     this.shiftKey = Boolean(options.shiftKey);
@@ -604,5 +605,42 @@ describe('ModalManager - Raccourcis clavier (Entrée et Échap)', () => {
     assert.strictEqual(pageEscapeActionCalled, true, 'onEscape global doit être appelé quand aucune modale n est active');
 
     if (unregisterShortcuts) unregisterShortcuts();
+  });
+
+  it('setupGlobalShortcuts : Alt+1..9 supporte onTab générique (y compris AZERTY Digit et Numpad) et respecte onTab1..3', () => {
+    const called = [];
+    const unregister = setupGlobalShortcuts({
+      onTab1: () => called.push('specific-1'),
+      onTab: (n) => {
+        if (n === 5) return false;
+        called.push(`generic-${n}`);
+      }
+    });
+
+    try {
+      // Alt+1 en AZERTY (key='&', code='Digit1') -> onTab1 prioritaire
+      const evt1 = new MockKeyboardEvent('keydown', { key: '&', code: 'Digit1', altKey: true });
+      global.document.dispatchEvent(evt1);
+      assert.strictEqual(evt1.defaultPrevented, true);
+
+      // Alt+4 en AZERTY (key="'", code='Digit4') -> onTab(4)
+      const evt4 = new MockKeyboardEvent('keydown', { key: "'", code: 'Digit4', altKey: true });
+      global.document.dispatchEvent(evt4);
+      assert.strictEqual(evt4.defaultPrevented, true);
+
+      // Alt+Numpad7 -> onTab(7)
+      const evt7 = new MockKeyboardEvent('keydown', { key: '7', code: 'Numpad7', altKey: true });
+      global.document.dispatchEvent(evt7);
+      assert.strictEqual(evt7.defaultPrevented, true);
+
+      // Alt+5 quand onTab retourne false -> pas de preventDefault
+      const evt5 = new MockKeyboardEvent('keydown', { key: '(', code: 'Digit5', altKey: true });
+      global.document.dispatchEvent(evt5);
+      assert.strictEqual(evt5.defaultPrevented, false);
+
+      assert.deepStrictEqual(called, ['specific-1', 'generic-4', 'generic-7']);
+    } finally {
+      unregister();
+    }
   });
 });

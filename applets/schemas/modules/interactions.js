@@ -1104,6 +1104,16 @@ export function createInteractionsController(ctx) {
         else if (k === 'm') btnToggleSnap.click();
         else if (k === 'g') btnToggleGrid.click();
         else if (k === 'i') document.getElementById('btnToggleInspector')?.click();
+        else if (k === 'r' && store.selected.length > 0) {
+            const rotatable = store.getSelectedElements().filter(en => en.kind === 'item' && !en.el.locked);
+            if (rotatable.length > 0) {
+                e.preventDefault();
+                const delta = e.shiftKey ? -90 : 90;
+                for (const { el } of rotatable) {
+                    ctx.rotateItemBy(el, delta);
+                }
+            }
+        }
         else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && store.selected.length > 0) {
             const entries = store.getSelectedElements();
             const movable = entries.filter(en => !en.el.locked && (en.kind === 'item' || en.kind === 'label' || (en.kind === 'connector' && (!en.el.start.itemId || !en.el.end.itemId))));

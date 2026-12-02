@@ -1360,9 +1360,11 @@ if (document.readyState === 'loading') {
     initApp();
 }
 
-// Raccourcis clavier Enseignant / Debug (Ctrl + Flèches Gauche/Droite)
+// Raccourcis clavier Enseignant / Debug (Ctrl/Cmd + Flèches Gauche/Droite)
 document.addEventListener('keydown', (event) => {
-    if (event.ctrlKey && event.key === 'ArrowRight') {
+    const isAltGr = Boolean(event.getModifierState && event.getModifierState('AltGraph'));
+    const isCtrlOrCmd = (event.ctrlKey || event.metaKey) && !isAltGr;
+    if (isCtrlOrCmd && event.key === 'ArrowRight') {
         event.preventDefault();
         if (currentPart !== "") {
             if (currentStepIndex < STRUCTURE_TP[currentPart].length - 1) {
@@ -1375,7 +1377,7 @@ document.addEventListener('keydown', (event) => {
                 else renderHome();
             }
         }
-    } else if (event.ctrlKey && event.key === 'ArrowLeft') {
+    } else if (isCtrlOrCmd && event.key === 'ArrowLeft') {
         event.preventDefault();
         if (currentPart !== "") {
             if (currentStepIndex > 0) {

@@ -26,6 +26,14 @@ const openShortcutsModal = () => {
           { label: 'Fermer une fenêtre', keys: 'Échap' },
           { label: 'Raccourcis clavier', keys: ['?', 'F1'] }
         ]
+      },
+      {
+        title: 'Contrôle & Navigation',
+        items: [
+          { label: 'Pause / Reprise (Temps réel) ou Lecture / Arrêt', keys: 'Espace' },
+          { label: 'Lancer / Arrêter l’acquisition micro', keys: 'R' },
+          { label: 'Changer d’onglet', keys: 'Alt+1…9' }
+        ]
       }
     ]
   });
@@ -44,8 +52,80 @@ setupGlobalShortcuts({
   onOpen: () => {
     $("#menu-open-file-button").click();
   },
+  onTab: (tabNumber) => {
+    const idx = tabNumber - 1;
+    if (idx < 0 || idx >= tabManager.tabs.length) return false;
+    if (idx !== tabManager.activeTab) {
+      tabManager.onTabClicked(idx);
+    }
+  },
   onHelp: openShortcutsModal,
   onDebug: () => {
+  }
+});
+
+// Raccourcis clavier spécifiques à Audio (Espace, R)
+document.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+
+  const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || isAltGr) return;
+
+  // Ne rien faire si une modale est active
+  if (document.querySelector('.modal.is-active')) return;
+
+  // Ne rien faire si l'utilisateur saisit dans un champ
+  const activeEl = document.activeElement;
+  const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
+  const isTyping = tag === 'input' ||
+                   tag === 'textarea' ||
+                   tag === 'select' ||
+                   Boolean(activeEl?.isContentEditable);
+  if (isTyping) return;
+
+  if (e.key === ' ' || e.code === 'Space') {
+    if (tabManager.activeTab === 0) {
+      e.preventDefault();
+      $("#pause-button")?.click();
+    } else if (tabManager.activeTab === 1) {
+      const stopBtn = $("#rec-stop-button");
+      const playBtn = $("#rec-play-button");
+      if (stopBtn && !stopBtn.classList.contains("is-hidden")) {
+        e.preventDefault();
+        stopBtn.click();
+      } else if (recWaveData && playBtn && !playBtn.classList.contains("is-hidden") && !playBtn.disabled) {
+        e.preventDefault();
+        playBtn.click();
+      }
+    } else if (tabManager.activeTab >= 2) {
+      const stopBtn = $("#sav-stop-button");
+      const playBtn = $("#sav-play-button");
+      if (stopBtn && !stopBtn.classList.contains("is-hidden")) {
+        e.preventDefault();
+        stopBtn.click();
+      } else if (saves[tabManager.activeTab - 2] && playBtn && !playBtn.classList.contains("is-hidden") && !playBtn.disabled) {
+        e.preventDefault();
+        playBtn.click();
+      }
+    }
+    return;
+  }
+
+  if (e.key && e.key.toLowerCase() === 'r') {
+    const stopSampleBtn = $("#stop-sample-button");
+    const sampleBtn = $("#sample-button");
+    const micPanel = $("#mic-panel");
+    if (stopSampleBtn && !stopSampleBtn.classList.contains("is-hidden")) {
+      e.preventDefault();
+      stopSampleBtn.click();
+    } else if (
+      tabManager.activeTab === 1 &&
+      micPanel && !micPanel.classList.contains("is-hidden") &&
+      sampleBtn && !sampleBtn.classList.contains("is-hidden") && !sampleBtn.disabled
+    ) {
+      e.preventDefault();
+      sampleBtn.click();
+    }
   }
 });
 

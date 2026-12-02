@@ -249,6 +249,7 @@ function enforceIntegerInputs(){
  * @param {Function} [actions.onTab1] - Fonction appelée lors de Alt+1
  * @param {Function} [actions.onTab2] - Fonction appelée lors de Alt+2
  * @param {Function} [actions.onTab3] - Fonction appelée lors de Alt+3
+ * @param {Function} [actions.onTab] - Fonction générique appelée lors de Alt+1..9 avec le numéro d'onglet (1-based)
  */
 function setupGlobalShortcuts(actions = {}) {
   const keydownListener = (event) => {
@@ -332,12 +333,24 @@ function setupGlobalShortcuts(actions = {}) {
 
     // Raccourcis avec Alt (sans Ctrl) — utilise aussi event.code pour supporter les claviers AZERTY sans pavé numérique
     if (isAlt && !isCtrlOrCmd) {
-      if (code === 'Digit1' || code === 'Numpad1' || key === '1') {
-        if (typeof actions.onTab1 === 'function') { event.preventDefault(); actions.onTab1(); }
-      } else if (code === 'Digit2' || code === 'Numpad2' || key === '2') {
-        if (typeof actions.onTab2 === 'function') { event.preventDefault(); actions.onTab2(); }
-      } else if (code === 'Digit3' || code === 'Numpad3' || key === '3') {
-        if (typeof actions.onTab3 === 'function') { event.preventDefault(); actions.onTab3(); }
+      let tabNumber = null;
+      const digitMatch = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+      if (digitMatch) {
+        tabNumber = parseInt(digitMatch[1], 10);
+      } else if (/^[1-9]$/.test(key)) {
+        tabNumber = parseInt(key, 10);
+      }
+
+      if (tabNumber !== null) {
+        const specificHandler = actions[`onTab${tabNumber}`];
+        if (typeof specificHandler === 'function') {
+          event.preventDefault();
+          specificHandler();
+        } else if (typeof actions.onTab === 'function') {
+          if (actions.onTab(tabNumber) !== false) {
+            event.preventDefault();
+          }
+        }
       }
     }
 

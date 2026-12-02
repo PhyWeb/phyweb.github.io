@@ -38,6 +38,7 @@ const openShortcutsModal = () => {
         items: [
           { label: 'Ouvrir une vidéo', keys: ['Ctrl+O', 'Ctrl+N'] },
           { label: 'Sauvegarder', keys: 'Ctrl+S' },
+          { label: 'Envoyer vers Grapher', keys: 'Ctrl+Maj+G' },
           { label: 'Paramètres', keys: 'Ctrl+,' },
           { label: 'Onglet Étalonnage', keys: 'Alt+1' },
           { label: 'Onglet Mesures', keys: 'Alt+2' },
@@ -54,6 +55,7 @@ const openShortcutsModal = () => {
           { label: 'Avancer / reculer de 10 images', keys: ['Maj+Flèches', 'Page↓ / Page↑'] },
           { label: 'Première / dernière image', keys: ['Début', 'Fin'] },
           { label: 'Activer / masquer la loupe', keys: ['L', 'M'] },
+          { label: 'Afficher / masquer les coordonnées', keys: 'C' },
           { label: 'Annuler le dernier point', keys: 'Ctrl+Z' },
           { label: 'Effacer le point de l’image', keys: ['Suppr', 'Retour'] }
         ]
@@ -476,8 +478,35 @@ $("#frame-scrubber")?.addEventListener("change", (e) => {
   e.target.blur?.();
 });
 
-// RACCOURCIS CLAVIER DU LECTEUR
+// RACCOURCIS CLAVIER DU LECTEUR ET DE L'INTERFACE
 document.addEventListener('keydown', (e) => {
+  const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+  const isCtrlOrCmd = (e.ctrlKey || e.metaKey) && !isAltGr;
+  const isAlt = e.altKey && !isAltGr;
+  const key = e.key ? e.key.toLowerCase() : '';
+
+  if (!e.repeat && !isCalibrating() && !document.querySelector('.modal.is-active')) {
+    if (isCtrlOrCmd && e.shiftKey && !isAlt && key === 'g') {
+      e.preventDefault();
+      $("#send-to-grapher-button")?.click();
+      return;
+    }
+
+    if (!isCtrlOrCmd && !isAlt && !e.shiftKey && !isAltGr && key === 'c' && player.decodedVideo) {
+      const activeEl = document.activeElement;
+      const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
+      const isTyping = tag === 'input' ||
+                       tag === 'textarea' ||
+                       tag === 'select' ||
+                       Boolean(activeEl?.isContentEditable);
+      if (!isTyping) {
+        e.preventDefault();
+        $("#toggle-coordinates-button")?.click();
+        return;
+      }
+    }
+  }
+
   player.handleKeydown(e);
 });
 

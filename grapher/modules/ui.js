@@ -145,6 +145,9 @@ export default class UIManager {
               { label: 'Onglet Grapheur', keys: 'Alt+2' },
               { label: 'Onglet Calculs', keys: 'Alt+3' },
               { label: 'Exécuter les calculs', keys: 'Ctrl+Entrée' },
+              { label: 'Zoom avant / arrière', keys: ['+', '-'] },
+              { label: 'Zoom automatique', keys: '0' },
+              { label: 'Panneau de modélisation', keys: 'M' },
               { label: 'Supprimer le point sélectionné', keys: ['Suppr', 'Retour'] },
               { label: 'Quitter outil / fermer modale', keys: 'Échap' }
             ]
@@ -239,29 +242,29 @@ export default class UIManager {
       }
     });
 
-    // Gestion de la suppression d'un point sélectionné dans le grapheur via la touche "Suppr" ou "Backspace"
+    // Raccourcis clavier de l'onglet Grapheur (Suppr/Backspace, +, -, 0, M)
     document.addEventListener('keydown', (e) => {
+      // SÉCURITÉ 1 : Ne rien faire si l'utilisateur écrit dans un champ
+      const activeElement = document.activeElement;
+      const activeTagName = activeElement ? activeElement.tagName.toLowerCase() : '';
+      
+      const isTyping = activeTagName === 'input' || 
+                       activeTagName === 'textarea' || 
+                       activeTagName === 'select' ||
+                       Boolean(activeElement && activeElement.isContentEditable) ||
+                       Boolean(activeElement && activeElement.closest?.('.handsontable, .CodeMirror')); 
+                       
+      if (isTyping) return;
+
+      // SÉCURITÉ 2 : Ne rien faire si une modale (Bulma) est actuellement ouverte
+      const isModalOpen = document.querySelector('.modal.is-active') !== null;
+      if (isModalOpen) return;
+
+      // SÉCURITÉ 3 : Ne rien faire si on n'est pas sur l'onglet du grapheur
+      const isGrapherTabActive = Boolean(document.querySelector('#grapheur-tab')?.classList?.contains('is-active'));
+      if (!isGrapherTabActive) return;
+
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        
-        // SÉCURITÉ 1 : Ne rien faire si l'utilisateur écrit dans un champ
-        const activeElement = document.activeElement;
-        const activeTagName = activeElement ? activeElement.tagName.toLowerCase() : '';
-        
-        const isTyping = activeTagName === 'input' || 
-                         activeTagName === 'textarea' || 
-                         (activeElement && activeElement.isContentEditable) ||
-                         (activeElement && activeElement.closest('.handsontable')); 
-                         
-        if (isTyping) return;
-
-        // SÉCURITÉ 2 : Ne rien faire si une modale (Bulma) est actuellement ouverte
-        const isModalOpen = document.querySelector('.modal.is-active') !== null;
-        if (isModalOpen) return;
-
-        // SÉCURITÉ 3 : Ne rien faire si on n'est pas sur l'onglet du grapheur
-        const isGrapherTabActive = document.querySelector('#grapheur-tab').classList.contains('is-active');
-        if (!isGrapherTabActive) return;
-
         // Ignorer si un outil de réticule ou de mesure est actif
         if (this.grapher?.crosshairMode !== null) return;
 
@@ -282,6 +285,41 @@ export default class UIManager {
               this.app.deleteRow(actualRow, 1);
             }
           }
+        }
+        return;
+      }
+
+      const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+      if (e.ctrlKey || e.metaKey || e.altKey || isAltGr) return;
+
+      const key = e.key || '';
+      const code = e.code || '';
+
+      if (key === '+' || code === 'NumpadAdd') {
+        e.preventDefault();
+        this.clearActiveTool();
+        this.grapher?.zoom?.('in');
+        return;
+      }
+
+      if (key === '-' || code === 'NumpadSubtract') {
+        e.preventDefault();
+        this.clearActiveTool();
+        this.grapher?.zoom?.('out');
+        return;
+      }
+
+      if (key === '0' || code === 'Numpad0' || (code === 'Digit0' && !e.shiftKey)) {
+        e.preventDefault();
+        this.grapher?.resetZoom?.();
+        return;
+      }
+
+      if (!e.shiftKey && !e.repeat && key.toLowerCase() === 'm') {
+        const expandBtn = document.querySelector('#expand-modelisation-button');
+        if (expandBtn) {
+          e.preventDefault();
+          expandBtn.click();
         }
       }
     });

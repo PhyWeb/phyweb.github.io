@@ -801,6 +801,31 @@ function render() {
     buildLanesUI();
     updateCanvasDimensions();
     render();
+
+    // Raccourcis clavier (Ctrl/Cmd+S télécharger PNG, Ctrl/Cmd+C copier chromatogramme HD)
+    document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.modal.is-active')) return;
+        const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+        const isCtrlOrCmd = (e.ctrlKey || e.metaKey) && !isAltGr;
+        if (!isCtrlOrCmd || e.altKey || e.shiftKey) return;
+
+        const key = e.key ? e.key.toLowerCase() : '';
+        if (key === 's') {
+            e.preventDefault();
+            downloadImage();
+            return;
+        }
+        if (key === 'c') {
+            const activeEl = document.activeElement;
+            const tag = activeEl?.tagName ? activeEl.tagName.toLowerCase() : '';
+            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(activeEl?.isContentEditable);
+            const hasSelection = Boolean(window.getSelection && window.getSelection().toString());
+            if (!isTyping && !hasSelection) {
+                e.preventDefault();
+                copyToClipboard();
+            }
+        }
+    });
     
 </script>
 </body>

@@ -1036,8 +1036,10 @@ window.onload = () => { renderHome(); };
 // ECOUTEURS GLOBAUX (RACCOURCIS CLAVIER)
 // ==========================================
 document.addEventListener('keydown', (event) => {
-    // Navigation rapide (pour les professeurs / débuggage) avec "Ctrl + Flèches"
-    if (event.ctrlKey && event.key === 'ArrowRight') {
+    // Navigation rapide (pour les professeurs / débuggage) avec "Ctrl/Cmd + Flèches"
+    const isAltGr = Boolean(event.getModifierState && event.getModifierState('AltGraph'));
+    const isCtrlOrCmd = (event.ctrlKey || event.metaKey) && !isAltGr;
+    if (isCtrlOrCmd && event.key === 'ArrowRight') {
         event.preventDefault();
         if (currentPart !== "") {
             if (currentStepIndex < STRUCTURE_TP[currentPart].length - 1) {
@@ -1047,7 +1049,7 @@ document.addEventListener('keydown', (event) => {
                 renderHome();
             }
         }
-    } else if (event.ctrlKey && event.key === 'ArrowLeft') {
+    } else if (isCtrlOrCmd && event.key === 'ArrowLeft') {
         event.preventDefault();
         if (currentPart !== "") {
             if (currentStepIndex > 0) {
