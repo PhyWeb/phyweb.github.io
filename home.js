@@ -1,6 +1,4 @@
-import {Common, alertModal, NavigationManager} from "./common/common.js"
-
-const $ = document.querySelector.bind(document);
+import { Common, NavigationManager } from "./common/common.js";
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialisation commune

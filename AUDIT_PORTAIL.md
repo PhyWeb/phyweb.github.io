@@ -74,7 +74,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
     - Ajouter les types MIME manquants (`pws`, `svg`, `png`, `jpg`, `json`, avec fallback `application/octet-stream`).
     - Augmenter le délai avant `URL.revokeObjectURL(url)` (ex. `60000 ms` au lieu de `1000 ms`).
 
-- [ ] **4.5. Hygiène du dépôt**
+- [x] **4.5. Hygiène du dépôt**
   - **Fichiers :** `home.js`, `test/`, `scratch/`
   - **À faire :**
     - Supprimer l'import `alertModal` et la constante `$` inutilisés dans `home.js`.
