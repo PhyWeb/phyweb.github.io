@@ -33,7 +33,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
     - Vérifier `fs.existsSync(filePath)` sur l'argument CLI `.pw`/`.pws`, gérer `app.requestSingleInstanceLock()` (`second-instance`) et `app.on('open-file', ...)` (macOS), et informer l'utilisateur en cas d'échec de lecture du fichier.
     - Supprimer l'import inutilisé `globalShortcut`.
 
-- [ ] **3.5. Compléter et fiabiliser `404.html`**
+- [x] **3.5. Compléter et fiabiliser `404.html`**
   - **Fichier :** `404.html`
   - **Problème :** Manque `<meta charset="utf-8">`, `<meta name="viewport">`, `<title>` et un lien de retour vers `/`. Les comparaisons d'URL sont sensibles à la casse et il manque les raccourcis `/force` (`/forces`) et `/schemas` (`/schema`).
 
