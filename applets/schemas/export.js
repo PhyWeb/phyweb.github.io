@@ -1,5 +1,6 @@
 // Rendu SVG autonome et fonctions d'export (SVG, PNG HD, Presse-papier, JSON)
 import { getCatalogItem, SVG_SHARED_STYLES } from './catalog.js';
+import { SGH_PICTOGRAMS } from './sgh.js';
 import { localToWorld, computeConnectorGeometry } from './snapping.js';
 import { resolveConnectorEndpoints } from './state.js';
 
@@ -126,16 +127,55 @@ function measureTextWidth(lines, fs, bold, italic) {
     return maxLen * fs * 0.58;
 }
 
+function computeSghClusterLayout(count, pictoSize) {
+    if (count <= 0) return { width: 0, height: 0, offsets: [] };
+    const stepX = pictoSize * 1.12;
+    if (count < 3) {
+        const offsets = Array.from({ length: count }, (_, i) => ({
+            dx: (i - (count - 1) / 2) * stepX,
+            dy: 0
+        }));
+        return {
+            width: (count - 1) * stepX + pictoSize,
+            height: pictoSize,
+            offsets
+        };
+    }
+    const halfX = stepX / 2;
+    const stepY = pictoSize * 0.56;
+    const topCount = Math.ceil(count / 2);
+    const botCount = Math.floor(count / 2);
+    const maxX = Math.max((topCount - 1) * stepX, (botCount - 1) * stepX + halfX);
+    const midX = maxX / 2;
+    const offsets = [];
+    for (let i = 0; i < topCount; i++) {
+        offsets.push({ dx: i * stepX - midX, dy: -stepY / 2 });
+    }
+    for (let j = 0; j < botCount; j++) {
+        offsets.push({ dx: j * stepX + halfX - midX, dy: stepY / 2 });
+    }
+    return {
+        width: maxX + pictoSize,
+        height: stepY + pictoSize,
+        offsets
+    };
+}
+
 /**
  * Calcule la géométrie estimée (ou mesurée exactement dans le navigateur) d'une légende.
  */
 export function getLabelMetrics(lbl, options = {}) {
     const fs = Number(lbl.fontSize) || 16;
-    const lines = String(lbl.text || '').split('\n');
+    const rawText = String(lbl.text || '');
+    const lines = rawText.split('\n');
     const lineHeight = fs * 1.25;
-    const rawTextW = measureTextWidth(lines, fs, Boolean(lbl.bold), Boolean(lbl.italic));
+    const sghList = Array.isArray(lbl.sgh)
+        ? lbl.sgh.filter(code => Boolean(SGH_PICTOGRAMS[code]))
+        : [];
+    const hasText = rawText.trim().length > 0 || Boolean(options?.blankLabels) || sghList.length === 0;
+    const rawTextW = hasText ? measureTextWidth(lines, fs, Boolean(lbl.bold), Boolean(lbl.italic)) : 0;
     const textW = options?.blankLabels ? Math.max(rawTextW, 48) : rawTextW;
-    const textH = (lines.length - 1) * lineHeight + fs;
+    const textH = hasText ? ((lines.length - 1) * lineHeight + fs) : 0;
     const align = lbl.align === 'center' || lbl.align === 'right' ? lbl.align : 'left';
     const hasBox = Boolean(lbl.bgEnabled || lbl.borderEnabled);
     const padX = hasBox ? 8 : 0;
@@ -146,10 +186,64 @@ export function getLabelMetrics(lbl, options = {}) {
     else if (align === 'right') textLeft = lbl.x - textW;
 
     const textTop = lbl.y - fs * 0.88;
-    const boxX = textLeft - padX;
-    const boxY = textTop - padY;
-    const boxW = textW + padX * 2;
-    const boxH = textH + padY * 2;
+
+    let contentLeft = textLeft;
+    let contentTop = textTop;
+    let contentW = textW;
+    let contentH = textH;
+    const sghPos = (lbl.sghPos === 'left' || lbl.sghPos === 'right') ? lbl.sghPos : 'bottom';
+    let pictoSize = 0;
+    let sghW = 0;
+    let sghH = 0;
+    let sghCenterX = 0;
+    let sghCenterY = 0;
+
+    if (sghList.length > 0) {
+        pictoSize = Math.max(18, Math.round(fs * 1.45));
+        const layout = computeSghClusterLayout(sghList.length, pictoSize);
+        sghW = layout.width;
+        sghH = layout.height;
+
+        if (!hasText) {
+            contentW = sghW;
+            contentH = sghH;
+            contentTop = textTop;
+            contentLeft = align === 'center' ? lbl.x - sghW / 2 : (align === 'right' ? lbl.x - sghW : lbl.x);
+            sghCenterX = contentLeft + sghW / 2;
+            sghCenterY = contentTop + sghH / 2;
+        } else if (sghPos === 'bottom') {
+            const gap = 6;
+            contentW = Math.max(textW, sghW);
+            contentH = textH + gap + sghH;
+            contentTop = textTop;
+            contentLeft = align === 'center' ? lbl.x - contentW / 2 : (align === 'right' ? lbl.x - contentW : lbl.x);
+            sghCenterX = contentLeft + contentW / 2;
+            sghCenterY = textTop + textH + gap + sghH / 2;
+        } else if (sghPos === 'right') {
+            const gap = 8;
+            const midY = textTop + textH / 2;
+            contentW = textW + gap + sghW;
+            contentH = Math.max(textH, sghH);
+            contentTop = midY - contentH / 2;
+            contentLeft = textLeft;
+            sghCenterX = textLeft + textW + gap + sghW / 2;
+            sghCenterY = midY;
+        } else {
+            const gap = 8;
+            const midY = textTop + textH / 2;
+            contentW = sghW + gap + textW;
+            contentH = Math.max(textH, sghH);
+            contentTop = midY - contentH / 2;
+            contentLeft = textLeft - gap - sghW;
+            sghCenterX = textLeft - gap - sghW / 2;
+            sghCenterY = midY;
+        }
+    }
+
+    const boxX = contentLeft - padX;
+    const boxY = contentTop - padY;
+    const boxW = contentW + padX * 2;
+    const boxH = contentH + padY * 2;
 
     return {
         fs,
@@ -157,10 +251,18 @@ export function getLabelMetrics(lbl, options = {}) {
         lineHeight,
         align,
         textAnchor: align === 'center' ? 'middle' : (align === 'right' ? 'end' : 'start'),
+        hasText,
         textLeft,
         textTop,
         textW,
         textH,
+        sghList,
+        sghPos,
+        pictoSize,
+        sghW,
+        sghH,
+        sghCenterX,
+        sghCenterY,
         hasBox,
         boxX,
         boxY,
@@ -174,16 +276,16 @@ export function getLabelMetrics(lbl, options = {}) {
  */
 export function getLabelLeaderAnchor(lbl, options = {}) {
     const m = getLabelMetrics(lbl, options);
-    const { fs, hasBox, boxX, boxY, boxW, boxH } = m;
+    const { fs, hasBox, boxX, boxY, boxW, boxH, sghList } = m;
     const gap = hasBox ? 0 : 6;
-    const midY = lbl.y - fs * 0.35;
+    const midY = sghList.length > 0 ? (boxY + boxH / 2) : (lbl.y - fs * 0.35);
     if (lbl.targetX < boxX) {
         return { side: 'left', startX: boxX - gap, startY: midY, metrics: m };
     }
     if (lbl.targetX > boxX + boxW) {
         return { side: 'right', startX: boxX + boxW + gap, startY: midY, metrics: m };
     }
-    if (lbl.targetY < lbl.y - fs * 0.5) {
+    if (lbl.targetY < boxY + boxH / 2) {
         return { side: 'top', startX: boxX + boxW / 2, startY: boxY - (hasBox ? 0 : 4), metrics: m };
     }
     return { side: 'bottom', startX: boxX + boxW / 2, startY: boxY + boxH + (hasBox ? 0 : 4), metrics: m };
@@ -258,28 +360,46 @@ export function renderLabelSVG(lbl, options = {}) {
         boxSvg = `<rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" rx="5" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${strokeWidthAttr}" />`;
     }
 
+    let sghSvg = '';
+    if (m.sghList.length > 0) {
+        const { sghList, pictoSize, sghCenterX, sghCenterY } = m;
+        const layout = computeSghClusterLayout(sghList.length, pictoSize);
+        sghSvg = sghList.map((code, i) => {
+            const picto = SGH_PICTOGRAMS[code];
+            if (!picto) return '';
+            const cx = sghCenterX + layout.offsets[i].dx;
+            const cy = sghCenterY + layout.offsets[i].dy;
+            return `<g data-label-sgh="${esc(code)}" transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})"><svg x="${(-pictoSize / 2).toFixed(1)}" y="${(-pictoSize / 2).toFixed(1)}" width="${pictoSize.toFixed(1)}" height="${pictoSize.toFixed(1)}" viewBox="${picto.viewBox}">${picto.content}</svg></g>`;
+        }).join('');
+    }
+
     if (blankLabels) {
         const x1 = textLeft.toFixed(1);
         const x2 = (textLeft + Math.max(textW, 48)).toFixed(1);
-        const blankLines = lines.map((_, i) => {
+        const blankLines = m.hasText ? lines.map((_, i) => {
             const ly = (lbl.y + i * lineHeight - 2).toFixed(1);
             return `<line x1="${x1}" y1="${ly}" x2="${x2}" y2="${ly}" stroke="#64748b" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round" />`;
-        }).join('');
+        }).join('') : '';
         return `
       ${leaderSvg}
       ${boxSvg}
       ${blankLines}
+      ${sghSvg}
     `;
     }
 
-    const tspans = lines.map((line, i) =>
-        `<tspan x="${lbl.x}" dy="${i === 0 ? 0 : lineHeight.toFixed(1)}">${esc(line)}</tspan>`
-    ).join('');
+    const textSvg = m.hasText ? (() => {
+        const tspans = lines.map((line, i) =>
+            `<tspan x="${lbl.x}" dy="${i === 0 ? 0 : lineHeight.toFixed(1)}">${esc(line)}</tspan>`
+        ).join('');
+        return `<text x="${lbl.x}" y="${lbl.y}" text-anchor="${textAnchor}" fill="${color}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${fs}" font-weight="${weight}" font-style="${style}">${tspans}</text>`;
+    })() : '';
 
     return `
       ${leaderSvg}
       ${boxSvg}
-      <text x="${lbl.x}" y="${lbl.y}" text-anchor="${textAnchor}" fill="${color}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${fs}" font-weight="${weight}" font-style="${style}">${tspans}</text>
+      ${textSvg}
+      ${sghSvg}
     `;
 }
 

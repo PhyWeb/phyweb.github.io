@@ -25,6 +25,8 @@
 
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
+    annotations textuelles
+
 # Applets
     ajouter des a propos ?
     

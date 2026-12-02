@@ -1,5 +1,6 @@
 // Panneau de propriétés à droite (Inspecteur : Scène, Multi-sélection, Objet, Connecteur, Légende)
-import { getCatalogItem, SOLID_STYLE_DEFAULT_COLORS } from '../catalog.js';
+import { getCatalogItem, SOLID_STYLE_DEFAULT_COLORS, SGH_OPTIONS } from '../catalog.js';
+import { SGH_PICTOGRAMS } from '../sgh.js';
 import { localToWorld, normalizeAngle } from '../snapping.js';
 
 export const LABEL_SYMBOLS = [
@@ -269,6 +270,8 @@ export function createInspectorController(ctx) {
                     specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="checkbox" data-prop="${field.key}" ${val ? 'checked' : ''}></div>`;
                 } else if (field.type === 'text') {
                     specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="text" class="prop-input" style="max-width:130px" data-prop="${field.key}" value="${escHtml(val ?? '')}" placeholder="${escHtml(field.placeholder || '')}"></div>`;
+                } else if (field.type === 'textarea') {
+                    specificHtml += `<div style="display:flex;flex-direction:column;gap:4px"><label style="font-size:0.8rem;font-weight:600;color:#334155">${field.label}</label><textarea class="prop-textarea" rows="${field.rows || 2}" style="min-height:42px" data-prop="${field.key}" placeholder="${escHtml(field.placeholder || '')}">${escHtml(val ?? '')}</textarea></div>`;
                 } else if (field.type === 'color') {
                     const swatches = (field.presets || []).map(pr =>
                         `<button type="button" class="color-swatch ${val === pr.color ? 'is-selected' : ''}" data-color-prop="${field.key}" data-color-val="${pr.color}" style="background:${pr.color}" title="${pr.label}"></button>`
@@ -372,7 +375,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.querySelectorAll('[data-prop]').forEach(input => {
             const key = input.dataset.prop;
             const field = schema.find(f => f.key === key);
-            const isContinuous = input.type === 'range' || input.type === 'text' || input.type === 'color';
+            const isContinuous = input.type === 'range' || input.type === 'text' || input.type === 'color' || input.tagName === 'TEXTAREA';
             const eventName = isContinuous ? 'input' : 'change';
             let historyPushed = false;
             let needsRerenderOnRelease = false;
@@ -423,7 +426,7 @@ export function createInspectorController(ctx) {
                         renderInspector();
                     }
                 });
-                if (input.type === 'text') {
+                if (input.type === 'text' || input.tagName === 'TEXTAREA') {
                     input.addEventListener('blur', () => { historyPushed = false; });
                 }
             }
@@ -748,6 +751,9 @@ export function createInspectorController(ctx) {
         d.arrowHead = Boolean(lbl.arrowHead);
     }
 
+    let labelSymbolsOpen = false;
+    let labelSghOpen = false;
+
     function renderLabelInspector(lbl) {
         inspectorTitleEl.innerHTML = '<i class="fas fa-font mr-1"></i> Légende';
         const align = lbl.align === 'center' || lbl.align === 'right' ? lbl.align : 'left';
@@ -756,6 +762,14 @@ export function createInspectorController(ctx) {
             `<button type="button" class="symbol-btn" data-symbol="${s.ch}" title="${s.title}">${s.ch}</button>`
         ).join('');
         const isLocked = Boolean(lbl.locked);
+        const activeSgh = Array.isArray(lbl.sgh) ? lbl.sgh : [];
+        const sghPos = (lbl.sghPos === 'left' || lbl.sghPos === 'right') ? lbl.sghPos : 'bottom';
+        const sghButtons = SGH_OPTIONS.filter(o => o.value !== 'none').map(o => {
+            const picto = SGH_PICTOGRAMS[o.value];
+            const isSel = activeSgh.includes(o.value);
+            return `<button type="button" class="sgh-btn ${isSel ? 'is-active' : ''}" data-lbl-sgh="${o.value}" title="${o.label}"><svg width="22" height="22" viewBox="${picto.viewBox}">${picto.content}</svg></button>`;
+        }).join('');
+        const showSghOpen = labelSghOpen || activeSgh.length > 0;
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
@@ -767,48 +781,52 @@ export function createInspectorController(ctx) {
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Texte</div>
-            <textarea class="prop-textarea" data-prop="text">${escHtml(lbl.text || '')}</textarea>
-            <div class="symbol-palette" aria-label="Symboles scientifiques">${symbolButtons}</div>
+            <textarea class="prop-textarea" rows="2" style="min-height:44px" data-prop="text">${escHtml(lbl.text || '')}</textarea>
+            <details class="prop-details" id="detLblSymbols" ${labelSymbolsOpen ? 'open' : ''}>
+              <summary>Symboles <span class="prop-details-hint">₀ ₁ ⁺ ⁻ °C → …</span></summary>
+              <div class="symbol-palette" aria-label="Symboles scientifiques">${symbolButtons}</div>
+            </details>
             <div class="prop-row">
-              <label>Taille police</label>
+              <label>Taille</label>
               <div class="prop-range-wrap">
                 <input type="range" id="inpFontSize" min="10" max="36" step="1" value="${lbl.fontSize ?? 20}">
                 <span class="prop-val" id="valFontSize">${lbl.fontSize ?? 20}px</span>
               </div>
             </div>
-            <div class="prop-row">
-              <label>Couleur</label>
-              <input type="color" class="color-picker-native" id="inpLblColor" value="${lbl.color || '#1e293b'}">
-            </div>
-            <div class="btn-row">
-              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnBold"><i class="fas fa-bold"></i> Gras</button>
-              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnItalic"><i class="fas fa-italic"></i> Italique</button>
-            </div>
-            <div class="btn-row">
+            <div class="btn-row" style="align-items:center">
+              <input type="color" class="color-picker-native" id="inpLblColor" value="${lbl.color || '#1e293b'}" title="Couleur du texte" style="flex:0 0 auto">
+              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnBold" title="Gras"><i class="fas fa-bold"></i></button>
+              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnItalic" title="Italique"><i class="fas fa-italic"></i></button>
               <button class="mini-btn ${align === 'left' ? 'is-active' : ''}" data-lbl-align="left" title="Aligner à gauche"><i class="fas fa-align-left"></i></button>
               <button class="mini-btn ${align === 'center' ? 'is-active' : ''}" data-lbl-align="center" title="Centrer"><i class="fas fa-align-center"></i></button>
               <button class="mini-btn ${align === 'right' ? 'is-active' : ''}" data-lbl-align="right" title="Aligner à droite"><i class="fas fa-align-right"></i></button>
             </div>
           </div>
           <div class="prop-section">
-            <div class="prop-section-title">Étiquette (Fond & Cadre)</div>
+            <div class="prop-section-title">Étiquette & SGH</div>
             <div class="prop-row">
-              <label for="chkLblBg">Fond</label>
-              <div style="display:flex; align-items:center; gap:6px">
-                ${lbl.bgEnabled ? `<input type="color" class="color-picker-native" id="inpLblBgColor" value="${lbl.bgColor || '#ffffff'}" title="Couleur du fond">` : ''}
-                <input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''}>
-              </div>
+              <label class="prop-inline-check"><input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''}> Fond${lbl.bgEnabled ? ` <input type="color" class="color-picker-native" id="inpLblBgColor" value="${lbl.bgColor || '#ffffff'}" title="Couleur du fond">` : ''}</label>
+              <label class="prop-inline-check"><input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''}> Cadre</label>
             </div>
-            <div class="prop-row">
-              <label for="chkLblBorder">Cadre</label>
-              <input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''}>
-            </div>
+            <details class="prop-details" id="detLblSgh" ${showSghOpen ? 'open' : ''}>
+              <summary>Pictogrammes SGH${activeSgh.length > 0 ? ` <span class="prop-details-badge">${activeSgh.length}</span>` : ''}</summary>
+              <div class="sgh-palette" aria-label="Pictogrammes SGH">${sghButtons}</div>
+              ${activeSgh.length > 0 ? `
+              <div class="prop-row" style="margin-top:6px">
+                <label for="selLblSghPos">Position</label>
+                <select class="prop-select" id="selLblSghPos">
+                  <option value="bottom" ${sghPos === 'bottom' ? 'selected' : ''}>Dessous</option>
+                  <option value="left" ${sghPos === 'left' ? 'selected' : ''}>À gauche</option>
+                  <option value="right" ${sghPos === 'right' ? 'selected' : ''}>À droite</option>
+                </select>
+              </div>` : ''}
+            </details>
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Ligne de rappel</div>
             <div class="prop-row">
-              <label for="chkLeader">Afficher la ligne</label>
-              <input type="checkbox" id="chkLeader" ${lbl.showLeader ? 'checked' : ''}>
+              <label class="prop-inline-check"><input type="checkbox" id="chkLeader" ${lbl.showLeader ? 'checked' : ''}> Afficher</label>
+              ${lbl.showLeader ? `<label class="prop-inline-check"><input type="checkbox" id="chkArrowHead" ${lbl.arrowHead ? 'checked' : ''}> Flèche</label>` : ''}
             </div>
             ${lbl.showLeader ? `
             <div class="prop-row">
@@ -817,13 +835,16 @@ export function createInspectorController(ctx) {
                 <option value="straight" ${leaderStyle === 'straight' ? 'selected' : ''}>Droite</option>
                 <option value="elbow" ${leaderStyle === 'elbow' ? 'selected' : ''}>Coudée</option>
               </select>
-            </div>
-            <div class="prop-row">
-              <label for="chkArrowHead">Embout flèche</label>
-              <input type="checkbox" id="chkArrowHead" ${lbl.arrowHead ? 'checked' : ''}>
             </div>` : ''}
           </div>
         `;
+
+        inspectorBodyEl.querySelector('#detLblSymbols')?.addEventListener('toggle', (ev) => {
+            labelSymbolsOpen = ev.target.open;
+        });
+        inspectorBodyEl.querySelector('#detLblSgh')?.addEventListener('toggle', (ev) => {
+            labelSghOpen = ev.target.open;
+        });
 
         inspectorBodyEl.querySelector('#btnDupEl').addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
         inspectorBodyEl.querySelector('#btnLockEl').addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
@@ -939,6 +960,31 @@ export function createInspectorController(ctx) {
             rememberLabelStyle(lbl);
             ctx.renderScene();
         });
+
+        inspectorBodyEl.querySelectorAll('[data-lbl-sgh]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const code = btn.dataset.lblSgh;
+                const list = Array.isArray(lbl.sgh) ? [...lbl.sgh] : [];
+                const idx = list.indexOf(code);
+                store.pushHistory();
+                if (idx >= 0) {
+                    list.splice(idx, 1);
+                } else {
+                    list.push(code);
+                }
+                lbl.sgh = list;
+                ctx.renderScene();
+                renderInspector();
+            });
+        });
+        const selLblSghPos = inspectorBodyEl.querySelector('#selLblSghPos');
+        if (selLblSghPos) {
+            selLblSghPos.addEventListener('change', (ev) => {
+                store.pushHistory();
+                lbl.sghPos = ev.target.value;
+                ctx.renderScene();
+            });
+        }
 
         inspectorBodyEl.querySelector('#chkLeader').addEventListener('change', (ev) => {
             store.pushHistory();

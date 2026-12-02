@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, SOLID_PRESETS, SOLID_STYLE_OPTIONS, SOLID_STYLE_DEFAULT_COLORS, getCatalogItem } from '../../applets/schemas/catalog.js';
+import { CATALOG, CATEGORIES, SVG_SHARED_STYLES, SOLID_PRESETS, SOLID_STYLE_OPTIONS, SOLID_STYLE_DEFAULT_COLORS, SGH_OPTIONS, getCatalogItem } from '../../applets/schemas/catalog.js';
 import {
     localToWorld,
     getWorldAnchors,
@@ -245,6 +245,66 @@ describe('Applet Schémas — Catalogue paramétrique', () => {
         assert.ok(svgSpatPast.includes('rx="7.4"') && !svgSpatPast.includes('scale('), 'Les pastilles sur la spatule doivent rester à l’échelle 1:1');
         assert.ok(spatule.getBBox({ hasSolid: false }).width > spatule.getBBox({ hasSolid: false }).height);
         assert.ok(spatule.getBBox({ hasSolid: true }).height > spatule.getBBox({ hasSolid: false }).height);
+    });
+
+    it('permet d’ajouter une étiquette et des pictogrammes SGH sur les flacons', () => {
+        const flacon = getCatalogItem('flacon');
+        const flaconGouttes = getCatalogItem('flacon-gouttes');
+        assert.ok(flacon && flaconGouttes);
+
+        // Sans étiquette ni SGH : aucun cartouche affiché, graduations présentes
+        const svgNeutre = flacon.render({ volume: '500', capped: true, label: '', sgh: 'none', sgh2: 'none', sgh3: 'none', liquidLevel: 60, liquidColor: '#9ad1f5' }, 'fl0');
+        assert.ok(!svgNeutre.includes('data-bottle-label'));
+        assert.ok(svgNeutre.includes('class="trait"'), 'Les graduations doivent être visibles sans étiquette');
+
+        // Étiquette + 3 pictogrammes SGH en quinconce sur 250 / 500 / 1000 mL, graduations masquées
+        for (const volume of ['250', '500', '1000']) {
+            const svg = flacon.render({ volume, capped: true, label: 'HCl 1M', sgh: 'corrosif', sgh2: 'nocif', sgh3: 'environnement', liquidLevel: 50, liquidColor: '#9ad1f5' }, `fl_${volume}`);
+            assert.ok(svg.includes('data-bottle-label="true"'));
+            assert.ok(!svg.includes('class="trait"'), `Les graduations doivent être masquées avec étiquette (${volume} mL)`);
+            assert.ok(svg.includes('>HCl 1M</text>'));
+            assert.ok(svg.includes('data-sgh="corrosif"') && svg.includes('data-sgh="nocif"') && svg.includes('data-sgh="environnement"'));
+            // 3e pictogramme centré en quinconce (x = 0.0) sous les 2 premiers
+            const m3 = svg.match(/data-sgh="environnement" transform="translate\(([^,]+), ([^)]+)\)/);
+            const m1 = svg.match(/data-sgh="corrosif" transform="translate\(([^,]+), ([^)]+)\)/);
+            assert.ok(m1 && m3 && Number(m3[1]) === 0 && Number(m3[2]) > Number(m1[2]));
+        }
+
+        // Tous les 9 pictogrammes SGH produisent un symbole distinct
+        const sghCodes = SGH_OPTIONS.map(o => o.value).filter(v => v !== 'none');
+        assert.equal(sghCodes.length, 9);
+        const sghRenders = new Set();
+        for (const code of sghCodes) {
+            const svg = flacon.render({ volume: '500', capped: true, label: '', sgh: code, sgh2: 'none', liquidLevel: 40, liquidColor: '#9ad1f5' }, `sgh_${code}`);
+            assert.ok(svg.includes(`data-sgh="${code}"`) && svg.includes('viewBox="'), `Pictogramme SGH invalide: ${code}`);
+            sghRenders.add(svg);
+        }
+        assert.equal(sghRenders.size, 9);
+
+        // Flacon compte-gouttes avec étiquette et SGH + échappement XML + multiligne
+        const svgFg = flaconGouttes.render({ label: 'A<B>\n0,1 M', sgh: 'flamme', liquidLevel: 50, liquidColor: '#f4d35e' }, 'fg1');
+        assert.ok(svgFg.includes('data-bottle-label="true"') && svgFg.includes('>A&lt;B&gt;</text>') && svgFg.includes('>0,1 M</text>') && svgFg.includes('data-sgh="flamme"'));
+
+        // Légende avec pictogrammes SGH (dessous en quinconce, gauche, droite, et sans texte)
+        const baseLbl = { id: 'l_sgh', text: 'Acide', x: 200, y: 120, fontSize: 18, align: 'center', bgEnabled: true, borderEnabled: true };
+        const mSans = getLabelMetrics(baseLbl);
+        const mBas3 = getLabelMetrics({ ...baseLbl, sgh: ['corrosif', 'nocif', 'environnement'], sghPos: 'bottom' });
+        assert.ok(mBas3.boxH > mSans.boxH, 'Les pictogrammes SGH dessous doivent agrandir la boîte de légende');
+        const svgBas3 = renderLabelSVG({ ...baseLbl, sgh: ['corrosif', 'nocif', 'environnement'], sghPos: 'bottom' });
+        assert.ok(svgBas3.includes('data-label-sgh="corrosif"') && svgBas3.includes('data-label-sgh="nocif"') && svgBas3.includes('data-label-sgh="environnement"'));
+
+        // Quinconce conservé au-delà de 3 pictogrammes (ex. 5 pictos = 2 rangées imbriquées)
+        const mBas5 = getLabelMetrics({ ...baseLbl, sgh: ['flamme', 'corrosif', 'nocif', 'sante', 'environnement'], sghPos: 'bottom' });
+        assert.equal(mBas5.sghH, mBas3.sghH, '5 pictogrammes en quinconce doivent conserver la même hauteur sur 2 rangées imbriquées');
+        assert.ok(mBas5.sghW > mBas3.sghW);
+
+        const mDroite = getLabelMetrics({ ...baseLbl, sgh: ['flamme'], sghPos: 'right' });
+        const mGauche = getLabelMetrics({ ...baseLbl, sgh: ['flamme'], sghPos: 'left' });
+        assert.ok(mDroite.boxW > mSans.boxW && mGauche.boxW > mSans.boxW);
+        assert.ok(mGauche.boxX < mSans.boxX && mDroite.boxX === mSans.boxX);
+
+        const svgSeul = renderLabelSVG({ id: 'l_sgh_only', text: '', x: 100, y: 100, fontSize: 20, sgh: ['toxique'] });
+        assert.ok(svgSeul.includes('data-label-sgh="toxique"') && !svgSeul.includes('<text '));
     });
 
     it('maintient la surface du liquide horizontale par contre-rotation quand un récipient est incliné', () => {

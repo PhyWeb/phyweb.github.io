@@ -539,6 +539,7 @@ input, select, textarea {
     font-weight: 600;
     color: #334155;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .prop-row .prop-val {
@@ -569,7 +570,11 @@ input, select, textarea {
     border-radius: 5px;
     background: #ffffff;
     color: var(--schemas-text);
+    min-width: 0;
+    flex: 0 1 165px;
     max-width: 165px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .prop-input {
@@ -615,6 +620,98 @@ input, select, textarea {
     background: var(--schemas-accent-soft);
     border-color: var(--schemas-accent);
     color: var(--schemas-accent);
+}
+
+.sgh-palette {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+}
+
+.sgh-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s, box-shadow 0.1s;
+}
+
+.sgh-btn:hover {
+    background: #fef2f2;
+    border-color: #ef4444;
+}
+
+.sgh-btn.is-active {
+    background: #fee2e2;
+    border-color: #dc2626;
+    box-shadow: 0 0 0 1px #dc2626;
+}
+
+.prop-inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+}
+
+.prop-details {
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    padding: 4px 6px;
+}
+
+.prop-details > summary {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+}
+
+.prop-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.prop-details > summary::before {
+    content: '▸';
+    font-size: 0.72rem;
+    color: #64748b;
+    transition: transform 0.12s;
+}
+
+.prop-details[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.prop-details[open] > summary {
+    margin-bottom: 6px;
+}
+
+.prop-details-hint {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: #94a3b8;
+    margin-left: auto;
+}
+
+.prop-details-badge {
+    margin-left: auto;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #fee2e2;
+    color: #dc2626;
+    border-radius: 999px;
+    padding: 0 6px;
+    line-height: 1.4;
 }
 
 .color-swatches {

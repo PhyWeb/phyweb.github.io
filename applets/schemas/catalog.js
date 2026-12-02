@@ -1,5 +1,6 @@
 // Catalogue paramétrique des objets de chimie & physique
 // Échelle : 1 mm = 1 px (fidèle à assets/verrerie/verrerie.svg)
+import { SGH_PICTOGRAMS } from './sgh.js';
 
 export const CATEGORIES = [
     { id: 'all', label: 'Tous', icon: 'fa-border-all' },
@@ -52,6 +53,19 @@ export const SOLID_STYLE_DEFAULT_COLORS = {
     morceaux: '#e9ecef',
     ruban: '#8d99ae'
 };
+
+export const SGH_OPTIONS = [
+    { value: 'none', label: 'Aucun' },
+    { value: 'flamme', label: 'SGH02 — Inflammable' },
+    { value: 'corrosif', label: 'SGH05 — Corrosif' },
+    { value: 'nocif', label: 'SGH07 — Nocif / Irritant' },
+    { value: 'sante', label: 'SGH08 — Danger pour la santé' },
+    { value: 'toxique', label: 'SGH06 — Toxicité aiguë' },
+    { value: 'comburant', label: 'SGH03 — Comburant' },
+    { value: 'environnement', label: 'SGH09 — Environnement' },
+    { value: 'explosif', label: 'SGH01 — Explosif' },
+    { value: 'gaz', label: 'SGH04 — Gaz sous pression' }
+];
 
 export const SHAPE_STROKE_PRESETS = [
     { label: 'Noir / Ardoise', color: '#1e293b' },
@@ -495,6 +509,113 @@ function renderSolidOnSpatula(style, color, amount = 65, isFlat = false) {
     }
 
     return `<g data-spatula-end="${isFlat ? 'plat' : 'cuillere'}" transform="translate(${tx}, ${ty})"><g data-solid-style="${esc(kind)}" data-solid-amount="${pct}">${inner}</g></g>`;
+}
+
+function renderSghPictogram(code, cx, cy, size = 22) {
+    const picto = SGH_PICTOGRAMS[code];
+    if (!picto) return '';
+    return `
+      <g data-sgh="${esc(code)}" transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">
+        <svg x="${(-size / 2).toFixed(1)}" y="${(-size / 2).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="${picto.viewBox}">
+          ${picto.content}
+        </svg>
+      </g>
+    `;
+}
+
+function hasBottleLabel(p = {}, compact = false) {
+    if (String(p.label || '').trim().length > 0) return true;
+    if (p.sgh && p.sgh !== 'none') return true;
+    if (!compact && p.sgh2 && p.sgh2 !== 'none') return true;
+    if (!compact && p.sgh3 && p.sgh3 !== 'none') return true;
+    return false;
+}
+
+function estimateBoldTextUnits(str) {
+    let units = 0;
+    for (const ch of str) {
+        if ('MW@#%&'.includes(ch)) units += 1.02;
+        else if ("ilI1|!.,:;·'".includes(ch)) units += 0.36;
+        else if (ch === ' ') units += 0.34;
+        else if ('₀₁₂₃₄₅₆₇₈₉⁺⁻²³'.includes(ch)) units += 0.56;
+        else if (ch >= 'A' && ch <= 'Z') units += 0.82;
+        else if (ch >= '0' && ch <= '9') units += 0.68;
+        else units += 0.64;
+    }
+    return Math.max(1.5, units);
+}
+
+function renderBottleLabel(p, { w, yCenter, baseFont = 16, pictoSize = 20, compact = false }) {
+    const lines = String(p.label || '')
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    const sghList = [];
+    if (p.sgh && p.sgh !== 'none') sghList.push(p.sgh);
+    if (!compact && p.sgh2 && p.sgh2 !== 'none' && !sghList.includes(p.sgh2)) sghList.push(p.sgh2);
+    if (!compact && p.sgh3 && p.sgh3 !== 'none' && !sghList.includes(p.sgh3)) sghList.push(p.sgh3);
+    if (lines.length === 0 && sghList.length === 0) return '';
+
+    const hasText = lines.length > 0;
+    const hasSgh = sghList.length > 0;
+    const availW = Math.max(16, w - (compact ? 6 : 10));
+    const maxUnits = hasText ? Math.max(...lines.map(estimateBoldTextUnits)) : 1;
+    const maxLineFont = lines.length > 1
+        ? Math.max(7, baseFont * (lines.length === 2 ? 0.72 : 0.58))
+        : baseFont;
+    const fontSize = Math.max(6.2, Math.min(maxLineFont, availW / maxUnits));
+    const lineHeight = fontSize * 1.18;
+
+    const pSize = sghList.length >= 2 ? Math.min(pictoSize, Math.floor((w - 8) / 2.12)) : pictoSize;
+    const textBand = hasText ? Math.max(14, Math.round(lines.length * lineHeight + 5)) : 0;
+    const sghBand = hasSgh
+        ? Math.round((sghList.length === 3 ? pSize * 1.56 : pSize) + 8)
+        : 0;
+    const h = textBand + sghBand + (hasText && hasSgh ? 2 : 4);
+    const x = -w / 2;
+    const y = yCenter - h / 2;
+
+    let content = `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="2.5" fill="#ffffff" fill-opacity="0.94" stroke="#1e293b" stroke-width="1.25" />
+    `;
+
+    if (hasText) {
+        const blockCenterY = hasSgh ? (y + textBand / 2) : yCenter;
+        const firstLineCenterY = blockCenterY - ((lines.length - 1) * lineHeight) / 2;
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const ty = firstLineCenterY + i * lineHeight + fontSize * 0.35;
+            const lineUnits = estimateBoldTextUnits(line);
+            const fitAttr = (lineUnits * fontSize > availW)
+                ? ` textLength="${availW.toFixed(1)}" lengthAdjust="spacingAndGlyphs"`
+                : '';
+            content += `<text x="0" y="${ty.toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${fontSize.toFixed(1)}" fill="#0f172a"${fitAttr}>${esc(line)}</text>`;
+        }
+        if (hasSgh) {
+            const divY = y + textBand + 1;
+            content += `<line x1="${(x + 4).toFixed(1)}" y1="${divY.toFixed(1)}" x2="${(-x - 4).toFixed(1)}" y2="${divY.toFixed(1)}" stroke="#cbd5e1" stroke-width="0.9" />`;
+        }
+    }
+
+    if (hasSgh) {
+        const py = hasText ? (y + textBand + 2 + sghBand / 2) : yCenter;
+        if (sghList.length === 1) {
+            content += renderSghPictogram(sghList[0], 0, py, pSize);
+        } else if (sghList.length === 2) {
+            const dx = pSize * 0.56;
+            content += renderSghPictogram(sghList[0], -dx, py, pSize);
+            content += renderSghPictogram(sghList[1], dx, py, pSize);
+        } else {
+            // Disposition en quinconce (2 losanges en haut, 1 emboîté dessous)
+            const dx = pSize * 0.56;
+            const dy = pSize * 0.28;
+            content += renderSghPictogram(sghList[0], -dx, py - dy, pSize);
+            content += renderSghPictogram(sghList[1], dx, py - dy, pSize);
+            content += renderSghPictogram(sghList[2], 0, py + dy, pSize);
+        }
+    }
+
+    return `<g data-bottle-label="true">${content}</g>`;
 }
 
 // =========================================================================
@@ -1262,14 +1383,18 @@ export const CATALOG = [
         id: 'flacon',
         name: 'Flacon de laboratoire',
         category: 'dosage',
-        keywords: 'flacon bouteille reactif gl45 bouchon',
-        defaultProps: { volume: '500', capped: true, capColor: '#2554b0', liquidLevel: 60, liquidColor: '#9ad1f5' },
+        keywords: 'flacon bouteille reactif gl45 bouchon etiquette sgh pictogramme danger securite',
+        defaultProps: { volume: '500', capped: true, capColor: '#2554b0', label: '', sgh: 'none', sgh2: 'none', sgh3: 'none', liquidLevel: 60, liquidColor: '#9ad1f5' },
         propSchema: [
             { key: 'volume', label: 'Volume', type: 'select', options: [
                 { value: '250', label: '250 mL (Petit)' },
                 { value: '500', label: '500 mL (Moyen)' },
                 { value: '1000', label: '1 L (Grand)' }
             ]},
+            { key: 'label', label: 'Étiquette', type: 'textarea', rows: 2, placeholder: 'ex. HCl\n0,1 mol·L⁻¹' },
+            { key: 'sgh', label: 'Picto SGH 1', type: 'select', options: SGH_OPTIONS },
+            { key: 'sgh2', label: 'Picto SGH 2', type: 'select', options: SGH_OPTIONS, showIf: p => p.sgh && p.sgh !== 'none' },
+            { key: 'sgh3', label: 'Picto SGH 3', type: 'select', options: SGH_OPTIONS, showIf: p => p.sgh && p.sgh !== 'none' && p.sgh2 && p.sgh2 !== 'none' },
             { key: 'capped', label: 'Bouchon fermé', type: 'toggle' },
             { key: 'capColor', label: 'Couleur bouchon', type: 'color', presets: [
                 { label: 'Bleu GL45', color: '#2554b0' },
@@ -1295,38 +1420,51 @@ export const CATALOG = [
               <rect x="-28" y="${yTop + 21}" width="56" height="5" rx="1.5" fill="${esc(p.capColor || '#2554b0')}" stroke="#000000" stroke-width="2" />
               ${[-17, -8.5, 0, 8.5, 17].map(x => `<line x1="${x}" y1="${yTop + 1}" x2="${x}" y2="${yTop + 21}" stroke="#000000" stroke-width="1.5" />`).join('')}
             `;
+            const showLabel = hasBottleLabel(p);
             if (p.volume === '250') {
                 const bg = 'M -23,-142 L -23,-124 C -23,-112 -39,-102 -39,-84 L -39,-12 C -39,-5 -34,0 -27,0 L 27,0 C 34,0 39,-5 39,-12 L 39,-84 C 39,-102 23,-112 23,-124 L 23,-142 Z';
+                const scaleSvg = showLabel ? '' : `
+                  <path class="trait" d="M 23,-72 L 29,-72 L 29,-21 L 23,-21" />
+                  <line class="trait" x1="21" y1="-46.5" x2="29" y2="-46.5" />
+                `;
                 return `
                   <path class="verre-fond" d="${bg}" />
                   ${renderClippedLiquid(uid, bg, -108, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 38, rimPoints: [[-23, -142], [23, -142]], sealed: Boolean(p.capped), fillToRim: Boolean(p.fillToRim) })}
                   <path class="verre" style="fill:none;" d="M -23,-142 L -23,-124 C -23,-112 -39,-102 -39,-84 L -39,-12 C -39,-5 -34,0 -27,0 L 27,0 C 34,0 39,-5 39,-12 L 39,-84 C 39,-102 23,-112 23,-124 L 23,-142" />
-                  <path class="trait" d="M 23,-72 L 29,-72 L 29,-21 L 23,-21" />
-                  <line class="trait" x1="21" y1="-46.5" x2="29" y2="-46.5" />
+                  ${scaleSvg}
+                  ${renderBottleLabel(p, { w: 58, yCenter: -48, baseFont: 16, pictoSize: 22 })}
                   ${capSvg(-168)}
                 `;
             }
             if (p.volume === '1000') {
                 const bg = 'M -23,-230 L -23,-208 C -23,-192 -61,-174 -61,-148 L -61,-16 C -61,-7 -54,0 -45,0 L 45,0 C 54,0 61,-7 61,-16 L 61,-148 C 61,-174 23,-192 23,-208 L 23,-230 Z';
-                return `
-                  <path class="verre-fond" d="${bg}" />
-                  ${renderClippedLiquid(uid, bg, -185, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 60, rimPoints: [[-23, -230], [23, -230]], sealed: Boolean(p.capped), fillToRim: Boolean(p.fillToRim) })}
-                  <path class="verre" style="fill:none;" d="M -23,-230 L -23,-208 C -23,-192 -61,-174 -61,-148 L -61,-16 C -61,-7 -54,0 -45,0 L 45,0 C 54,0 61,-7 61,-16 L 61,-148 C 61,-174 23,-192 23,-208 L 23,-230" />
+                const scaleSvg = showLabel ? '' : `
                   <path class="trait" d="M 39,-134 L 47,-134 L 47,-30 L 39,-30" />
                   <line class="trait" x1="36" y1="-108" x2="47" y2="-108" />
                   <line class="trait" x1="36" y1="-82" x2="47" y2="-82" />
                   <line class="trait" x1="36" y1="-56" x2="47" y2="-56" />
+                `;
+                return `
+                  <path class="verre-fond" d="${bg}" />
+                  ${renderClippedLiquid(uid, bg, -185, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 60, rimPoints: [[-23, -230], [23, -230]], sealed: Boolean(p.capped), fillToRim: Boolean(p.fillToRim) })}
+                  <path class="verre" style="fill:none;" d="M -23,-230 L -23,-208 C -23,-192 -61,-174 -61,-148 L -61,-16 C -61,-7 -54,0 -45,0 L 45,0 C 54,0 61,-7 61,-16 L 61,-148 C 61,-174 23,-192 23,-208 L 23,-230" />
+                  ${scaleSvg}
+                  ${renderBottleLabel(p, { w: 92, yCenter: -82, baseFont: 24, pictoSize: 32 })}
                   ${capSvg(-256)}
                 `;
             }
             const bg = 'M -23,-182 L -23,-162 C -23,-148 -49,-134 -49,-112 L -49,-14 C -49,-6 -43,0 -35,0 L 35,0 C 43,0 49,-6 49,-14 L 49,-112 C 49,-134 23,-148 23,-162 L 23,-182 Z';
+            const scaleSvg = showLabel ? '' : `
+              <path class="trait" d="M 30,-100 L 37,-100 L 37,-25 L 30,-25" />
+              <line class="trait" x1="27" y1="-75" x2="37" y2="-75" />
+              <line class="trait" x1="27" y1="-50" x2="37" y2="-50" />
+            `;
             return `
               <path class="verre-fond" d="${bg}" />
               ${renderClippedLiquid(uid, bg, -145, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 48, rimPoints: [[-23, -182], [23, -182]], sealed: Boolean(p.capped), fillToRim: Boolean(p.fillToRim) })}
               <path class="verre" style="fill:none;" d="M -23,-182 L -23,-162 C -23,-148 -49,-134 -49,-112 L -49,-14 C -49,-6 -43,0 -35,0 L 35,0 C 43,0 49,-6 49,-14 L 49,-112 C 49,-134 23,-148 23,-162 L 23,-182" />
-              <path class="trait" d="M 30,-100 L 37,-100 L 37,-25 L 30,-25" />
-              <line class="trait" x1="27" y1="-75" x2="37" y2="-75" />
-              <line class="trait" x1="27" y1="-50" x2="37" y2="-50" />
+              ${scaleSvg}
+              ${renderBottleLabel(p, { w: 74, yCenter: -62, baseFont: 20, pictoSize: 26 })}
               ${capSvg(-208)}
             `;
         }
@@ -1336,9 +1474,13 @@ export const CATALOG = [
         id: 'flacon-gouttes',
         name: 'Flacon compte-gouttes',
         category: 'dosage',
-        keywords: 'flacon compte gouttes indicateur colore',
-        defaultProps: { liquidLevel: 55, liquidColor: '#f4d35e' },
-        propSchema: [...LIQUID_PROPS_SCHEMA],
+        keywords: 'flacon compte gouttes indicateur colore etiquette sgh pictogramme',
+        defaultProps: { label: '', sgh: 'none', liquidLevel: 55, liquidColor: '#f4d35e' },
+        propSchema: [
+            { key: 'label', label: 'Étiquette', type: 'textarea', rows: 2, placeholder: 'ex. BBT\nindicateur' },
+            { key: 'sgh', label: 'Picto SGH', type: 'select', options: SGH_OPTIONS },
+            ...LIQUID_PROPS_SCHEMA
+        ],
         getBBox() {
             return { x: -21, y: -130, width: 42, height: 130 };
         },
@@ -1352,6 +1494,7 @@ export const CATALOG = [
               ${renderClippedLiquid(uid, bg, -74, -1.5, p.liquidLevel, p.liquidColor, ctx, { halfWidth: 20, sealed: true, fillToRim: Boolean(p.fillToRim) })}
               <path class="verre" style="stroke-width: 2;" d="M -2.5,-92 L -2.5,-24 L -1,-12 L 1,-12 L 2.5,-24 L 2.5,-92 Z" />
               <path class="verre" style="fill:none;" d="M -10,-92 L -10,-82 C -10,-76 -21,-71 -21,-62 L -21,-6 C -21,-2 -18,0 -14,0 L 14,0 C 18,0 21,-2 21,-6 L 21,-62 C 21,-71 10,-76 10,-82 L 10,-92" />
+              ${renderBottleLabel(p, { w: 34, yCenter: -34, baseFont: 13, pictoSize: 16, compact: true })}
               <path class="propipette" d="M -7,-104 L -7,-121 C -7,-128 -4,-130 0,-130 C 4,-130 7,-128 7,-121 L 7,-104 Z" />
               <rect class="bouchon" x="-12" y="-104" width="24" height="12" rx="2" />
             `;
