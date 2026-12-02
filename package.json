@@ -29,9 +29,7 @@
     "npm-check-updates": "^19.6.5",
     "sharp": "^0.35.2"
   },
-  "dependencies": {
-    "electron-squirrel-startup": "^1.0.1"
-  },
+  "dependencies": {},
   "allowScripts": {
     "electron@41.0.3": true,
     "electron-winstaller@5.4.0": true

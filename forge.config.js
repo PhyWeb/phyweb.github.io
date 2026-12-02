@@ -73,21 +73,9 @@ module.exports = {
                 options: {
                   id: 'io.github.phyweb',
                   productName: 'PhyWeb',
-                  runtimeVersion: '22.08',
+                  runtimeVersion: '24.08',
                   base: 'org.electronjs.Electron2.BaseApp',
-                  baseVersion: '22.08',
-                  modules: [
-                    {
-                      name: 'zypak',
-                      sources: [
-                        {
-                          type: 'git',
-                          url: 'https://github.com/refi64/zypak',
-                          tag: 'v2022.04'
-                        }
-                      ]
-                    }
-                  ]
+                  baseVersion: '24.08'
                 }
               }
             }

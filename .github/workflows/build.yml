@@ -44,11 +44,11 @@ jobs:
         sudo apt-get install -y flatpak flatpak-builder
         sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
-        # On installe la version 22.08 qui contient clang++ nativement
+        # Installation du runtime Freedesktop 24.08 et de la BaseApp Electron2
         sudo flatpak install -y flathub \
-          org.freedesktop.Platform//22.08 \
-          org.freedesktop.Sdk//22.08 \
-          org.electronjs.Electron2.BaseApp//22.08
+          org.freedesktop.Platform//24.08 \
+          org.freedesktop.Sdk//24.08 \
+          org.electronjs.Electron2.BaseApp//24.08
 
         flatpak remotes
 
