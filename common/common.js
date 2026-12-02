@@ -912,13 +912,20 @@ function shortcutsModal(config = {}) {
   });
 }
 
-function aboutModal(_app){
+async function aboutModal(_app){
   // Environnement Electron
   let version = "";
   let platformInfo = "";
 
   if(window.electronAPI){
-    version = "v0.3.16";
+    if (typeof window.electronAPI.getVersion === "function") {
+      try {
+        const appVersion = await window.electronAPI.getVersion();
+        if (appVersion) {
+          version = "v" + appVersion;
+        }
+      } catch (_) {}
+    }
     // Affichage spécifique à l'application Electron
     platformInfo = `
         <div class="field is-horizontal">

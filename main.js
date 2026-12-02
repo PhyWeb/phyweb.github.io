@@ -385,6 +385,8 @@ app.whenReady().then(() => {
     }
   });
 
+  ipcMain.handle('get-version', () => app.getVersion());
+
   ipcMain.handle('isFullscreen', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win) return win.isFullScreen();

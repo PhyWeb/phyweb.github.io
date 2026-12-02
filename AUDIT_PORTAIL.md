@@ -37,7 +37,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
   - **Fichier :** `404.html`
   - **Problème :** Manque `<meta charset="utf-8">`, `<meta name="viewport">`, `<title>` et un lien de retour vers `/`. Les comparaisons d'URL sont sensibles à la casse et il manque les raccourcis `/force` (`/forces`) et `/schemas` (`/schema`).
 
-- [ ] **3.6. Ne plus coder la version en dur dans `common/common.js`**
+- [x] **3.6. Ne plus coder la version en dur dans `common/common.js`**
   - **Fichiers :** `main.js`, `preload.js`, `common/common.js`
   - **Problème :** `version = "v0.3.16"` dans `aboutModal()` doit être mis à jour manuellement à chaque release.
   - **Correction :** Exposer `app.getVersion()` via IPC dans `preload.js` afin que `package.json` soit la source unique de vérité côté Electron.

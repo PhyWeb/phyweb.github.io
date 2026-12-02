@@ -7,7 +7,8 @@
     "start": "electron-forge start",
     "test": "node --test",
     "package": "electron-forge package",
-    "make": "electron-forge make"
+    "make": "electron-forge make",
+    "version": "node scripts/sync-version.js && git add appxmanifest.xml"
   },
   "author": "Gaétan Walter",
   "license": "MIT",

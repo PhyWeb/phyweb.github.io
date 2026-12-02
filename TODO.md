@@ -66,11 +66,15 @@
 
 
 # CHECKLIST RELEASE
-changer la version dans common.js
-package.json
-appxmanifest.xml
-commit & sync
-git tag vx.x.x
-git push origin vx.x.x
+(La version dans `common.js` est lue automatiquement depuis `package.json`, et `appxmanifest.xml` est synchronisé par `scripts/sync-version.js`.)
 
-partner.microsoft.com/fr-fr/dashboard/home
+1. Vérifier que le dépôt est propre (`git status`) et que les tests passent (`npm test`).
+2. Incrémenter la version, synchroniser `appxmanifest.xml`, committer et créer le tag `vx.y.z` en une seule commande :
+   - Correctif (0.3.16 -> 0.3.17) : `npm version patch`
+   - Nouvelle fonctionnalité (0.3.16 -> 0.4.0) : `npm version minor`
+   - Version majeure (0.3.16 -> 1.0.0) : `npm version major`
+   - Version précise : `npm version 0.4.0`
+3. Pousser le commit et le tag (déclenche la GitHub Action de build & release) :
+   `git push --follow-tags`
+4. Récupérer le `.appx` généré dans la release GitHub / artefacts CI et le soumettre sur le Microsoft Store :
+   https://partner.microsoft.com/fr-fr/dashboard/home
