@@ -79,7 +79,19 @@ module.exports = {
                   categories: ['Education', 'Science'],
                   runtimeVersion: '24.08',
                   base: 'org.electronjs.Electron2.BaseApp',
-                  baseVersion: '24.08'
+                  baseVersion: '24.08',
+                  modules: [
+                    {
+                      name: 'zypak',
+                      sources: [
+                        {
+                          type: 'git',
+                          url: 'https://github.com/refi64/zypak',
+                          tag: 'v2024.01.17'
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             }
