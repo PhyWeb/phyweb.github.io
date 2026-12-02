@@ -2,6 +2,22 @@ const { app, BrowserWindow, shell, globalShortcut, screen, systemPreferences } =
 const { ipcMain, session } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
+const { fileURLToPath } = require('node:url')
+
+// Protocoles externes autorisés pour shell.openExternal
+const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:', 'http:', 'mailto:', 'ms-windows-store:']);
+const APP_ROOT = path.resolve(__dirname);
+
+const isInternalHtmlFile = (parsedUrl) => {
+  if (parsedUrl.protocol !== 'file:') return false;
+  try {
+    const targetPath = path.resolve(fileURLToPath(parsedUrl));
+    const relative = path.relative(APP_ROOT, targetPath);
+    return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative) && targetPath.toLowerCase().endsWith('.html');
+  } catch (_) {
+    return false;
+  }
+};
 
 // Création d'un Set global pour stocker les références des fenêtres
 const windows = new Set();
@@ -69,8 +85,31 @@ const createWindow = (winPath) => {
 
   // Intercepte toutes les tentatives d'ouverture de nouvelles fenêtres
   win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
-    return { action: 'deny' }; 
+    try {
+      const parsed = new URL(details.url);
+      if (ALLOWED_EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
+        shell.openExternal(details.url);
+      } else if (isInternalHtmlFile(parsed)) {
+        // Ouvre les pages HTML internes (ex. notices dans l'archive .asar) dans une fenêtre dédiée
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            width: 1000,
+            height: 800,
+            autoHideMenuBar: true,
+            icon: process.windowsStore ? undefined : path.join(__dirname, 'assets/icons/phyweb.png'),
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true,
+            }
+          }
+        };
+      }
+    } catch (_) {
+      // URL invalide : refusée silencieusement
+    }
+    return { action: 'deny' };
   });
 
   windows.add(win);
