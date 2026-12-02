@@ -73,6 +73,8 @@ module.exports = {
                 options: {
                   id: 'io.github.phyweb',
                   productName: 'PhyWeb',
+                  icon: './assets/icons/phyweb.png',
+                  categories: ['Education', 'Science'],
                   runtimeVersion: '24.08',
                   base: 'org.electronjs.Electron2.BaseApp',
                   baseVersion: '24.08'

@@ -25,6 +25,7 @@
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="pwfile">
+            <uap:DisplayName>Fichier PhyWeb</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType>.pw</uap:FileType>
             </uap:SupportedFileTypes>
