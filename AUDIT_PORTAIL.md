@@ -61,7 +61,7 @@ Liste des points restants issus de l'audit du portail, du socle `common/` et de 
     - Ajouter `rel="noopener noreferrer"` sur les liens `target="_blank"`.
     - Vérifier `if (!res.ok) throw new Error(...)` après `fetch(licensesUrl)`.
 
-- [ ] **4.3. Nettoyage CSS du portail**
+- [x] **4.3. Nettoyage CSS du portail**
   - **Fichier :** `home.css`
   - **À faire :**
     - Supprimer le `box-shadow` dupliqué sur `.app-tile`.

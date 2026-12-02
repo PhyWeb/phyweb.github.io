@@ -16,7 +16,6 @@
   border-radius: var(--bulma-radius-large);
   border-style: solid;
   border-width: 1px;
-  box-shadow: var(--bulma-shadow);
   box-shadow: 0 .25em .5em 0 hsla(var(--h), var(--s), var(--l), var(--a));
   color: var(--bulma-text-weak);
   display: flex;
@@ -49,10 +48,10 @@ html.is-electron .navbar .navbar-item#download-nav-item {
 /* --- MODALE DE TÉLÉCHARGEMENT --- */
 
 #download-modal-card {
-  /* Taille fixe */
-  height: 510px; 
+  /* Hauteur minimale fixe pour éviter les sauts visuels entre onglets OS sans tronquer le contenu */
+  min-height: 510px;
   
-  /* Sécurités responsives : pour que la modale ne déborde pas sur les petits écrans*/
+  /* Sécurités responsives : pour que la modale ne déborde pas sur les petits écrans */
   max-width: 95vw; 
   max-height: 95vh;
 }
@@ -124,7 +123,7 @@ html.is-electron .navbar .navbar-item#download-nav-item {
   }
 
   /* 3. Réduire de moitié les grandes marges de Bulma (.mt-6 = 3rem par défaut) */
-  .mt-6 {
+  .app-content .mt-6 {
     margin-top: 1.3rem !important;
   }
 
