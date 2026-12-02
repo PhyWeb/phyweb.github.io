@@ -19,7 +19,6 @@ module.exports = {
       /^\/\.vscode(\/|$)/,
       /^\/\.git(\/|$)/,
       /^\/AGENTS\.md$/,
-      /^\/AUDIT_PORTAIL\.md$/,
       /^\/TODO\.md$/,
       /^\/buglist\.md$/,
       /^\/generate-appx-assets\.js$/,

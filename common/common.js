@@ -2030,7 +2030,10 @@ async function downloadFile(_file, _type, _name){
   const cleanName = extRegex ? rawName.replace(extRegex, '') : rawName;
   a.download = ext ? `${cleanName || "fichier"}.${ext}` : cleanName;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const revokeTimer = setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (typeof revokeTimer?.unref === 'function') {
+    revokeTimer.unref();
+  }
 }
 
 /*----------------------------------------------------------------------------------------------

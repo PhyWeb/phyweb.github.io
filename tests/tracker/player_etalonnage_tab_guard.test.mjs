@@ -114,7 +114,8 @@ describe('Tracker - Guard onglet Étalonnage dans player.onClick', () => {
     assert.equal(player.currentFrame, 0, 'currentFrame doit rester à 0');
 
     // Le toast doit être affiché
-    const toast = createdToasts.find(t => t.innerHTML.includes('Passez dans l\'onglet « Mesures » pour pointer les positions.'));
+    const getToastText = (t) => (t.textContent || '') + (t.children || []).map(c => c.textContent || '').join('') + (t.innerHTML || '');
+    const toast = createdToasts.find(t => getToastText(t).includes('Passez dans l\'onglet « Mesures » pour pointer les positions.'));
     assert.ok(toast, 'Un toast avec le message attendu doit être créé');
     assert.ok(toast.className.includes('is-info'), 'Le toast doit avoir le type is-info');
   });
@@ -133,7 +134,8 @@ describe('Tracker - Guard onglet Étalonnage dans player.onClick', () => {
     assert.equal(player.currentFrame, 1, 'currentFrame doit avancer à 1 après la validation du point');
 
     // Aucun toast d'avertissement étalonnage ne doit être affiché
-    const toast = createdToasts.find(t => t.innerHTML.includes('Passez dans l\'onglet « Mesures »'));
+    const getToastText = (t) => (t.textContent || '') + (t.children || []).map(c => c.textContent || '').join('') + (t.innerHTML || '');
+    const toast = createdToasts.find(t => getToastText(t).includes('Passez dans l\'onglet « Mesures »'));
     assert.equal(toast, undefined, 'Aucun toast ne doit être affiché');
   });
 
@@ -145,7 +147,8 @@ describe('Tracker - Guard onglet Étalonnage dans player.onClick', () => {
 
     assert.equal(measurement.series[1][0], '');
     assert.equal(player.currentFrame, 0);
-    const toast = createdToasts.find(t => t.innerHTML.includes('Passez dans l\'onglet « Mesures »'));
+    const getToastText = (t) => (t.textContent || '') + (t.children || []).map(c => c.textContent || '').join('') + (t.innerHTML || '');
+    const toast = createdToasts.find(t => getToastText(t).includes('Passez dans l\'onglet « Mesures »'));
     assert.equal(toast, undefined, 'Aucun toast ne doit être affiché si pauseFlag === false');
   });
 

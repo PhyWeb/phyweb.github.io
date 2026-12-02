@@ -94,12 +94,15 @@ describe('Corrections techniques - Vérification unitaire', () => {
       const originalCreateObjectURL = URL.createObjectURL;
       const originalRevokeObjectURL = URL.revokeObjectURL;
       const originalCreateElementOverride = global.__createElementOverride;
+      const originalSetTimeout = global.setTimeout;
 
       let createdUrl = null;
       let revokedUrl = null;
       let clickCalled = false;
+      let scheduledCallback = null;
+      let scheduledDelay = null;
 
-      URL.createObjectURL = (blob) => {
+      URL.createObjectURL = () => {
         createdUrl = 'blob:http://localhost/mock-uuid';
         return createdUrl;
       };
@@ -108,27 +111,36 @@ describe('Corrections techniques - Vérification unitaire', () => {
         revokedUrl = url;
       };
 
-      global.__createElementOverride = (tag) => ({
+      global.__createElementOverride = () => ({
         href: '',
         download: '',
         click: () => { clickCalled = true; }
       });
 
+      global.setTimeout = (cb, delay) => {
+        scheduledCallback = cb;
+        scheduledDelay = delay;
+        return { unref: () => {} };
+      };
+
       try {
         await downloadFile('col1,col2\n1,2', 'csv', 'export_test');
         assert.equal(clickCalled, true);
         assert.equal(createdUrl, 'blob:http://localhost/mock-uuid');
-        // Avant le délai de 1000ms, l'URL n'est pas encore révoquée
+        // Avant l'expiration du délai, l'URL n'est pas encore révoquée
         assert.equal(revokedUrl, null);
+        assert.equal(scheduledDelay, 60000);
+        assert.equal(typeof scheduledCallback, 'function');
 
-        // Attente de l'expiration du timeout (1100ms)
-        await new Promise((resolve) => setTimeout(resolve, 1100));
+        // Simulation de l'expiration du timeout
+        scheduledCallback();
 
         assert.equal(revokedUrl, 'blob:http://localhost/mock-uuid');
       } finally {
         URL.createObjectURL = originalCreateObjectURL;
         URL.revokeObjectURL = originalRevokeObjectURL;
         global.__createElementOverride = originalCreateElementOverride;
+        global.setTimeout = originalSetTimeout;
       }
     });
 
