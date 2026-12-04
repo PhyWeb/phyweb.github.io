@@ -7,6 +7,7 @@ import Data from '../../grapher/modules/data.js';
 import Grapher from '../../grapher/modules/grapher.js';
 import { formatTextAnnotationSVG } from '../../grapher/modules/grapher/annotationsRenderer.js';
 import { normalizeTextAnnotationStyle } from '../../grapher/modules/grapher/annotationInteractionUI.js';
+import { GRAPHER_TOOL_HINTS } from '../../grapher/modules/grapher/toolsController.js';
 import { generatePW, restorePWState } from '../../grapher/modules/io/pwCodec.js';
 
 function createMockSvgEl(meta = {}) {
@@ -346,5 +347,40 @@ describe('Grapher - Annotations textuelles (V1) et suppression individuelle', ()
     assert.equal(mockApp.data.annotations[1].id, 'txt-default');
     assert.equal(mockApp.data.annotations[1].anchor, null);
     assert.deepEqual(mockApp.data.annotations[1].style, { color: '#1f2937', fontSize: 13, boxed: true });
+  });
+
+  it('updateToolBanner affiche le bandeau contextuel pour chaque mode et le masque en mode Naviguer', () => {
+    const classes = new Set(['is-hidden']);
+    const bannerEl = {
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c)
+      }
+    };
+    const iconEl = { innerHTML: '' };
+    const textEl = { innerHTML: '' };
+
+    const prevQS = global.__querySelectorOverride;
+    global.__querySelectorOverride = (sel) => {
+      if (sel === '#grapher-tool-banner') return bannerEl;
+      if (sel === '#grapher-tool-banner-icon') return iconEl;
+      if (sel === '#grapher-tool-banner-text') return textEl;
+      return prevQS ? prevQS(sel) : null;
+    };
+
+    try {
+      for (const mode of Object.keys(GRAPHER_TOOL_HINTS)) {
+        grapher.updateToolBanner(mode);
+        assert.equal(bannerEl.classList.contains('is-hidden'), false, `Bandeau visible pour ${mode}`);
+        assert.ok(textEl.innerHTML.includes('<kbd>Échap</kbd>'), `Mention Échap présente pour ${mode}`);
+        assert.ok(iconEl.innerHTML.includes(GRAPHER_TOOL_HINTS[mode].icon));
+      }
+
+      grapher.updateToolBanner(null);
+      assert.equal(bannerEl.classList.contains('is-hidden'), true);
+    } finally {
+      global.__querySelectorOverride = prevQS;
+    }
   });
 });

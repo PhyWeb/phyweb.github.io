@@ -975,6 +975,10 @@ updateChart(yCurveTitles, redraw = true) {
     return this._getToolsController().drawDataCrosshair(event);
   }
 
+  updateToolBanner(mode) {
+    return this._getToolsController().updateToolBanner(mode);
+  }
+
   drawAnnotations(targetChart = this.chart) {
     return this._getAnnotationsRenderer().drawAnnotations(targetChart);
   }

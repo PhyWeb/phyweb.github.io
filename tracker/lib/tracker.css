@@ -222,7 +222,7 @@ table{
   z-index: 2;
 }
 
-/* Pilule de guidage pendant les modes Origine / Échelle */
+/* Positionnement de la pilule de guidage pendant les modes Origine / Échelle (style partagé .tool-hint-banner.is-dark dans common.css) */
 #calibration-hint {
   position: fixed;
   top: 0.6rem;
@@ -230,15 +230,6 @@ table{
   transform: translateX(-50%);
   z-index: 110;
   pointer-events: none;
-  background-color: rgba(24, 24, 27, 0.92);
-  backdrop-filter: blur(4px);
-  color: #ffffff;
-  padding: 0.45rem 1rem;
-  border-radius: 9999px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  white-space: nowrap;
   max-width: calc(100vw - 2rem);
   overflow: hidden;
   text-overflow: ellipsis;

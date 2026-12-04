@@ -98,10 +98,14 @@ export default class GrapherControlsUI {
       this.ui.grapher.clearAllAnnotations();
     });
 
-    const editBoundsBannerClose = $("#edit-bounds-banner-close");
-    if (editBoundsBannerClose) {
-      editBoundsBannerClose.addEventListener("click", () => {
-        this.ui.clearActiveTool();
+    const toolBannerClose = $("#grapher-tool-banner-close");
+    if (toolBannerClose) {
+      toolBannerClose.addEventListener("click", () => {
+        if (this.ui.isZoomEnabled) {
+          this.ui.resetZoomUI();
+        } else {
+          this.ui.clearActiveTool();
+        }
       });
     }
 
@@ -231,6 +235,12 @@ export default class GrapherControlsUI {
     this._setModeButtonState(tangentBtn, isTangent);
     this._setModeButtonState(textBtn, isText);
     this.setZoomButtonActive(isZoom);
+
+    if (isZoom) {
+      this.ui.grapher?.updateToolBanner?.('zoom');
+    } else if (isNavigate && this.ui.grapher?.crosshairMode !== 'edit-bounds') {
+      this.ui.grapher?.updateToolBanner?.(null);
+    }
 
     if (crosshairLabel) {
       crosshairLabel.textContent = isCrosshair

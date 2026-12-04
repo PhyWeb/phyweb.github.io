@@ -2,9 +2,77 @@ import { showToast } from '../../../common/common.js';
 
 const $ = (selector) => document.querySelector(selector);
 
+export const GRAPHER_TOOL_HINTS = Object.freeze({
+  free: {
+    icon: 'fa-solid fa-crosshairs',
+    text: 'Cliquez pour placer un point, glissez pour mesurer Δx / Δy',
+    escapeAction: 'pour quitter'
+  },
+  data: {
+    icon: 'fa-solid fa-crosshairs',
+    text: 'Cliquez un point ou glissez entre deux points',
+    escapeAction: 'pour quitter'
+  },
+  model: {
+    icon: 'fa-solid fa-crosshairs',
+    text: 'Cliquez sur le modèle ou glissez entre deux points',
+    escapeAction: 'pour quitter'
+  },
+  tangent: {
+    icon: 'fa-solid fa-chart-line',
+    text: 'Cliquez sur un point de la courbe pour tracer la tangente',
+    escapeAction: 'pour quitter'
+  },
+  'tangent-method': {
+    icon: 'fa-solid fa-chart-line',
+    text: 'Cliquez sur une branche de la courbe',
+    escapeAction: 'pour quitter'
+  },
+  text: {
+    icon: 'fa-solid fa-font',
+    text: 'Cliquez pour une note, glissez pour une note avec flèche',
+    escapeAction: 'pour quitter'
+  },
+  zoom: {
+    icon: 'fa-solid fa-magnifying-glass',
+    text: 'Glissez pour encadrer la zone à agrandir',
+    escapeAction: 'pour quitter'
+  },
+  'edit-bounds': {
+    icon: 'fa-solid fa-arrows-left-right-to-line',
+    text: 'Déplacez les bornes sur le graphe',
+    escapeAction: 'pour terminer'
+  }
+});
+
 export default class ToolsController {
   constructor(grapher) {
     this.grapher = grapher;
+  }
+
+  /**
+   * Affiche ou masque le bandeau d'aide contextuelle selon le mode actif.
+   * @param {string|null} mode
+   */
+  updateToolBanner(mode) {
+    const banner = $('#grapher-tool-banner');
+    if (!banner || !banner.classList) return;
+
+    const hint = mode ? GRAPHER_TOOL_HINTS[mode] : null;
+    if (!hint) {
+      banner.classList.add('is-hidden');
+      return;
+    }
+
+    const iconEl = $('#grapher-tool-banner-icon');
+    if (iconEl) {
+      iconEl.innerHTML = `<i class="${hint.icon}"></i>`;
+    }
+    const textEl = $('#grapher-tool-banner-text');
+    if (textEl) {
+      textEl.innerHTML = `${hint.text} — <kbd>Échap</kbd> ${hint.escapeAction}`;
+    }
+    banner.classList.remove('is-hidden');
   }
 
   setCrosshairMode(mode) {
@@ -40,14 +108,7 @@ export default class ToolsController {
       }
     }
 
-    const editBoundsBanner = $('#edit-bounds-banner');
-    if (editBoundsBanner && editBoundsBanner.classList) {
-      if (mode === 'edit-bounds') {
-        editBoundsBanner.classList.remove('is-hidden');
-      } else {
-        editBoundsBanner.classList.add('is-hidden');
-      }
-    }
+    this.updateToolBanner(mode);
 
     // Désélectionner immédiatement les éventuels points sélectionnés lors de l'activation d'un outil
     if (mode !== null && typeof g.chart?.getSelectedPoints === 'function') {

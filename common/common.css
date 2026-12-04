@@ -668,3 +668,51 @@ html.is-electron .window-control:not(.is-hidden) {
     grid-template-columns: 1fr;
   }
 }
+
+/*----------------------------------------------------------------------------------------------
+-----------------------------------TOOL HINT BANNER (PARTAGÉ)-----------------------------------
+----------------------------------------------------------------------------------------------*/
+.tool-hint-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 9999px;
+  background-color: rgba(239, 245, 251, 0.94);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(62, 142, 208, 0.35);
+  box-shadow: 0 2px 10px rgba(10, 10, 10, 0.1);
+  color: var(--bulma-info-dark, #296fa8);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: calc(100% - 1.5rem);
+}
+
+.tool-hint-banner.is-hidden {
+  display: none !important;
+}
+
+.tool-hint-banner kbd {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(62, 142, 208, 0.35);
+  color: inherit;
+}
+
+.tool-hint-banner.is-dark {
+  background-color: rgba(24, 24, 27, 0.92);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+}
+
+.tool-hint-banner.is-dark kbd {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}

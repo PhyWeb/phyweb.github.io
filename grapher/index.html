@@ -507,12 +507,12 @@
         </div>
       </nav>
       <div class="block" style="overflow:auto;" id="chart-wrapper">
-        <div id="edit-bounds-banner" class="edit-bounds-banner is-hidden" role="status" aria-live="polite">
-          <span class="icon is-small has-text-info" aria-hidden="true">
-            <i class="fa-solid fa-arrows-left-right-to-line"></i>
+        <div id="grapher-tool-banner" class="tool-hint-banner grapher-tool-banner is-hidden" role="status" aria-live="polite">
+          <span class="icon is-small has-text-info" id="grapher-tool-banner-icon" aria-hidden="true">
+            <i class="fa-solid fa-circle-info"></i>
           </span>
-          <span>Déplacez les bornes sur le graphe — <kbd>Échap</kbd> pour terminer</span>
-          <button type="button" class="delete is-small" id="edit-bounds-banner-close" aria-label="Terminer l'ajustement des bornes" title="Terminer (Échap)"></button>
+          <span id="grapher-tool-banner-text"></span>
+          <button type="button" class="delete is-small" id="grapher-tool-banner-close" aria-label="Quitter l'outil actif" title="Quitter (Échap)"></button>
         </div>
         <div id="chart" class="pb-3 pr-3"></div>
         <div id="xaxis-selector-container">

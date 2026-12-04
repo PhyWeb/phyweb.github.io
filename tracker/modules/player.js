@@ -142,10 +142,22 @@ export default class PLAYER {
     const hint = $("#calibration-hint");
     if (!hint) return;
     if (text) {
-      hint.textContent = text;
+      if (typeof hint.innerHTML === "string") {
+        const escaped = String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        hint.innerHTML = escaped.replace(/Échap/g, "<kbd>Échap</kbd>");
+      } else {
+        hint.textContent = text;
+      }
       hint.classList?.remove("is-hidden");
     } else {
-      hint.textContent = "";
+      if (typeof hint.innerHTML === "string") {
+        hint.innerHTML = "";
+      } else {
+        hint.textContent = "";
+      }
       hint.classList?.add("is-hidden");
     }
   }
