@@ -13,5 +13,4 @@
 - [ ] **Indicateur « calculs non appliqués »** : mettre en évidence le bouton **Appliquer les calculs** (ou afficher une pastille) dès que le contenu de l'éditeur a été modifié depuis la dernière exécution.
 
 ## 4. Onglet Tableur
-- [ ] **Compaction responsive de la barre d'outils** : appliquer une logique `@container` sur les boutons (`Trier`, `Ajouter grandeur`, `Supprimer grandeur`, `Supprimer ligne`) pour éviter les débordements sur petit écran.
-- [ ] **Hiérarchie des actions destructives** : différencier légèrement `Supprimer grandeur` et `Supprimer ligne` (ex. léger accent rouge au survol) pour éviter les clics accidentels.
+- [x] **Hiérarchie des actions destructives** : différencier légèrement `Supprimer grandeur` et `Supprimer ligne` (ex. léger accent rouge au survol) pour éviter les clics accidentels.

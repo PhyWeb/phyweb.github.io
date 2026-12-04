@@ -367,6 +367,27 @@
   }
 }
 
+#delete-curve-button,
+#delete-line-button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#delete-curve-button:hover,
+#delete-curve-button:focus-visible,
+#delete-line-button:hover,
+#delete-line-button:focus-visible {
+  background-color: #feecf0;
+  border-color: #f14668;
+  color: #cc0f35;
+}
+
+#delete-curve-button:active,
+#delete-line-button:active {
+  background-color: #fde0e6;
+  border-color: #e03156;
+  color: #a80c2b;
+}
+
 #calculation-sidebar .menu-list a {
   padding: 4px 8px;
   display: block; /* Assure que le lien remplit son conteneur */
