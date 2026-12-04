@@ -670,6 +670,11 @@ export function attachChartInteractionListeners(grapher) {
     );
     const isLeftPan = e.button === 0 && grapher.crosshairMode === null && !isZoomBoxActive;
     const isMiddlePan = e.button === 1;
+
+    if (e.button === 0 && grapher.selectedAnnotationId) {
+      grapher.deselectAnnotation();
+    }
+
     if (!isLeftPan && !isMiddlePan) return;
 
     if (!grapher.chart?.pointer?.getChartPosition) return;
@@ -779,6 +784,7 @@ export function attachChartInteractionListeners(grapher) {
       grapher.crosshairMode !== 'data' &&
       grapher.crosshairMode !== 'tangent' &&
       grapher.crosshairMode !== 'tangent-method' &&
+      grapher.crosshairMode !== 'text' &&
       grapher.crosshairMode !== 'edit-bounds'
     ) return;
 

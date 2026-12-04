@@ -158,24 +158,27 @@ describe('UIManager - Contrôles du grapheur (tests de caractérisation)', () =>
     assert.equal(iconsUpdated, 1);
   });
 
-  it('initTools met en évidence #tools-dropdown-button quand un outil est actif et le réinitialise via clearActiveTool', () => {
-    const toolsDropdown = createEl('div');
-    const toolsTrigger = createEl('div');
-    const toolsBtn = createEl('button');
-    const toolsText = createEl('span');
-    toolsText.textContent = 'Outils';
+  it('initTools active le bouton Naviguer par défaut, met en évidence le mode choisi et revient à Naviguer via clearActiveTool', () => {
+    const navBtn = createEl('button', ['is-white']);
+    const tangentDropdown = createEl('div');
+    const tangentTrigger = createEl('div');
+    const tangentBtn = createEl('button', ['is-white']);
+    const tangentLabel = createEl('span');
+    tangentLabel.textContent = 'Tangente';
     const zoomBtn = createEl('button', ['is-white']);
     const checkmark = createEl('span');
     const toolItem = createEl('button');
     toolItem.id = 'tool-tangent';
+    toolItem.dataset = { shortLabel: 'Tangente' };
     toolItem.textContent = 'Tangente';
     toolItem.querySelector = (sel) => sel === '.tool-checkmark-container' ? checkmark : null;
-    toolsDropdown.querySelector = (sel) => sel === '.dropdown-trigger' ? toolsTrigger : null;
+    tangentDropdown.querySelector = (sel) => sel === '.dropdown-trigger' ? tangentTrigger : null;
 
     const map = {
-      '#tools-dropdown': toolsDropdown,
-      '#tools-dropdown-button': toolsBtn,
-      '#tools-button-text': toolsText,
+      '#tool-mode-navigate': navBtn,
+      '#tangent-tools-dropdown': tangentDropdown,
+      '#tangent-tools-button': tangentBtn,
+      '#tangent-tools-label': tangentLabel,
       '#zoom-button': zoomBtn
     };
     global.__querySelectorOverride = (sel) => map[sel] || null;
@@ -183,15 +186,16 @@ describe('UIManager - Contrôles du grapheur (tests de caractérisation)', () =>
     grapher.chart = null;
 
     ui.initTools();
+    assert.equal(navBtn.classList.contains('is-info'), true);
 
     toolItem.dispatch('click');
-    assert.equal(toolsBtn.classList.contains('is-info'), true);
-    assert.equal(toolsBtn.classList.contains('is-light'), true);
-    assert.equal(toolsText.textContent, 'Tangente');
+    assert.equal(navBtn.classList.contains('is-info'), false);
+    assert.equal(tangentBtn.classList.contains('is-info'), true);
+    assert.equal(tangentBtn.classList.contains('is-light'), true);
+    assert.equal(tangentLabel.textContent, 'Tangente');
 
     ui.clearActiveTool();
-    assert.equal(toolsBtn.classList.contains('is-info'), false);
-    assert.equal(toolsBtn.classList.contains('is-light'), false);
-    assert.equal(toolsText.textContent, 'Outils');
+    assert.equal(tangentBtn.classList.contains('is-info'), false);
+    assert.equal(navBtn.classList.contains('is-info'), true);
   });
 });

@@ -16,6 +16,8 @@ export default class ToolsController {
     g.hideFreeCrosshair();
     g.snappedModelPoint = null;
     g.snappedDataPoint = null;
+    g.deselectAnnotation?.();
+    g.closeTextAnnotationEditor?.(false);
 
     if (g.tempAnnotation) {
       g.tempAnnotation.forEach(el => el.destroy());
@@ -53,7 +55,7 @@ export default class ToolsController {
     }
 
     // Application de la classe CSS pour forcer le curseur
-    if (mode === 'free' || mode === 'model' || mode === 'data' || mode === 'tangent' || mode === 'tangent-method') {
+    if (mode === 'free' || mode === 'model' || mode === 'data' || mode === 'tangent' || mode === 'tangent-method' || mode === 'text') {
       g.chart.container.classList.add('chart-free-crosshair');
     } else {
       g.chart.container.classList.remove('chart-free-crosshair');
@@ -330,12 +332,36 @@ export default class ToolsController {
       g.tempAnnotation = null;
     }
 
-    if (g.crosshairMode !== 'free' && g.crosshairMode !== 'data' && g.crosshairMode !== 'model') {
+    if (g.crosshairMode !== 'free' && g.crosshairMode !== 'data' && g.crosshairMode !== 'model' && g.crosshairMode !== 'text') {
       return;
     }
 
     const distance = Math.sqrt(Math.pow(currentX - startInfo.chartX, 2) + Math.pow(currentY - startInfo.chartY, 2));
     if (distance < 5) {
+      return;
+    }
+
+    if (g.crosshairMode === 'text') {
+      const clampedEnd = g._clampToPlotBox(currentX, currentY, chart);
+      const tempElements = [];
+      const line = g._clipToPlot(
+        chart.renderer.path(['M', clampedEnd.chartX, clampedEnd.chartY, 'L', startInfo.chartX, startInfo.chartY])
+          .attr({ 'stroke-width': 1.8, stroke: '#1f2937', 'stroke-dasharray': '5,4', zIndex: 10 }).add(),
+        chart
+      );
+      tempElements.push(line);
+      const head = g._getAnnotationsRenderer?.()._drawArrowhead?.(
+        clampedEnd.chartX,
+        clampedEnd.chartY,
+        startInfo.chartX,
+        startInfo.chartY,
+        '#1f2937',
+        1,
+        chart,
+        10
+      );
+      if (head) tempElements.push(head);
+      g.tempAnnotation = tempElements;
       return;
     }
 
@@ -548,7 +574,38 @@ export default class ToolsController {
           });
           annotationAdded = true;
         }
+      } else if (g.crosshairMode === 'text') {
+        if (g._isInsidePlotBox(endX, endY, chart)) {
+          xValue = chart.xAxis[0].toValue(endX);
+          yValue = chart.yAxis[0].toValue(endY);
+          g.openTextAnnotationEditor?.({
+            x: xValue,
+            y: yValue,
+            anchor: null,
+            pixelX: endX,
+            pixelY: endY
+          });
+        }
       }
+    } else if (g.crosshairMode === 'text') {
+      const clampedEnd = g._isInsidePlotBox(startX, startY, chart)
+        ? g._clampToPlotBox(endX, endY, chart)
+        : { chartX: endX, chartY: endY };
+      const anchorPt = {
+        x: chart.xAxis[0].toValue(startX),
+        y: chart.yAxis[0].toValue(startY)
+      };
+      const boxPt = {
+        x: chart.xAxis[0].toValue(clampedEnd.chartX),
+        y: chart.yAxis[0].toValue(clampedEnd.chartY)
+      };
+      g.openTextAnnotationEditor?.({
+        x: boxPt.x,
+        y: boxPt.y,
+        anchor: anchorPt,
+        pixelX: clampedEnd.chartX,
+        pixelY: clampedEnd.chartY
+      });
     } else {
       let p1, p2;
 

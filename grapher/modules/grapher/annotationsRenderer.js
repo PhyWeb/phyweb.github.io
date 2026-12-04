@@ -1,8 +1,202 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
+import { normalizeTextAnnotationStyle } from './annotationInteractionUI.js';
+
+const SELECTED_STROKE_COLOR = '#3273dc';
+
+/**
+ * Échappe les caractères spéciaux et convertit les retours à la ligne en <br/>
+ * pour un rendu SVG pur Highcharts (sans foreignObject / compatible export).
+ * @param {string} text
+ * @returns {string}
+ */
+export function formatTextAnnotationSVG(text) {
+  const safe = String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return safe.replace(/\r?\n/g, '<br/>');
+}
 
 export default class AnnotationsRenderer {
   constructor(grapher) {
     this.grapher = grapher;
+  }
+
+  /**
+   * Dessine une pointe de flèche triangulaire orientée de (fromX, fromY) vers (toX, toY).
+   */
+  _drawArrowhead(fromX, fromY, toX, toY, color, scale = 1, targetChart = this.grapher.chart, zIndex = 5) {
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const len = Math.hypot(dx, dy);
+    if (!Number.isFinite(len) || len < 1) return null;
+
+    const ux = dx / len;
+    const uy = dy / len;
+    const headLen = 10 * scale;
+    const headHalfW = 4.5 * scale;
+
+    const baseX = toX - ux * headLen;
+    const baseY = toY - uy * headLen;
+    const leftX = baseX - uy * headHalfW;
+    const leftY = baseY + ux * headHalfW;
+    const rightX = baseX + uy * headHalfW;
+    const rightY = baseY - ux * headHalfW;
+
+    const head = targetChart.renderer.path([
+      'M', toX, toY,
+      'L', leftX, leftY,
+      'L', rightX, rightY,
+      'Z'
+    ]).attr({
+      fill: color,
+      zIndex
+    }).add();
+
+    return this._clipToPlot(head, targetChart);
+  }
+
+  /**
+   * Ajoute un tracé transparent large pour faciliter le clic sur une ligne fine.
+   */
+  _addLineHitArea(pathArr, annotation, targetChart) {
+    if (!targetChart || targetChart.renderer?.forExport) return null;
+    const hitEl = targetChart.renderer.path(pathArr)
+      .attr({
+        stroke: 'rgba(0, 0, 0, 0.001)',
+        'stroke-width': 12,
+        zIndex: 7,
+        cursor: 'pointer'
+      })
+      .add();
+    this._clipToPlot(hitEl, targetChart);
+    this._attachSelectHandler(hitEl, annotation);
+    return hitEl;
+  }
+
+  /**
+   * Attache le clic de sélection sur un élément SVG d'annotation (hors export).
+   */
+  _attachSelectHandler(svgEl, annotation) {
+    const domEl = svgEl?.element;
+    if (!domEl || typeof domEl.addEventListener !== 'function' || !annotation?.id) return;
+
+    domEl.style.cursor = 'pointer';
+    domEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (this.grapher.crosshairMode !== null) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      const pos = this.grapher.chart?.pointer?.getChartPosition?.();
+      const anchorPixels = pos
+        ? { x: (e.pageX ?? e.clientX) - pos.left, y: (e.pageY ?? e.clientY) - pos.top }
+        : null;
+      this.selectAnnotation(annotation.id, anchorPixels);
+    });
+  }
+
+  /**
+   * Attache les interactions (déplacement par glisser-déposer, sélection, double-clic édition)
+   * sur une annotation textuelle ou sa poignée d'ancre.
+   * @param {object} svgEl
+   * @param {object} annotation
+   * @param {'box'|'anchor'} part
+   */
+  _attachTextInteractionHandlers(svgEl, annotation, part = 'box') {
+    const domEl = svgEl?.element;
+    if (!domEl || typeof domEl.addEventListener !== 'function' || !annotation?.id) return;
+
+    const g = this.grapher;
+    domEl.style.cursor = part === 'anchor' ? 'grab' : 'move';
+
+    domEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (g.crosshairMode !== null && g.crosshairMode !== 'text') return;
+
+      e.stopPropagation();
+      e.preventDefault();
+
+      const chart = g.chart;
+      const pos = chart?.pointer?.getChartPosition?.();
+      if (!pos || !chart?.xAxis?.[0] || !chart?.yAxis?.[0]) return;
+
+      const startClientX = e.clientX;
+      const startClientY = e.clientY;
+      const startPageX = e.pageX ?? e.clientX;
+      const startPageY = e.pageY ?? e.clientY;
+      const startChartX = startPageX - pos.left;
+      const startChartY = startPageY - pos.top;
+
+      const origX = part === 'anchor' ? annotation.anchor?.x : annotation.x;
+      const origY = part === 'anchor' ? annotation.anchor?.y : annotation.y;
+      if (!Number.isFinite(origX) || !Number.isFinite(origY)) return;
+
+      const origPxX = chart.xAxis[0].toPixels(origX);
+      const origPxY = chart.yAxis[0].toPixels(origY);
+      const offsetX = origPxX - startChartX;
+      const offsetY = origPxY - startChartY;
+
+      let moved = false;
+
+      const onMove = (moveEvent) => {
+        const dx = moveEvent.clientX - startClientX;
+        const dy = moveEvent.clientY - startClientY;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+
+        g._getAnnotationUI?.().hideActionBar?.();
+
+        const movePos = chart.pointer.getChartPosition();
+        const rawChartX = (moveEvent.pageX ?? moveEvent.clientX) - movePos.left + offsetX;
+        const rawChartY = (moveEvent.pageY ?? moveEvent.clientY) - movePos.top + offsetY;
+        const clamped = this._clampToPlotBox(rawChartX, rawChartY, chart);
+
+        const nextX = chart.xAxis[0].toValue(clamped.chartX);
+        const nextY = chart.yAxis[0].toValue(clamped.chartY);
+        if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return;
+
+        if (part === 'anchor' && annotation.anchor) {
+          annotation.anchor.x = nextX;
+          annotation.anchor.y = nextY;
+        } else {
+          annotation.x = nextX;
+          annotation.y = nextY;
+        }
+        this.drawAnnotations(chart);
+      };
+
+      const onUp = (upEvent) => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+
+        if (!moved && part === 'box') {
+          const upPos = chart.pointer.getChartPosition();
+          const anchorPixels = {
+            x: (upEvent.pageX ?? upEvent.clientX) - upPos.left,
+            y: (upEvent.pageY ?? upEvent.clientY) - upPos.top
+          };
+          this.selectAnnotation(annotation.id, anchorPixels);
+        } else if (moved && g.selectedAnnotationId === annotation.id) {
+          g._getAnnotationUI?.().showActionBar?.(annotation);
+        }
+      };
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    if (part === 'box') {
+      domEl.addEventListener('dblclick', (e) => {
+        if (g.crosshairMode !== null && g.crosshairMode !== 'text') return;
+        e.stopPropagation();
+        e.preventDefault();
+        const chart = g.chart;
+        const px = chart?.xAxis?.[0]?.toPixels?.(annotation.x);
+        const py = chart?.yAxis?.[0]?.toPixels?.(annotation.y);
+        g.openTextAnnotationEditor({ annotation, pixelX: px, pixelY: py });
+      });
+    }
   }
 
   /**
@@ -208,6 +402,22 @@ export default class AnnotationsRenderer {
   }
 
   /**
+   * Calcule le point de sortie d'une flèche depuis le bord d'une boîte centrée en (cx, cy).
+   */
+  _getBoxExitPoint(cx, cy, halfW, halfH, targetX, targetY) {
+    const dx = targetX - cx;
+    const dy = targetY - cy;
+    const padW = halfW + 4;
+    const padH = halfH + 4;
+    if (Math.abs(dx) <= padW && Math.abs(dy) <= padH) return null;
+    const scale = 1 / Math.max(
+      padW > 0 ? Math.abs(dx) / padW : 0,
+      padH > 0 ? Math.abs(dy) / padH : 0
+    );
+    return { x: cx + dx * scale, y: cy + dy * scale };
+  }
+
+  /**
    * Dessine toutes les annotations stockées dans grapher.data.annotations.
    */
   drawAnnotations(targetChart = this.grapher.chart) {
@@ -220,6 +430,8 @@ export default class AnnotationsRenderer {
     const yAxis = chart.yAxis[0];
     const significantDigits = g.data?.settings?.significantDigits ?? 4;
     const bounds = this._getAxisDataBounds(chart);
+    const isExport = Boolean(targetChart.renderer?.forExport);
+    const exportScale = isExport ? (targetChart.options?.chart?.exportTextScale || 1) : 1;
 
     // Supprimer les anciennes annotations sur ce graphique s’il y en a
     if (Array.isArray(targetChart.renderedAnnotations)) {
@@ -243,12 +455,36 @@ export default class AnnotationsRenderer {
         return;
       }
 
+      const isSelected = !isExport && Boolean(annotation.id) && annotation.id === g.selectedAnnotationId;
+
       if (annotation.type === 'point') {
         const pixelX = xAxis.toPixels(annotation.x);
         const pixelY = yAxis.toPixels(annotation.y);
 
         if (this._isInsidePlotBox(pixelX, pixelY, chart)) {
           const renderedCrosshair = this._drawStyledCrosshair(pixelX, pixelY, annotation.x, annotation.y, targetChart);
+          if (isSelected) {
+            renderedCrosshair.xLine?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+            renderedCrosshair.yLine?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+            renderedCrosshair.xLabel?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+            renderedCrosshair.yLabel?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+          }
+          if (!isExport) {
+            this._attachSelectHandler(renderedCrosshair.xLabel, annotation);
+            this._attachSelectHandler(renderedCrosshair.yLabel, annotation);
+            if (renderedCrosshair.xLine?.element) {
+              renderedCrosshair.xHit = this._addLineHitArea(
+                ['M', pixelX, chart.plotTop, 'L', pixelX, chart.plotTop + chart.plotHeight],
+                annotation,
+                targetChart
+              );
+              renderedCrosshair.yHit = this._addLineHitArea(
+                ['M', chart.plotLeft, pixelY, 'L', chart.plotLeft + chart.plotWidth, pixelY],
+                annotation,
+                targetChart
+              );
+            }
+          }
           targetChart.renderedAnnotations.push(renderedCrosshair);
         }
       } else if (annotation.type === 'segment') {
@@ -260,21 +496,37 @@ export default class AnnotationsRenderer {
 
         const clippedSeg = this._clipLineToAxisBounds(p1.x, p1.y, p2.x, p2.y, bounds);
         if (clippedSeg) {
-          const mainLine = chart.renderer.path([
+          const segPath = [
             'M', xAxis.toPixels(clippedSeg.x1), yAxis.toPixels(clippedSeg.y1),
             'L', xAxis.toPixels(clippedSeg.x2), yAxis.toPixels(clippedSeg.y2)
-          ]).attr({ 'stroke-width': 2, stroke: 'rgba(220, 53, 69, 0.9)', zIndex: 4 }).add();
+          ];
+          const mainLine = chart.renderer.path(segPath)
+            .attr({
+              'stroke-width': isSelected ? 3 : 2,
+              stroke: isSelected ? SELECTED_STROKE_COLOR : 'rgba(220, 53, 69, 0.9)',
+              zIndex: 4
+            }).add();
           segmentElements.push(this._clipToPlot(mainLine, targetChart));
+          if (!isExport && mainLine?.element) {
+            const hit = this._addLineHitArea(segPath, annotation, targetChart);
+            if (hit) segmentElements.push(hit);
+          }
         }
 
         if (this._isDataPointInBounds(p1, bounds)) {
           const ep1 = this._drawEndpoint(pixelX1, pixelY1, targetChart);
-          ep1.forEach(el => this._clipToPlot(el, targetChart));
+          ep1.forEach(el => {
+            this._clipToPlot(el, targetChart);
+            if (!isExport) this._attachSelectHandler(el, annotation);
+          });
           segmentElements.push(...ep1);
         }
         if (this._isDataPointInBounds(p2, bounds)) {
           const ep2 = this._drawEndpoint(pixelX2, pixelY2, targetChart);
-          ep2.forEach(el => this._clipToPlot(el, targetChart));
+          ep2.forEach(el => {
+            this._clipToPlot(el, targetChart);
+            if (!isExport) this._attachSelectHandler(el, annotation);
+          });
           segmentElements.push(...ep2);
         }
 
@@ -312,8 +564,14 @@ export default class AnnotationsRenderer {
               : (firstYSeries?.userOptions?.unit || '')));
         const yUnit = rawYUnit ? ` ${rawYUnit}` : '';
 
-        const exportScale = targetChart.renderer?.forExport ? (targetChart.options?.chart?.exportTextScale || 1) : 1;
-        const labelAttr = { fill: 'rgba(255, 255, 255, 0.85)', stroke: '#dbdbdb', 'stroke-width': 1, r: 4, padding: Math.round(5 * exportScale), zIndex: 6 };
+        const labelAttr = {
+          fill: 'rgba(255, 255, 255, 0.85)',
+          stroke: isSelected ? SELECTED_STROKE_COLOR : '#dbdbdb',
+          'stroke-width': isSelected ? 2 : 1,
+          r: 4,
+          padding: Math.round(5 * exportScale),
+          zIndex: 6
+        };
         const labelCss = { color: 'black', fontSize: `${Math.round(12 * exportScale)}px` };
 
         if (clippedDeltaX) {
@@ -330,6 +588,7 @@ export default class AnnotationsRenderer {
             dxLabelY = Math.max(chart.plotTop, Math.min(dxLabelY, chart.plotTop + chart.plotHeight - dxBBox.height));
           }
           dxLabel.translate(dxLabelX, dxLabelY);
+          if (!isExport) this._attachSelectHandler(dxLabel, annotation);
           segmentElements.push(dxLabel);
         }
 
@@ -347,6 +606,7 @@ export default class AnnotationsRenderer {
             dyLabelY = Math.max(chart.plotTop, Math.min(dyLabelY, chart.plotTop + chart.plotHeight - dyBBox.height));
           }
           dyLabel.translate(dyLabelX, dyLabelY);
+          if (!isExport) this._attachSelectHandler(dyLabel, annotation);
           segmentElements.push(dyLabel);
         }
 
@@ -364,21 +624,43 @@ export default class AnnotationsRenderer {
 
         if (pointVisible) {
           Object.assign(renderedTangent, this._drawStyledCrosshair(pixelX, pixelY, point.x, point.y, targetChart));
+          if (isSelected) {
+            renderedTangent.xLabel?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+            renderedTangent.yLabel?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+          }
+          if (!isExport) {
+            this._attachSelectHandler(renderedTangent.xLabel, annotation);
+            this._attachSelectHandler(renderedTangent.yLabel, annotation);
+          }
         }
 
         const clippedTangent = this._clipInfiniteLineToAxisBounds(point.x, point.y, slope, bounds);
         if (clippedTangent) {
           const p1 = { x: xAxis.toPixels(clippedTangent.x1), y: yAxis.toPixels(clippedTangent.y1) };
           const p2 = { x: xAxis.toPixels(clippedTangent.x2), y: yAxis.toPixels(clippedTangent.y2) };
+          const tanPath = ['M', p1.x, p1.y, 'L', p2.x, p2.y];
           renderedTangent.tangentLine = this._clipToPlot(
-            chart.renderer.path(['M', p1.x, p1.y, 'L', p2.x, p2.y])
-              .attr({ 'stroke-width': 2, stroke: 'rgba(0, 200, 100, 0.8)', zIndex: 4 }).add(),
+            chart.renderer.path(tanPath)
+              .attr({
+                'stroke-width': isSelected ? 3 : 2,
+                stroke: isSelected ? SELECTED_STROKE_COLOR : 'rgba(0, 200, 100, 0.8)',
+                zIndex: 4
+              }).add(),
             targetChart
           );
+          if (!isExport && renderedTangent.tangentLine?.element) {
+            renderedTangent.tangentHit = this._addLineHitArea(tanPath, annotation, targetChart);
+          }
         }
 
         if (pointVisible) {
           renderedTangent.slopeLabel = this._drawSlopeLabel(pixelX, pixelY, slope, targetChart);
+          if (isSelected) {
+            renderedTangent.slopeLabel?.attr?.({ stroke: SELECTED_STROKE_COLOR, 'stroke-width': 2 });
+          }
+          if (!isExport) {
+            this._attachSelectHandler(renderedTangent.slopeLabel, annotation);
+          }
         }
 
         if (Object.keys(renderedTangent).length > 0) {
@@ -396,33 +678,45 @@ export default class AnnotationsRenderer {
 
         if (this._isDataPointInBounds(point1, bounds)) {
           renderedTangentMethod.pt1 = this._clipToPlot(this._drawEndpoint(pixelX1, pixelY1, targetChart)[0], targetChart);
+          if (!isExport) this._attachSelectHandler(renderedTangentMethod.pt1, annotation);
         }
         if (this._isDataPointInBounds(point2, bounds)) {
           renderedTangentMethod.pt2 = this._clipToPlot(this._drawEndpoint(pixelX2, pixelY2, targetChart)[0], targetChart);
+          if (!isExport) this._attachSelectHandler(renderedTangentMethod.pt2, annotation);
         }
 
-        const drawLine = (p, color, dashStyle = 'Solid') => {
+        const drawLine = (p, color, dashStyle = 'Solid', hitKey = null) => {
           const clipped = this._clipInfiniteLineToAxisBounds(p.x, p.y, slope, bounds);
           if (!clipped) return null;
           const pMin = { x: xAxis.toPixels(clipped.x1), y: yAxis.toPixels(clipped.y1) };
           const pMax = { x: xAxis.toPixels(clipped.x2), y: yAxis.toPixels(clipped.y2) };
-          return this._clipToPlot(
-            chart.renderer.path(['M', pMin.x, pMin.y, 'L', pMax.x, pMax.y])
-              .attr({ 'stroke-width': 2, stroke: color, dashstyle: dashStyle, zIndex: 4 }).add(),
+          const linePath = ['M', pMin.x, pMin.y, 'L', pMax.x, pMax.y];
+          const lineEl = this._clipToPlot(
+            chart.renderer.path(linePath)
+              .attr({
+                'stroke-width': isSelected ? 3 : 2,
+                stroke: isSelected ? SELECTED_STROKE_COLOR : color,
+                dashstyle: dashStyle,
+                zIndex: 4
+              }).add(),
             targetChart
           );
+          if (!isExport && hitKey && lineEl?.element) {
+            renderedTangentMethod[hitKey] = this._addLineHitArea(linePath, annotation, targetChart);
+          }
+          return lineEl;
         };
 
-        const line1 = drawLine(point1, 'rgba(0, 200, 100, 0.8)');
+        const line1 = drawLine(point1, 'rgba(0, 200, 100, 0.8)', 'Solid', 'line1Hit');
         if (line1) renderedTangentMethod.line1 = line1;
-        const line2 = drawLine(point2, 'rgba(0, 200, 100, 0.8)');
+        const line2 = drawLine(point2, 'rgba(0, 200, 100, 0.8)', 'Solid', 'line2Hit');
         if (line2) renderedTangentMethod.line2 = line2;
 
         const b1 = point1.y - slope * point1.x;
         const b2 = point2.y - slope * point2.x;
         const bMed = (b1 + b2) / 2;
         const pMed = { x: 0, y: bMed };
-        const medianLine = drawLine(pMed, 'rgba(0, 200, 100, 0.5)', 'Dash');
+        const medianLine = drawLine(pMed, 'rgba(0, 200, 100, 0.5)', 'Dash', 'medianHit');
         if (medianLine) renderedTangentMethod.medianLine = medianLine;
 
         const series = chart.series.find(s => s.name === seriesName);
@@ -501,8 +795,6 @@ export default class AnnotationsRenderer {
             const xCurveObj = g.data.getCurveByTitle(g.currentXCurve);
             const yCurveObj = g.data.getCurveByTitle(seriesName);
 
-            const isExport = Boolean(targetChart.renderer?.forExport);
-            const exportScale = isExport ? (targetChart.options?.chart?.exportTextScale || 1) : 1;
             const exportLabels = isExport ? targetChart.options?.chart?.exportCurveLabels : null;
             const xKey = xCurveObj?.title || g.currentXCurve || '';
             const yKey = yCurveObj?.title || seriesName || '';
@@ -528,8 +820,8 @@ export default class AnnotationsRenderer {
             const eqLabel = chart.renderer.label(eqText, 0, 0, 'callout', null, null, !isExport)
               .attr({
                 fill: 'rgba(255, 255, 255, 0.95)',
-                stroke: '#dbdbdb',
-                'stroke-width': 1,
+                stroke: isSelected ? SELECTED_STROKE_COLOR : '#dbdbdb',
+                'stroke-width': isSelected ? 2 : 1,
                 r: 6,
                 padding: Math.round(8 * exportScale),
                 zIndex: 6
@@ -549,6 +841,7 @@ export default class AnnotationsRenderer {
             eqLabelY = Math.max(chart.plotTop, Math.min(eqLabelY, chart.plotTop + chart.plotHeight - eqBBox.height));
             eqLabel.translate(eqLabelX, eqLabelY);
 
+            if (!isExport) this._attachSelectHandler(eqLabel, annotation);
             renderedTangentMethod.eqLabel = eqLabel;
           }
         }
@@ -556,8 +849,197 @@ export default class AnnotationsRenderer {
         if (Object.keys(renderedTangentMethod).length > 0) {
           targetChart.renderedAnnotations.push(renderedTangentMethod);
         }
+      } else if (annotation.type === 'text') {
+        if (!Number.isFinite(annotation.x) || !Number.isFinite(annotation.y)) return;
+        const textContent = typeof annotation.text === 'string' ? annotation.text.trim() : '';
+        if (!textContent) return;
+
+        const style = normalizeTextAnnotationStyle(annotation.style);
+        const boxVisible = this._isDataPointInBounds({ x: annotation.x, y: annotation.y }, bounds);
+        const anchor = annotation.anchor && Number.isFinite(annotation.anchor.x) && Number.isFinite(annotation.anchor.y)
+          ? annotation.anchor
+          : null;
+
+        const renderedText = {};
+        let boxCenterX = xAxis.toPixels(annotation.x);
+        let boxCenterY = yAxis.toPixels(annotation.y);
+        let labelHalfW = 0;
+        let labelHalfH = 0;
+
+        if (boxVisible) {
+          const svgText = formatTextAnnotationSVG(textContent);
+          const labelAttr = style.boxed
+            ? {
+                fill: 'rgba(255, 255, 255, 0.94)',
+                stroke: isSelected ? SELECTED_STROKE_COLOR : '#cbd5e1',
+                'stroke-width': isSelected ? 2 : 1,
+                r: 6,
+                padding: Math.round(7 * exportScale),
+                zIndex: 6
+              }
+            : {
+                fill: isExport ? 'none' : 'rgba(255, 255, 255, 0.001)',
+                stroke: isSelected ? SELECTED_STROKE_COLOR : 'none',
+                'stroke-width': isSelected ? 1.5 : 0,
+                dashstyle: isSelected ? 'Dash' : 'Solid',
+                r: 4,
+                padding: Math.round(4 * exportScale),
+                zIndex: 6
+              };
+
+          const textLabel = chart.renderer.label(svgText, 0, 0, 'rect', null, null, false)
+            .attr(labelAttr)
+            .css({
+              color: style.color,
+              fontSize: `${Math.round(style.fontSize * exportScale)}px`,
+              fontWeight: '500'
+            })
+            .add();
+
+          const bbox = textLabel.getBBox();
+          labelHalfW = bbox.width / 2;
+          labelHalfH = bbox.height / 2;
+
+          let labelX = boxCenterX - labelHalfW;
+          let labelY = boxCenterY - labelHalfH;
+          if (Number.isFinite(chart.plotLeft) && Number.isFinite(chart.plotWidth)) {
+            labelX = Math.max(chart.plotLeft + 2, Math.min(labelX, chart.plotLeft + chart.plotWidth - bbox.width - 2));
+          }
+          if (Number.isFinite(chart.plotTop) && Number.isFinite(chart.plotHeight)) {
+            labelY = Math.max(chart.plotTop + 2, Math.min(labelY, chart.plotTop + chart.plotHeight - bbox.height - 2));
+          }
+          textLabel.translate(labelX, labelY);
+          boxCenterX = labelX + labelHalfW;
+          boxCenterY = labelY + labelHalfH;
+
+          if (!isExport) {
+            this._attachTextInteractionHandlers(textLabel, annotation, 'box');
+          }
+          renderedText.label = textLabel;
+        }
+
+        if (anchor) {
+          const clippedArrow = this._clipLineToAxisBounds(annotation.x, annotation.y, anchor.x, anchor.y, bounds);
+          if (clippedArrow) {
+            let startX = xAxis.toPixels(clippedArrow.x1);
+            let startY = yAxis.toPixels(clippedArrow.y1);
+            const endX = xAxis.toPixels(clippedArrow.x2);
+            const endY = yAxis.toPixels(clippedArrow.y2);
+
+            if (boxVisible && labelHalfW > 0 && labelHalfH > 0) {
+              const exitPt = this._getBoxExitPoint(boxCenterX, boxCenterY, labelHalfW, labelHalfH, endX, endY);
+              if (exitPt) {
+                startX = exitPt.x;
+                startY = exitPt.y;
+              }
+            }
+
+            const arrowColor = isSelected ? SELECTED_STROKE_COLOR : style.color;
+            const arrowPath = ['M', startX, startY, 'L', endX, endY];
+            renderedText.arrowLine = this._clipToPlot(
+              chart.renderer.path(arrowPath)
+                .attr({
+                  'stroke-width': (isSelected ? 2.2 : 1.6) * exportScale,
+                  stroke: arrowColor,
+                  zIndex: 5
+                }).add(),
+              targetChart
+            );
+
+            if (this._isDataPointInBounds(anchor, bounds)) {
+              const head = this._drawArrowhead(startX, startY, endX, endY, arrowColor, exportScale, targetChart, 5);
+              if (head) renderedText.arrowHead = head;
+
+              if (!isExport && isSelected) {
+                const handle = this._clipToPlot(
+                  chart.renderer.circle(endX, endY, 5)
+                    .attr({
+                      fill: 'white',
+                      stroke: SELECTED_STROKE_COLOR,
+                      'stroke-width': 2,
+                      zIndex: 8
+                    }).add(),
+                  targetChart
+                );
+                this._attachTextInteractionHandlers(handle, annotation, 'anchor');
+                renderedText.anchorHandle = handle;
+              }
+            }
+          }
+        }
+
+        if (Object.keys(renderedText).length > 0) {
+          targetChart.renderedAnnotations.push(renderedText);
+        }
       }
     });
+
+    if (!isExport && targetChart === g.chart) {
+      g._getAnnotationUI?.().refreshActionBarPosition?.();
+    }
+  }
+
+  /**
+   * Sélectionne une annotation par son identifiant et affiche la barre d'action flottante.
+   * @param {string|null} annotationId
+   * @param {{x: number, y: number}|null} [anchorPixels]
+   */
+  selectAnnotation(annotationId, anchorPixels = null) {
+    const g = this.grapher;
+    if (!annotationId) {
+      this.deselectAnnotation();
+      return;
+    }
+    const annotation = g.data?.annotations?.find(a => a.id === annotationId);
+    if (!annotation) {
+      this.deselectAnnotation();
+      return;
+    }
+
+    // Désélectionner les points Highcharts pour éviter toute ambiguïté avec la touche Suppr
+    if (typeof g.chart?.getSelectedPoints === 'function') {
+      g.chart.getSelectedPoints().forEach(p => p.select?.(false));
+    }
+
+    g.selectedAnnotationId = annotationId;
+    this.drawAnnotations(g.chart);
+    g._getAnnotationUI?.().showActionBar?.(annotation, anchorPixels);
+  }
+
+  /**
+   * Désélectionne l'annotation actuellement sélectionnée.
+   */
+  deselectAnnotation() {
+    const g = this.grapher;
+    const hadSelection = g.selectedAnnotationId !== null;
+    g.selectedAnnotationId = null;
+    g._getAnnotationUI?.().hideActionBar?.();
+    if (hadSelection && g.chart) {
+      this.drawAnnotations(g.chart);
+    }
+  }
+
+  /**
+   * Supprime une annotation individuelle par son identifiant.
+   * @param {string} annotationId
+   * @returns {boolean}
+   */
+  removeAnnotation(annotationId) {
+    const g = this.grapher;
+    if (!annotationId || !Array.isArray(g.data?.annotations)) return false;
+
+    const beforeLen = g.data.annotations.length;
+    g.data.annotations = g.data.annotations.filter(ann => ann.id !== annotationId);
+    if (g.data.annotations.length === beforeLen) return false;
+
+    if (g.selectedAnnotationId === annotationId) {
+      g.selectedAnnotationId = null;
+      g._getAnnotationUI?.().hideActionBar?.();
+    }
+
+    g.uiManager?.updateClearAnnotationsButtonVisibility?.();
+    g.chart?.redraw?.();
+    return true;
   }
 
   /**
@@ -565,6 +1047,9 @@ export default class AnnotationsRenderer {
    */
   clearAllAnnotations() {
     this.grapher.data.annotations = [];
+    this.grapher.selectedAnnotationId = null;
+    this.grapher._getAnnotationUI?.().hideActionBar?.();
+    this.grapher._getAnnotationUI?.().closeTextEditor?.(false);
 
     if (this.grapher.uiManager) {
       this.grapher.uiManager.updateClearAnnotationsButtonVisibility();

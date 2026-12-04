@@ -1,5 +1,6 @@
 import { Curve, Model, COLOR_LIST } from '../data.js';
 import { sanitizeSymbol, sanitizeUnit, updateFormulasReferences } from './formulaUtils.js';
+import { normalizeTextAnnotationStyle } from '../grapher/annotationInteractionUI.js';
 
 /**
  * Génère le contenu JSON pour un fichier de session .pw (version 3.0).
@@ -255,8 +256,8 @@ export async function restorePWState(app, state) {
   let calculationsText = state.calculations ?? "";
   calculationsText = updateFormulasReferences(calculationsText, nameMap);
   app.editor.setValue(calculationsText);
-  app.data.annotations = (state.data.annotations ?? []).map(ann => {
-    if (!ann || typeof ann !== 'object') return ann;
+  app.data.annotations = (state.data.annotations ?? []).reduce((acc, ann) => {
+    if (!ann || typeof ann !== 'object') return acc;
     const updated = { ...ann };
     if (updated.type === 'tangent-method' && updated.seriesName && nameMap[updated.seriesName]) {
       updated.seriesName = nameMap[updated.seriesName];
@@ -264,8 +265,28 @@ export async function restorePWState(app, state) {
     if (updated.xCurve && nameMap[updated.xCurve]) {
       updated.xCurve = nameMap[updated.xCurve];
     }
-    return updated;
-  });
+    if (updated.type === 'text') {
+      const x = Number(updated.x);
+      const y = Number(updated.y);
+      const text = typeof updated.text === 'string' ? updated.text.trim() : '';
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !text) {
+        return acc;
+      }
+      updated.x = x;
+      updated.y = y;
+      updated.text = text;
+      if (updated.anchor && typeof updated.anchor === 'object') {
+        const ax = Number(updated.anchor.x);
+        const ay = Number(updated.anchor.y);
+        updated.anchor = (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+      } else {
+        updated.anchor = null;
+      }
+      updated.style = normalizeTextAnnotationStyle(updated.style);
+    }
+    acc.push(updated);
+    return acc;
+  }, []);
   app.uiManager.updateClearAnnotationsButtonVisibility();
 
   // Restauration du graphique (abscisse, courbes affichées et visibilité)

@@ -209,6 +209,15 @@ export default class UIManager {
         if (axisBoundsDropdown) {
           axisBoundsDropdown.classList.remove('is-active');
         }
+        // Si l'éditeur d'annotation texte est ouvert, on le ferme simplement
+        if (this.grapher?.isTextAnnotationEditorOpen?.()) {
+          this.grapher.closeTextAnnotationEditor(false);
+          return;
+        }
+        // Si une annotation est sélectionnée, on la désélectionne
+        if (this.grapher?.selectedAnnotationId) {
+          this.grapher.deselectAnnotation();
+        }
         // Désactive les outils du grapheur (réticule, etc.)
         this.clearActiveTool(); 
         // Deselectionne toute cellule sélectionnée dans le tableur
@@ -265,6 +274,13 @@ export default class UIManager {
       if (!isGrapherTabActive) return;
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Suppression individuelle d'une annotation sélectionnée
+        if (this.grapher?.selectedAnnotationId) {
+          e.preventDefault();
+          this.grapher.removeAnnotation(this.grapher.selectedAnnotationId);
+          return;
+        }
+
         // Ignorer si un outil de réticule ou de mesure est actif
         if (this.grapher?.crosshairMode !== null) return;
 

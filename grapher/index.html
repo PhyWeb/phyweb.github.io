@@ -324,58 +324,97 @@
       <nav class="grapher-toolbar mb-2" aria-label="Barre d'outils du grapheur">
         <!-- Left side -->
         <div class="grapher-toolbar-left">
-          <div class="dropdown" id="tools-dropdown">
-            <div class="dropdown-trigger">
-              <button class="button" id="tools-dropdown-button" aria-haspopup="true" aria-controls="tools-dropdown-menu">
-                <span class="icon">
-                  <i class="fa-solid fa-toolbox"></i>
-                </span>
-                <span id="tools-button-text">Outils</span>
-                <span class="icon is-small">
-                  <i class="fas fa-angle-down" aria-hidden="true"></i>
-                </span>
-              </button>
-            </div>
-            <div class="dropdown-menu" id="tools-dropdown-menu" role="menu">
-              <div class="dropdown-content">
-                <button class="dropdown-item tool-item" id="tool-crosshair-free" type="button">
-                  <span>Réticule Libre</span>
-                  <span class="icon tool-checkmark-container ml-auto">
-                    </span>
-                </button>
-                <button class="dropdown-item tool-item" id="tool-crosshair-data" type="button">
-                  <span>Réticule Donnée</span>
-                  <span class="icon tool-checkmark-container ml-auto">
-                    </span>
-                </button>
-                <button class="dropdown-item tool-item is-hidden" id="tool-crosshair-model" type="button">
-                  <span>Réticule Modèle</span>
-                  <span class="icon tool-checkmark-container ml-auto"></span>
-                </button>
-                <button class="dropdown-item tool-item" id="tool-tangent" type="button">
-                  <span>Tangente</span>
-                  <span class="icon tool-checkmark-container ml-auto"></span>
-                </button>
-                <button class="dropdown-item tool-item" id="tool-tangent-method" type="button">
-                  <span>Méthode des tangentes</span>
-                  <span class="icon tool-checkmark-container ml-auto"></span>
-                </button>
-              </div>
-            </div>
-          </div>
-          <button class="button" id="choose-curves-button">
+          <button class="button" id="choose-curves-button" title="Choisir les courbes à afficher">
             <span class="icon">
               <i class="fa-solid fa-list-check"></i>
             </span>
-            <span>Courbes</span>
+            <span class="toolbar-btn-label">Courbes</span>
           </button>
-          <div class="grapher-view-group" role="group" aria-label="Contrôles de vue et zoom">
-            <button class="button is-white" id="zoom-button" title="Zoomer sur une zone">
+          <div class="grapher-mode-group" id="grapher-mode-group" role="group" aria-label="Modes d'interaction du graphe">
+            <button class="button is-info is-light is-active" id="tool-mode-navigate" type="button" title="Naviguer et sélectionner (Échap) — glisser pour déplacer la vue, cliquer une annotation ou un point" aria-pressed="true">
+              <span class="icon">
+                <i class="fa-solid fa-arrow-pointer"></i>
+              </span>
+              <span class="mode-btn-label">Naviguer</span>
+            </button>
+            <div class="dropdown mode-dropdown" id="crosshair-tools-dropdown">
+              <div class="dropdown-trigger">
+                <button class="button is-white" id="crosshair-tools-button" type="button" title="Outils de réticule et mesure de coordonnées" aria-haspopup="true" aria-controls="crosshair-tools-menu" aria-pressed="false">
+                  <span class="icon">
+                    <i class="fa-solid fa-crosshairs"></i>
+                  </span>
+                  <span class="mode-btn-label" id="crosshair-tools-label">Réticule</span>
+                  <span class="icon is-small mode-caret">
+                    <i class="fas fa-angle-down" aria-hidden="true"></i>
+                  </span>
+                </button>
+              </div>
+              <div class="dropdown-menu" id="crosshair-tools-menu" role="menu">
+                <div class="dropdown-content">
+                  <button class="dropdown-item tool-item" id="tool-crosshair-free" data-short-label="Libre" type="button">
+                    <span>Réticule Libre</span>
+                    <span class="icon tool-checkmark-container ml-auto"></span>
+                  </button>
+                  <button class="dropdown-item tool-item" id="tool-crosshair-data" data-short-label="Donnée" type="button">
+                    <span>Réticule Donnée</span>
+                    <span class="icon tool-checkmark-container ml-auto"></span>
+                  </button>
+                  <button class="dropdown-item tool-item is-hidden" id="tool-crosshair-model" data-short-label="Modèle" type="button">
+                    <span>Réticule Modèle</span>
+                    <span class="icon tool-checkmark-container ml-auto"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="dropdown mode-dropdown" id="tangent-tools-dropdown">
+              <div class="dropdown-trigger">
+                <button class="button is-white" id="tangent-tools-button" type="button" title="Tangente et méthode des tangentes" aria-haspopup="true" aria-controls="tangent-tools-menu" aria-pressed="false">
+                  <span class="icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 19 C 7 18, 12 13, 18 5"/>
+                      <line x1="4" y1="15" x2="21" y2="7"/>
+                      <circle cx="12.5" cy="11" r="1.8" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <span class="mode-btn-label" id="tangent-tools-label">Tangente</span>
+                  <span class="icon is-small mode-caret">
+                    <i class="fas fa-angle-down" aria-hidden="true"></i>
+                  </span>
+                </button>
+              </div>
+              <div class="dropdown-menu" id="tangent-tools-menu" role="menu">
+                <div class="dropdown-content">
+                  <button class="dropdown-item tool-item" id="tool-tangent" data-short-label="Tangente" type="button">
+                    <span>Tangente</span>
+                    <span class="icon tool-checkmark-container ml-auto"></span>
+                  </button>
+                  <button class="dropdown-item tool-item" id="tool-tangent-method" data-short-label="Tangentes" type="button">
+                    <span>Méthode des tangentes</span>
+                    <span class="icon tool-checkmark-container ml-auto"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <button class="button is-white tool-item" id="tool-text-annotation" type="button" title="Annotation texte — cliquer pour une note, glisser pour une note avec flèche" aria-pressed="false">
+              <span class="icon">
+                <i class="fa-solid fa-font"></i>
+              </span>
+              <span class="mode-btn-label">Texte</span>
+            </button>
+            <button class="button is-white" id="zoom-button" type="button" title="Zoomer sur une zone rectangulaire" aria-pressed="false">
               <span class="icon">
                 <i class="fa-solid fa-magnifying-glass"></i>
               </span>
-              <span>Zoom</span>
+              <span class="mode-btn-label">Zoom</span>
             </button>
+          </div>
+          <button class="button is-light is-hidden" id="clear-annotations-button" type="button" title="Effacer toutes les annotations" aria-label="Effacer toutes les annotations">
+            <span class="icon">
+              <i class="fa-solid fa-eraser"></i>
+            </span>
+            <span class="clear-annotations-count" id="clear-annotations-count"></span>
+          </button>
+          <div class="grapher-view-group" role="group" aria-label="Contrôles de vue et zoom">
             <button class="button is-white" id="zoom-in-button" title="Zoom avant">
               <span class="icon">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
@@ -449,22 +488,17 @@
               </span>
             </button>
           </div>
-          <button class="button is-info is-light is-hidden" id="auto-zoom-button" title="Zoom automatique">
+          <button class="button is-info is-light is-hidden" id="auto-zoom-button" type="button" title="Zoom automatique (0)">
             <span class="icon">
               <i class="fa-solid fa-maximize"></i>
             </span>
-            <span>Zoom auto</span>
-          </button>
-          <button class="button is-light is-hidden" id="clear-annotations-button">
-            <span class="icon">
-              <i class="fa-solid fa-eraser"></i>
-            </span>
-            <span>Effacer les annotations</span>
+            <span class="auto-zoom-label-full">Zoom auto</span>
+            <span class="auto-zoom-label-short">Auto</span>
           </button>
         </div>
         <!-- Right side -->
         <div class="grapher-toolbar-right">
-          <button class="button mr-3" id="expand-modelisation-button">
+          <button class="button mr-3" id="expand-modelisation-button" title="Ouvrir le panneau de modélisation">
             <span class="icon">
               <i class="fa-solid fa-arrow-right-to-bracket fa-flip-horizontal"></i>
             </span>

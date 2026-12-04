@@ -37,20 +37,29 @@ export default class GrapherControlsUI {
   }
 
   /**
-   * Met à jour la visibilité du bouton de suppression des annotations
-   * en fonction de leur présence.
+   * Met à jour la visibilité et le compteur du bouton de suppression des annotations.
    */
   updateClearAnnotationsButtonVisibility() {
     const button = $("#clear-annotations-button");
     if (!button) return;
     const currentX = this.ui.grapher?.currentXCurve;
-    const hasVisibleAnnotations = this.ui.data.annotations.some(
+    const visibleCount = this.ui.data.annotations.filter(
       ann => !ann.xCurve || !currentX || ann.xCurve === currentX
-    );
-    if (hasVisibleAnnotations) {
+    ).length;
+
+    const countEl = $("#clear-annotations-count");
+    if (countEl) {
+      countEl.textContent = visibleCount > 0 ? String(visibleCount) : '';
+    }
+
+    if (visibleCount > 0) {
       button.classList.remove('is-hidden');
+      button.title = visibleCount > 1
+        ? `Effacer les ${visibleCount} annotations`
+        : "Effacer l'annotation";
     } else {
       button.classList.add('is-hidden');
+      button.title = 'Effacer toutes les annotations';
     }
   }
 
@@ -161,7 +170,82 @@ export default class GrapherControlsUI {
   }
 
   /**
-   * Met à jour le style actif/inactif du bouton du menu Outils.
+   * Applique le style actif/inactif d'un bouton de la barre de modes segmentée.
+   * @param {HTMLElement|null} btn
+   * @param {boolean} isActive
+   */
+  _setModeButtonState(btn, isActive) {
+    if (!btn || !btn.classList) return;
+    if (isActive) {
+      btn.classList.add('is-active', 'is-info', 'is-light');
+      btn.classList.remove('is-white');
+    } else {
+      btn.classList.remove('is-active', 'is-info', 'is-light');
+      btn.classList.add('is-white');
+    }
+    if (typeof btn.setAttribute === 'function') {
+      btn.setAttribute('aria-pressed', String(Boolean(isActive)));
+    }
+  }
+
+  /**
+   * Ferme tous les sous-menus de la barre de modes (Réticule, Tangente).
+   * @param {HTMLElement|null} [exceptDropdown]
+   */
+  _closeModeDropdowns(exceptDropdown = null) {
+    const dropdowns = [
+      $('#crosshair-tools-dropdown'),
+      $('#tangent-tools-dropdown'),
+      $('#tools-dropdown')
+    ];
+    dropdowns.forEach(dd => {
+      if (dd && dd !== exceptDropdown && dd.classList) {
+        dd.classList.remove('is-active');
+      }
+    });
+  }
+
+  /**
+   * Synchronise l'état visuel de la barre de modes (un seul mode toujours actif).
+   */
+  updateModeGroupUI() {
+    const navBtn = $('#tool-mode-navigate');
+    const crosshairBtn = $('#crosshair-tools-button');
+    const crosshairLabel = $('#crosshair-tools-label');
+    const tangentBtn = $('#tangent-tools-button');
+    const tangentLabel = $('#tangent-tools-label');
+    const textBtn = $('#tool-text-annotation');
+
+    const activeId = this.ui.activeToolElement?.id || null;
+    const isZoom = Boolean(this.ui.isZoomEnabled);
+
+    const isCrosshair = activeId === 'tool-crosshair-free' ||
+      activeId === 'tool-crosshair-data' ||
+      activeId === 'tool-crosshair-model';
+    const isTangent = activeId === 'tool-tangent' || activeId === 'tool-tangent-method';
+    const isText = activeId === 'tool-text-annotation';
+    const isNavigate = !isZoom && !isCrosshair && !isTangent && !isText;
+
+    this._setModeButtonState(navBtn, isNavigate);
+    this._setModeButtonState(crosshairBtn, isCrosshair);
+    this._setModeButtonState(tangentBtn, isTangent);
+    this._setModeButtonState(textBtn, isText);
+    this.setZoomButtonActive(isZoom);
+
+    if (crosshairLabel) {
+      crosshairLabel.textContent = isCrosshair
+        ? (this.ui.activeToolElement?.dataset?.shortLabel || 'Réticule')
+        : 'Réticule';
+    }
+    if (tangentLabel) {
+      tangentLabel.textContent = isTangent
+        ? (this.ui.activeToolElement?.dataset?.shortLabel || 'Tangente')
+        : 'Tangente';
+    }
+  }
+
+  /**
+   * Met à jour le style actif/inactif du bouton du menu Outils (compatibilité).
    * @param {boolean} isActive
    */
   setToolsButtonActive(isActive) {
@@ -180,78 +264,90 @@ export default class GrapherControlsUI {
    */
   setZoomButtonActive(isActive) {
     const zoomBtn = $("#zoom-button") || document.getElementById('zoom-button');
-    if (!zoomBtn || !zoomBtn.classList) return;
-    if (isActive) {
-      zoomBtn.classList.add("is-active", "is-info", "is-light");
-      zoomBtn.classList.remove("is-white");
-    } else {
-      zoomBtn.classList.remove("is-active", "is-info", "is-light");
-      zoomBtn.classList.add("is-white");
-    }
-    if (typeof zoomBtn.setAttribute === 'function') {
-      zoomBtn.setAttribute('aria-pressed', String(Boolean(isActive)));
-    }
+    this._setModeButtonState(zoomBtn, isActive);
   }
 
   /**
-   * Initialise les outils du grapheur.
+   * Initialise les outils du grapheur (barre de modes segmentée).
    */
   initTools() {
-    const toolsDropdown = $("#tools-dropdown");
+    const navigateBtn = $("#tool-mode-navigate");
+    const crosshairDropdown = $("#crosshair-tools-dropdown");
+    const tangentDropdown = $("#tangent-tools-dropdown");
     const toolItems = document.querySelectorAll(".tool-item");
-    const toolsButtonText = $("#tools-button-text");
 
     const setActiveTool = (clickedItem) => {
       const isDeselecting = this.ui.activeToolElement === clickedItem;
 
       // On efface toutes les coches
       toolItems.forEach(item => {
-        const checkmarkContainer = item.querySelector('.tool-checkmark-container');
+        const checkmarkContainer = item.querySelector?.('.tool-checkmark-container');
         if (checkmarkContainer) checkmarkContainer.innerHTML = '';
       });
 
       if (isDeselecting) {
         this.ui.activeToolElement = null;
-        toolsButtonText.textContent = 'Outils';
-        this.setToolsButtonActive(false);
         this.ui.grapher.setCrosshairMode(null);
-        return;
+        this.updateModeGroupUI();
+        return false;
       }
 
       // Sinon, on active le nouvel outil
       this.ui.activeToolElement = clickedItem;
-      toolsButtonText.textContent = clickedItem.textContent.trim();
-      this.setToolsButtonActive(true);
-      const checkmarkContainer = clickedItem.querySelector('.tool-checkmark-container');
+      const checkmarkContainer = clickedItem.querySelector?.('.tool-checkmark-container');
       if (checkmarkContainer) {
         checkmarkContainer.innerHTML = '<i class="fa-solid fa-check"></i>';
-        return true;
       }
+      this.updateModeGroupUI();
+      return true;
     };
 
-    // Ouvre et ferme le menu déroulant
-    const toolsTrigger = toolsDropdown.querySelector(".dropdown-trigger");
-    if (toolsTrigger) {
-      toolsTrigger.addEventListener("click", (event) => {
-        event.stopPropagation();
-        toolsDropdown.classList.toggle("is-active");
+    // Bouton mode par défaut : Naviguer / Sélectionner
+    if (navigateBtn) {
+      navigateBtn.addEventListener("click", () => {
+        this._closeModeDropdowns();
+        if (this.ui.isZoomEnabled) {
+          this.ui.resetZoomUI();
+        } else {
+          this.ui.clearActiveTool();
+        }
+        this.updateModeGroupUI();
       });
     }
 
-    // Ferme le menu si on clique ailleurs
+    // Ouvre et ferme les menus déroulants de la barre de modes (Réticule, Tangente)
+    [crosshairDropdown, tangentDropdown].forEach(dd => {
+      const trigger = dd?.querySelector?.(".dropdown-trigger");
+      if (trigger) {
+        trigger.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const willOpen = !dd.classList.contains("is-active");
+          this._closeModeDropdowns(dd);
+          const axisBoundsDropdown = $('#axis-bounds-dropdown');
+          if (axisBoundsDropdown?.classList) axisBoundsDropdown.classList.remove('is-active');
+          dd.classList.toggle("is-active", willOpen);
+        });
+      }
+    });
+
+    // Ferme les sous-menus si on clique ailleurs
     document.addEventListener("click", () => {
-      toolsDropdown.classList.remove("is-active");
+      this._closeModeDropdowns();
     });
 
     // Ajoute un écouteur d'événement unique pour tous les outils
     toolItems.forEach(item => {
       item.addEventListener('click', () => {
-        // Désactivation du bouton de zoom
-        this.setZoomButtonActive(false);
-        this.ui.isZoomEnabled = false;
+        // Désactivation du bouton de zoom si actif
+        if (this.ui.isZoomEnabled) {
+          this.ui.isZoomEnabled = false;
+          if (this.ui.grapher.chart) {
+            this.ui.grapher.chart.update?.({ chart: { zooming: { type: null } } });
+          }
+        }
 
         const activated = setActiveTool(item);
-        toolsDropdown.classList.remove("is-active");
+        this._closeModeDropdowns();
         if (!activated) return;
 
         console.log(`Outil sélectionné : ${item.id}`);
@@ -261,8 +357,11 @@ export default class GrapherControlsUI {
         else if (item.id === 'tool-crosshair-model') this.ui.grapher.setCrosshairMode('model');
         else if (item.id === 'tool-tangent') this.ui.grapher.setCrosshairMode('tangent');
         else if (item.id === 'tool-tangent-method') this.ui.grapher.setCrosshairMode('tangent-method');
+        else if (item.id === 'tool-text-annotation') this.ui.grapher.setCrosshairMode('text');
       });
     });
+
+    this.updateModeGroupUI();
 
     // Met à jour la visibilité de l'outil modèle à chaque redessin du graphique
     if (this.ui.grapher.chart) {
@@ -288,13 +387,11 @@ export default class GrapherControlsUI {
 
     // Désactivation de l'outil si aucun modèle tracé n'est présent
     if (!hasRenderedModel && typeof this.ui.activeToolElement !== 'undefined' && this.ui.activeToolElement?.id === 'tool-crosshair-model') {
-      const check = this.ui.activeToolElement.querySelector('.tool-checkmark-container');
+      const check = this.ui.activeToolElement.querySelector?.('.tool-checkmark-container');
       if (check) check.innerHTML = '';
-      const toolsButtonText = $("#tools-button-text");
-      if (toolsButtonText) toolsButtonText.textContent = 'Outils';
-      this.setToolsButtonActive(false);
       this.ui.activeToolElement = null;
       this.ui.grapher.setCrosshairMode(null);
+      this.updateModeGroupUI();
     }
   }
 
@@ -306,10 +403,12 @@ export default class GrapherControlsUI {
 
     // Gère l'activation et la désactivation du zoom
     $("#zoom-button").addEventListener("click", () => {
+      this._closeModeDropdowns();
       if (!this.ui.isZoomEnabled) {
         this.ui.clearActiveTool();
 
-        this.setZoomButtonActive(true);
+        this.ui.isZoomEnabled = true;
+        this.updateModeGroupUI();
         this.ui.grapher.chart.update({
           chart: {
             zooming: {
@@ -325,14 +424,13 @@ export default class GrapherControlsUI {
           }
         });
         this.ui.grapher.chart.container.classList.add('chart-free-crosshair');
-        this.ui.isZoomEnabled = true;
       } else {
-        this.setZoomButtonActive(false);
+        this.ui.isZoomEnabled = false;
+        this.updateModeGroupUI();
         this.ui.grapher.chart.update({
           chart: { zooming: { type: null } }
         });
         this.ui.grapher.chart.container.classList.remove('chart-free-crosshair');
-        this.ui.isZoomEnabled = false;
       }
     });
 
@@ -437,8 +535,7 @@ export default class GrapherControlsUI {
       e.stopPropagation();
       const willOpen = !dropdown.classList.contains('is-active');
 
-      const toolsDropdown = $('#tools-dropdown');
-      if (toolsDropdown) toolsDropdown.classList.remove('is-active');
+      this._closeModeDropdowns();
 
       if (willOpen) {
         this.ui.clearActiveTool();
@@ -537,16 +634,15 @@ export default class GrapherControlsUI {
    * Met à jour l'état de l'interface lié au zoom (boutons, classes CSS).
    */
   resetZoomUI() {
+    this.ui.isZoomEnabled = false;
     this.ui.clearActiveTool();
-
-    this.setZoomButtonActive(false);
 
     if (this.ui.grapher.chart) {
       this.ui.grapher.chart.container.classList.remove('chart-free-crosshair');
       this.ui.grapher.chart.update({ chart: { zooming: { type: null } } });
     }
 
-    this.ui.isZoomEnabled = false;
+    this.updateModeGroupUI();
   }
 
   /**
@@ -556,11 +652,9 @@ export default class GrapherControlsUI {
     document.querySelectorAll('.tool-item .tool-checkmark-container')
       .forEach(c => c.innerHTML = '');
 
-    const toolsBtnText = $("#tools-button-text");
-    if (toolsBtnText) toolsBtnText.textContent = 'Outils';
-    this.setToolsButtonActive(false);
-
+    this._closeModeDropdowns();
     this.ui.activeToolElement = null;
+    this.updateModeGroupUI();
 
     document.querySelectorAll('.edit-bounds-button').forEach(btn => {
       btn.style.backgroundColor = '';

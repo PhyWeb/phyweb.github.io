@@ -11,6 +11,7 @@ import {
 } from './grapher/highchartsSetup.js';
 import { computeAxisExponent } from './grapher/axisFormatting.js';
 import AnnotationsRenderer from './grapher/annotationsRenderer.js';
+import AnnotationInteractionUI from './grapher/annotationInteractionUI.js';
 import ToolsController from './grapher/toolsController.js';
 
 const $ = document.querySelector.bind(document);
@@ -59,6 +60,7 @@ export default class Grapher {
     this.suppressModelAutoUpdate = false; // Évite les mises à jour redondantes
 
     this.renderedAnnotations = []; 
+    this.selectedAnnotationId = null;
 
     // Propriété pour gérer le clic intelligent
     this.mouseDownInfo = null;
@@ -74,12 +76,18 @@ export default class Grapher {
     this.modelBoundsElements = null; // Stockage des éléments SVG (bande et poignées)
 
     this.annotationsRenderer = new AnnotationsRenderer(this);
+    this.annotationUI = new AnnotationInteractionUI(this);
     this.toolsController = new ToolsController(this);
   }
 
   _getAnnotationsRenderer() {
     if (!this.annotationsRenderer) this.annotationsRenderer = new AnnotationsRenderer(this);
     return this.annotationsRenderer;
+  }
+
+  _getAnnotationUI() {
+    if (!this.annotationUI) this.annotationUI = new AnnotationInteractionUI(this);
+    return this.annotationUI;
   }
 
   _getToolsController() {
@@ -164,6 +172,9 @@ setVisibilityFromList(titles) {
   setXCurve(title, redraw = true){
     this.currentXCurve = title;
     this.hasUserZoom = false;
+    this.selectedAnnotationId = null;
+    this._getAnnotationUI().hideActionBar();
+    this._getAnnotationUI().closeTextEditor(false);
     this.updateModelVisibility();
     this.uiManager?.updateClearAnnotationsButtonVisibility();
 
@@ -966,6 +977,30 @@ updateChart(yCurveTitles, redraw = true) {
 
   drawAnnotations(targetChart = this.chart) {
     return this._getAnnotationsRenderer().drawAnnotations(targetChart);
+  }
+
+  selectAnnotation(annotationId, anchorPixels = null) {
+    return this._getAnnotationsRenderer().selectAnnotation(annotationId, anchorPixels);
+  }
+
+  deselectAnnotation() {
+    return this._getAnnotationsRenderer().deselectAnnotation();
+  }
+
+  removeAnnotation(annotationId) {
+    return this._getAnnotationsRenderer().removeAnnotation(annotationId);
+  }
+
+  openTextAnnotationEditor(options) {
+    return this._getAnnotationUI().openTextEditor(options);
+  }
+
+  closeTextAnnotationEditor(commit = false) {
+    return this._getAnnotationUI().closeTextEditor(commit);
+  }
+
+  isTextAnnotationEditorOpen() {
+    return this._getAnnotationUI().isTextEditorOpen();
   }
 
   clearAllAnnotations() {
