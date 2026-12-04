@@ -312,6 +312,61 @@
   min-height: 0;
 }
 
+.calc-toolbar {
+  position: relative;
+  z-index: 30;
+  container-type: inline-size;
+  container-name: calc-toolbar;
+}
+
+.calc-toolbar > .level-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.calc-toolbar-divider {
+  border-left: 1px solid #dbdbdb;
+  height: 24px;
+}
+
+.calc-toolbar .calc-label-short {
+  display: none;
+}
+
+@container calc-toolbar (max-width: 1080px) {
+  .calc-toolbar .calc-label-full,
+  #functions-dropdown .dropdown-trigger .button > span:not(.icon):not(.calc-label-short) {
+    display: none;
+  }
+
+  .calc-toolbar .calc-label-short {
+    display: inline;
+  }
+}
+
+@container calc-toolbar (max-width: 940px) {
+  .calc-toolbar .calc-label-short,
+  #constants-dropdown .dropdown-trigger .button > span:not(.icon) {
+    display: none;
+  }
+
+  #add-curve-calculation-button .icon {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #functions-dropdown .dropdown-trigger .button .icon:first-child,
+  #constants-dropdown .dropdown-trigger .button .icon:first-child {
+    margin-left: 0 !important;
+    margin-right: 0.1rem !important;
+  }
+
+  .calc-toolbar > .level-left {
+    gap: 0.35rem !important;
+  }
+}
+
 #calculation-sidebar .menu-list a {
   padding: 4px 8px;
   display: block; /* Assure que le lien remplit son conteneur */

@@ -563,21 +563,23 @@
     style="flex: 1; min-height: 0; display: flex; flex-direction: column;"
   >
     <!-- Top bar -->
-    <nav class="level">
+    <nav class="calc-toolbar mb-3" aria-label="Barre d'outils des calculs">
       <div class="level-left" style="gap: 0.5rem;">
-        <button class="button" id="add-curve-calculation-button">
+        <button class="button" id="add-curve-calculation-button" title="Ajouter une grandeur">
           <span class="icon">
             <i class="fa-solid fa-plus"></i>
           </span>
-          <span>Ajouter grandeur</span>
+          <span class="calc-label-full">Ajouter grandeur</span>
+          <span class="calc-label-short">Grandeur</span>
         </button>
         <div class="dropdown" id="functions-dropdown">
           <div class="dropdown-trigger">
-            <button class="button is-link is-light" aria-haspopup="true" aria-controls="functions-dropdown-menu">
+            <button class="button is-link is-light" title="Insérer une fonction" aria-haspopup="true" aria-controls="functions-dropdown-menu">
               <span class="icon">
                 <i class="fa-solid fa-square-root-variable"></i>
               </span>
               <span>Insérer une fonction</span>
+              <span class="calc-label-short">Fonctions</span>
               <span class="icon is-small">
                 <i class="fas fa-angle-down" aria-hidden="true"></i>
               </span>
@@ -589,7 +591,7 @@
         </div>
         <div class="dropdown" id="constants-dropdown">
           <div class="dropdown-trigger">
-            <button class="button is-purple-light" aria-haspopup="true" aria-controls="constants-dropdown-menu">
+            <button class="button is-purple-light" title="Insérer une constante physique ou mathématique" aria-haspopup="true" aria-controls="constants-dropdown-menu">
               <span class="icon" style="font-family: 'Segoe UI', system-ui, sans-serif; font-weight: bold; font-size: 1.3em; line-height: 1; height: 1.5rem; max-height: 1.5rem; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;"><span style="display: inline-block; transform: translateY(-2px);">π</span></span>
               <span>Constantes</span>
               <span class="icon is-small">
@@ -601,7 +603,7 @@
             <div class="dropdown-content p-4" id="calculation-constants-content"></div>
           </div>
         </div>
-        <div style="border-left: 1px solid #dbdbdb; height: 24px;"></div>
+        <div class="calc-toolbar-divider" aria-hidden="true"></div>
         <div class="buttons has-addons mb-0" id="calculation-exponents-toolbar" role="group" aria-label="Exposants rapides">
           <button type="button" class="button is-light" data-value="²" title="Insérer un carré (²)"><span>x<sup>2</sup></span></button>
           <button type="button" class="button is-light" data-value="³" title="Insérer un cube (³)"><span>x<sup>3</sup></span></button>
@@ -610,7 +612,7 @@
           <button type="button" class="button is-light" data-value="^" title="Insérer un exposant (^)"><span>x<sup>n</sup></span></button>
           <button type="button" class="button is-light" data-value="*10^" title="Insérer une puissance de 10 (*10^)"><span>*10<sup>n</sup></span></button>
         </div>
-        <div style="border-left: 1px solid #dbdbdb; height: 24px;"></div>
+        <div class="calc-toolbar-divider" aria-hidden="true"></div>
         <div class="buttons has-addons mb-0" id="calculation-angle-unit-toolbar" role="group" aria-label="Unité des angles">
           <button type="button" class="button is-link is-light is-selected" id="angle-unit-rad-button" data-angle-unit="rad" aria-pressed="true" title="Angles en radians">Rad</button>
           <button type="button" class="button is-light" id="angle-unit-deg-button" data-angle-unit="deg" aria-pressed="false" title="Angles en degrés">Deg</button>
