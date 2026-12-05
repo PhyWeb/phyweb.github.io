@@ -35,12 +35,7 @@ Récapitulatif des améliorations réalisées dans **Grapher** (et amorcées dan
 - **Référence** : `.button.is-danger-hover` dans `common/common.css`, appliqué dans **Grapher** (`#delete-curve-button`, `#delete-line-button`, `#clear-annotations-button`), **Tracker** (`#clear-row`, `#clear-table-button`), **Force** (`resetSessionProgress`) et déjà présent dans **Schemas** (`#btnClearScene`).
 - **Principe** : garder les boutons de suppression neutres au repos (barre calme) et leur appliquer un accent rouge Bulma doux (`#feecf0` / `#f14668` / `#cc0f35`) au survol, focus clavier et clic pour limiter les erreurs.
 
-## 7. Bouton d'ajout secondaire en encadré pointillé
-- **Référence** : `#add-model-button` dans `grapher/lib/grapher.css`.
-- **Principe** : dans un panneau latéral contenant une liste de cartes, préférer un bouton pleine largeur en encadré discret pointillé (`#f8fafc` / `#cbd5e1`) qui prend la teinte primaire (`--bulma-primary`) au survol plutôt qu'un bouton `is-text` souligné.
-- **Apps cibles** : panneaux latéraux avec ajout d'éléments (**Optique**, **Audio**, **Spectres**).
-
-## 8. Annotations textuelles avec flèche optionnelle
+## 7. Annotations textuelles avec flèche optionnelle
 - **Référence** : `grapher/modules/grapher/annotationInteractionUI.js` (`.text-annotation-editor`) et `grapher/modules/grapher/annotationsRenderer.js`.
 - **Principe** : clic simple pour poser une note libre, clic-glisser pour poser une note avec flèche, éditeur flottant compact (texte multi-lignes, palette de couleurs, taille `S`/`M`/`L`, encadré on/off), déplacement par glisser-déposer et rendu vectoriel compatible export.
 - **Apps cibles** : **Audio** (annoter un signal temporel ou un pic spectral FFT), **Tracker** (annoter une chronophotographie / trajectoire).

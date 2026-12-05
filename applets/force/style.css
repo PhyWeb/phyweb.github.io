@@ -382,16 +382,53 @@ sub { bottom: -0.25em; }
     right: 0;
     margin: 0 auto !important;
     width: calc(100% - 3rem);
-    max-width: 1344px;
+    max-width: 1324px;
     z-index: 1000;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     padding: 0.65rem 1.25rem !important;
 }
 
-/* Alignement strict de la largeur maximale sur l'applet Tableau Périodique (1324px) */
-@media screen and (min-width: 1364px) {
-    .container, #global-controls {
-        max-width: 1324px !important;
+#global-controls .level {
+    gap: 0.5rem 0.75rem;
+}
+
+#global-controls .global-controls-message {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+/* Largeur fluide jusqu'à 1324px (évite les sauts de palier Bulma à 1152px et 960px) */
+.section > .container {
+    width: 100%;
+    max-width: 1324px !important;
+}
+
+/* Réduction des marges latérales sur petits écrans portables */
+@media screen and (max-width: 1300px) {
+    .section {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    #global-controls {
+        width: calc(100% - 1.5rem);
+    }
+}
+
+/* Compaction de la barre des ceintures quand la largeur diminue */
+@media screen and (max-width: 1240px) {
+    .belt-bar {
+        padding: 6px 12px;
+    }
+    .belt-step {
+        padding: 5px 9px;
+        gap: 6px;
+    }
+    .belt-sub {
+        display: none;
+    }
+    .belt-connector {
+        margin: 0 4px;
+        min-width: 8px;
     }
 }
 
