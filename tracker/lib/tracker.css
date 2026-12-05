@@ -125,6 +125,10 @@ table{
   border-bottom-color: hsla(var(--h), var(--s), var(--l), 1);
 }
 
+#table {
+  font-variant-numeric: tabular-nums;
+}
+
 #table thead th {
   position: sticky;
   top: 0;
@@ -140,6 +144,24 @@ table{
 
 #table-body tr:not(.is-before-origin) {
   cursor: pointer;
+}
+
+#table.table tbody tr.is-selected,
+#table.table.is-striped tbody tr.is-selected:nth-child(even),
+#table.table.is-hoverable tbody tr.is-selected:hover {
+  background-color: rgba(0, 209, 178, 0.14);
+  color: #1f2937;
+}
+
+#table.table tbody tr.is-selected td,
+#table.table tbody tr.is-selected th {
+  color: #1f2937;
+  font-weight: 600;
+  border-color: rgba(0, 209, 178, 0.35);
+}
+
+#table.table tbody tr.is-selected > :first-child {
+  box-shadow: inset 3px 0 0 var(--primary-color, #00d1b2);
 }
 
 /* Barre de défilement vidéo (scrubber) */
