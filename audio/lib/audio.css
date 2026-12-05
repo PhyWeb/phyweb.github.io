@@ -11,8 +11,20 @@
   box-shadow: rgba(9, 10, 12, 0.1) 0px 8px 16px -2px !important;
 }
 
+#tab-bar > .column:last-child {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
 #save-tabs {
   height: 100%;
+  flex-wrap: nowrap;
+}
+
+#save-tabs li {
+  flex-shrink: 0;
 }
 
 #save-tabs:empty,
