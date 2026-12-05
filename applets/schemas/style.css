@@ -4,8 +4,10 @@
     --schemas-bg: #f5f7fa;
     --schemas-panel: #ffffff;
     --schemas-border: #dce2ea;
-    --schemas-accent: #2563eb;
-    --schemas-accent-soft: #eff6ff;
+    --schemas-accent: #00b89c;
+    --schemas-accent-strong: #00947e;
+    --schemas-accent-soft: #e6f9f6;
+    --schemas-accent-border: #99e9dc;
     --schemas-text: #1e293b;
     --schemas-muted: #64748b;
 }
@@ -51,7 +53,7 @@ input, select, textarea {
 .schema-title-wrap:focus-within {
     background: #ffffff;
     border-color: var(--schemas-accent);
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    box-shadow: 0 0 0 2px rgba(0, 184, 156, 0.16);
 }
 
 .schema-title-wrap i {
@@ -168,13 +170,13 @@ input, select, textarea {
 .tool-btn.is-active {
     background: var(--schemas-accent);
     color: #ffffff;
-    box-shadow: 0 2px 5px rgba(37, 99, 235, 0.3);
+    box-shadow: 0 2px 5px rgba(0, 184, 156, 0.28);
 }
 
 .tool-btn.is-toggled {
     background: var(--schemas-accent-soft);
-    color: var(--schemas-accent);
-    border-color: #bfdbfe;
+    color: var(--schemas-accent-strong);
+    border-color: var(--schemas-accent-border);
 }
 
 .tool-btn.is-danger-hover:hover:not(:disabled) {
@@ -238,8 +240,8 @@ input, select, textarea {
 }
 
 .selection-box {
-    fill: rgba(37, 99, 235, 0.04);
-    stroke: #2563eb;
+    fill: rgba(0, 184, 156, 0.05);
+    stroke: var(--schemas-accent);
     stroke-width: 1.5;
     stroke-dasharray: 5 4;
     pointer-events: none;
@@ -266,16 +268,16 @@ input, select, textarea {
 }
 
 .selection-group-box {
-    fill: rgba(37, 99, 235, 0.02);
-    stroke: #1d4ed8;
+    fill: rgba(0, 184, 156, 0.03);
+    stroke: var(--schemas-accent-strong);
     stroke-width: 1.6;
     stroke-dasharray: 7 4;
     pointer-events: none;
 }
 
 .marquee-box {
-    fill: rgba(37, 99, 235, 0.1);
-    stroke: #2563eb;
+    fill: rgba(0, 184, 156, 0.1);
+    stroke: var(--schemas-accent);
     stroke-width: 1.4;
     stroke-dasharray: 4 3;
     pointer-events: none;
@@ -283,18 +285,18 @@ input, select, textarea {
 
 .handle-dot {
     fill: #ffffff;
-    stroke: #2563eb;
+    stroke: var(--schemas-accent);
     stroke-width: 2;
     cursor: grab;
 }
 
 .handle-dot:hover {
-    fill: #2563eb;
+    fill: var(--schemas-accent);
 }
 
 .resize-handle {
     fill: #ffffff;
-    stroke: #2563eb;
+    stroke: var(--schemas-accent);
     stroke-width: 1.8;
     cursor: nwse-resize;
 }
@@ -305,24 +307,24 @@ input, select, textarea {
 }
 
 .resize-handle:hover {
-    fill: #2563eb;
+    fill: var(--schemas-accent);
 }
 
 .rotate-stem {
-    stroke: #2563eb;
+    stroke: var(--schemas-accent);
     stroke-width: 1.5;
     pointer-events: none;
 }
 
 .rotate-handle {
     fill: #ffffff;
-    stroke: #2563eb;
+    stroke: var(--schemas-accent);
     stroke-width: 2;
     cursor: grab;
 }
 
 .rotate-handle:hover {
-    fill: #2563eb;
+    fill: var(--schemas-accent);
 }
 
 .rotate-handle:hover + .rotate-handle-icon {
@@ -331,7 +333,7 @@ input, select, textarea {
 
 .rotate-handle-icon {
     fill: none;
-    stroke: #2563eb;
+    stroke: var(--schemas-accent);
     stroke-width: 1.6;
     stroke-linecap: round;
     pointer-events: none;
@@ -357,8 +359,8 @@ input, select, textarea {
 }
 
 .port-indicator {
-    fill: rgba(37, 99, 235, 0.25);
-    stroke: #2563eb;
+    fill: rgba(0, 184, 156, 0.25);
+    stroke: var(--schemas-accent);
     stroke-width: 1.8;
     pointer-events: none;
 }
@@ -1070,7 +1072,7 @@ body.is-dragging-from-drawer * {
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22);
+    box-shadow: 0 10px 24px rgba(0, 184, 156, 0.22);
     pointer-events: none;
     z-index: 1000;
 }
@@ -1078,7 +1080,7 @@ body.is-dragging-from-drawer * {
 .drawer-card:hover {
     border-color: var(--schemas-accent);
     transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.12);
+    box-shadow: 0 4px 10px rgba(0, 184, 156, 0.14);
 }
 
 .drawer-card-thumb {
@@ -1202,7 +1204,7 @@ body.is-dragging-from-drawer * {
     border: 2px solid var(--schemas-accent);
     border-radius: 5px;
     background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+    box-shadow: 0 4px 14px rgba(0, 184, 156, 0.2);
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     line-height: 1.25;
     outline: none;
@@ -1236,7 +1238,7 @@ body.is-dragging-from-drawer * {
 .template-card:hover {
     border-color: var(--schemas-accent);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+    box-shadow: 0 8px 20px rgba(0, 184, 156, 0.14);
 }
 
 .template-card-preview {

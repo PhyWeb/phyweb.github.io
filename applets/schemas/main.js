@@ -554,7 +554,7 @@ function renderOverlay() {
             } else if (kind === 'connector') {
                 const { p1, p2 } = resolveConnectorEndpoints(el, store.scene.items);
                 const d = buildConnectorPath(p1, p2, el.mode, el.bend, el.bendX || 0);
-                html += `<path d="${d}" fill="none" stroke="#2563eb" stroke-width="${((el.width || 4) + 4).toFixed(1)}" opacity="0.28" stroke-linecap="round" pointer-events="none" />`;
+                html += `<path d="${d}" fill="none" stroke="#00b89c" stroke-width="${((el.width || 4) + 4).toFixed(1)}" opacity="0.28" stroke-linecap="round" pointer-events="none" />`;
             } else if (kind === 'label' && b) {
                 html += `<rect class="selection-box" x="${(b.minX - 4).toFixed(1)}" y="${(b.minY - 4).toFixed(1)}" width="${(b.maxX - b.minX + 8).toFixed(1)}" height="${(b.maxY - b.minY + 8).toFixed(1)}" rx="3" style="stroke-width:${swWorld.toFixed(2)}" />`;
             }
