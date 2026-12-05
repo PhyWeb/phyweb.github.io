@@ -1158,7 +1158,7 @@ function renderHome() {
                         </button>
                         ${completedBelts.size > 0 ? `
                             <div class="mt-3">
-                                <button type="button" class="button is-small is-light has-text-grey" onclick="resetSessionProgress()">
+                                <button type="button" class="button is-small is-light is-danger-hover has-text-grey" onclick="resetSessionProgress()">
                                     <span class="icon is-small"><i class="fas fa-rotate-left"></i></span>
                                     <span>Réinitialiser la progression de cette session</span>
                                 </button>

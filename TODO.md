@@ -1,6 +1,7 @@
 # Common
     - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
     - continuer d'ajouter des raccourcis clavier
+    - afficher le nom du fichier / de la session ouverte + indicateur de modifications non sauvegardées dans la navbar (uniformisé sur toutes les apps)
 
     - On defullscreen pas quand on essai de drag la fenetre (si?)
 

@@ -716,3 +716,23 @@ html.is-electron .window-control:not(.is-hidden) {
   border-color: rgba(255, 255, 255, 0.28);
   color: #ffffff;
 }
+
+/*----------------------------------------------------------------------------------------------
+------------------------------BOUTON DESTRUCTIF DISCRET AU SURVOL-------------------------------
+----------------------------------------------------------------------------------------------*/
+.button.is-danger-hover {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.button.is-danger-hover:hover,
+.button.is-danger-hover:focus-visible {
+  background-color: #feecf0;
+  border-color: #f14668;
+  color: #cc0f35 !important;
+}
+
+.button.is-danger-hover:active {
+  background-color: #fde0e6;
+  border-color: #e03156;
+  color: #a80c2b !important;
+}
