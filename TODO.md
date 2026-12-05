@@ -19,8 +19,6 @@
     - Add vidéos
     - pan and zoom
 
-    - cahnger le style de la ligne surlignée dans le tableau
-
 # Grapher
     - possibilité d'avoir 2 axes y
 
