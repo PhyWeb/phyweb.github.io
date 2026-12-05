@@ -4,6 +4,11 @@
   box-shadow: rgba(9, 10, 12, 0.1) 0px 8px 16px -2px !important;
 }
 
+.navbar:has(+ #tab-bar:not(.is-hidden)) {
+  border-bottom: 1px solid #eef0f2 !important;
+  box-shadow: none !important;
+}
+
 #tab-bar {
   position: relative;
   z-index: 10;
