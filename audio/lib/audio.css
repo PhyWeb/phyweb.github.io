@@ -123,3 +123,27 @@
 #save-sample-length-label {
   font-variant-numeric: tabular-nums;
 }
+
+/* Compaction douce de la sidebar sur écrans portables peu hauts */
+@media screen and (max-height: 820px) {
+  .audio-sidebar-column .audio-card-header {
+    padding: 0.5rem 0.85rem;
+  }
+
+  .audio-sidebar-column .card-content {
+    padding: 0.85rem 1rem;
+  }
+
+  .audio-sidebar-column .content:not(:last-child),
+  .audio-sidebar-column .level:not(:last-child) {
+    margin-bottom: 0.8rem;
+  }
+
+  .audio-sidebar-column .content .title.is-6 {
+    margin-bottom: 0.45rem;
+  }
+
+  .audio-sidebar-column .card.mb-3 {
+    margin-bottom: 0.6rem !important;
+  }
+}
