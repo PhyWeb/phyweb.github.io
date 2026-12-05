@@ -652,6 +652,26 @@ sub {
   overflow-y: auto;
 }
 
+#add-model-button {
+  background-color: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #475569;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#add-model-button:hover,
+#add-model-button:focus-visible {
+  background-color: hsla(var(--bulma-primary-h), var(--bulma-primary-s), var(--bulma-primary-l), 0.1);
+  border-color: var(--bulma-primary, #00d1b2);
+  color: var(--bulma-primary-dark, #00947e);
+}
+
+#add-model-button:active {
+  background-color: hsla(var(--bulma-primary-h), var(--bulma-primary-s), var(--bulma-primary-l), 0.18);
+}
+
 #model-list .message-header {
   padding: 0.55em 0.75em;
   gap: 0.4rem;
