@@ -2231,9 +2231,8 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
     <div class="navbar-menu is-active" style="box-shadow: none; background: transparent; height: 100%;">
       <div class="navbar-start" style="height: 100%;">
         <div id="navbar-dropdown" class="navbar-item has-dropdown is-boxed" style="height: 100%;">
-          <a class="navbar-link has-text-primary is-size-5 has-text-weight-bold" style="height: 100%;">
-            <span class="icon"><i class="fa-solid fa-cubes"></i></span>
-            <span>Apps</span>
+          <a class="navbar-link has-text-primary is-size-5" style="height: 100%;" title="Changer d'application" aria-label="Changer d'application">
+            <span class="icon"><i class="fa-solid fa-grip"></i></span>
           </a>
           <div class="navbar-dropdown">
             <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/index.html">

@@ -24,9 +24,9 @@
 
     une option pour que le premier et le dernier point soient a la limite du graphique et pas à 5% du bord
 
-    ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
+    une option pour avoir les fleches au bout des lignes foncées 0/0
 
-    annotations textuelles
+    ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
 # Applets
     ajouter des a propos ?
