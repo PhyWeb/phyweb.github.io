@@ -25,6 +25,16 @@ import {
     buildImagePreviewHTML
 } from '../../applets/schemas/export.js';
 import { TEMPLATES, buildTemplateScene } from '../../applets/schemas/templates.js';
+import {
+    DRAWER_DEFAULT_HEIGHT,
+    DRAWER_HIDE_THRESHOLD,
+    DRAWER_MULTILINE_THRESHOLD,
+    DRAWER_MIN_STAGE_HEIGHT,
+    computeDrawerHeightBounds,
+    clampDrawerHeight,
+    isDrawerMultiRow,
+    shouldHideDrawerOnDrop
+} from '../../applets/schemas/modules/drawer.js';
 
 describe('Applet Schémas — Catalogue paramétrique', () => {
     it('contient toutes les familles unifiées et des catégories valides', () => {
@@ -1255,5 +1265,36 @@ describe('Applet Schémas — État, connecteurs dynamiques, Undo/Redo et Export
         const boy = getCatalogItem('boy');
         const bbLow = boy.getBBox({ height: 60 });
         assert.ok(bbLow.x + bbLow.width >= 134, `BBox du Boy à 60 mm trop étroite : maxX=${bbLow.x + bbLow.width}`);
+    });
+});
+
+describe('Applet Schémas — Tiroir d’objets extensible et masquable', () => {
+    it('borne la hauteur du tiroir en préservant un espace minimal pour le canvas', () => {
+        const bounds = computeDrawerHeightBounds(800);
+        assert.equal(bounds.minHeight, DRAWER_DEFAULT_HEIGHT);
+        assert.equal(bounds.maxHeight, 800 - DRAWER_MIN_STAGE_HEIGHT);
+        assert.ok(bounds.expandedDefault >= DRAWER_MULTILINE_THRESHOLD && bounds.expandedDefault <= bounds.maxHeight);
+
+        assert.equal(clampDrawerHeight(100, 800), DRAWER_DEFAULT_HEIGHT);
+        assert.equal(clampDrawerHeight(340.6, 800), 341);
+        assert.equal(clampDrawerHeight(999, 800), bounds.maxHeight);
+        assert.equal(clampDrawerHeight(NaN, 800), DRAWER_DEFAULT_HEIGHT);
+
+        // Fenêtre très basse : maxHeight ne descend jamais sous la hauteur par défaut
+        const tinyBounds = computeDrawerHeightBounds(250);
+        assert.equal(tinyBounds.maxHeight, DRAWER_DEFAULT_HEIGHT);
+        assert.equal(clampDrawerHeight(400, 250), DRAWER_DEFAULT_HEIGHT);
+    });
+
+    it('détecte correctement le basculement en grille multi-lignes et le seuil de masquage', () => {
+        assert.equal(isDrawerMultiRow(DRAWER_DEFAULT_HEIGHT), false);
+        assert.equal(isDrawerMultiRow(DRAWER_MULTILINE_THRESHOLD - 1), false);
+        assert.equal(isDrawerMultiRow(DRAWER_MULTILINE_THRESHOLD), true);
+        assert.equal(isDrawerMultiRow(380), true);
+
+        assert.equal(shouldHideDrawerOnDrop(0), true);
+        assert.equal(shouldHideDrawerOnDrop(DRAWER_HIDE_THRESHOLD - 1), true);
+        assert.equal(shouldHideDrawerOnDrop(DRAWER_HIDE_THRESHOLD), false);
+        assert.equal(shouldHideDrawerOnDrop(DRAWER_DEFAULT_HEIGHT), false);
     });
 });

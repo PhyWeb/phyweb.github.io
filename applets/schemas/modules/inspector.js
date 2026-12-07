@@ -85,7 +85,7 @@ export function createInspectorController(ctx) {
                 <div class="shortcuts-list">
                   <div><kbd>V</kbd> Sélection · <kbd>H</kbd> Main · <kbd>W</kbd> Fil · <kbd>T</kbd> Tuyau · <kbd>L</kbd> Légende</div>
                   <div><kbd>Shift+clic</kbd> / Cadre : Multi-sélection · <kbd>Ctrl+A</kbd> Tout</div>
-                  <div><kbd>M</kbd> Aimantation · <kbd>G</kbd> Grille · <kbd>I</kbd> Inspecteur · <kbd>Alt</kbd> Libre</div>
+                  <div><kbd>M</kbd> Aimantation · <kbd>G</kbd> Grille · <kbd>B</kbd> Banque · <kbd>I</kbd> Inspecteur · <kbd>Alt</kbd> Libre</div>
                   <div><kbd>Ctrl+Z</kbd> Annuler · <kbd>Ctrl+C/X/V</kbd> Copier/Coller · <kbd>Ctrl+G</kbd> Grouper</div>
                   <div><kbd>Suppr</kbd> Effacer · <kbd>Ctrl+S/O/P</kbd> Fichier & Imprimer</div>
                   <div><kbd>Flèches</kbd> Décalage fin · <kbd>+/−/0</kbd> Zoom · <kbd>Clic droit</kbd> Menu / Vue</div>

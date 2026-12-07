@@ -10,7 +10,7 @@ import { getLabelMetrics } from '../export.js';
 
 export function createInteractionsController(ctx) {
     const { store, editor, dom, notify } = ctx;
-    const { stageEl, svgEl, drawerEl, inspectorBodyEl, btnToggleSnap, btnToggleGrid } = dom;
+    const { stageEl, svgEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl, inspectorBodyEl, btnToggleSnap, btnToggleGrid } = dom;
 
     // =========================================================================
     // MENU CONTEXTUEL (CLIC DROIT COURT SANS DRAG)
@@ -395,9 +395,44 @@ export function createInteractionsController(ctx) {
         };
     }
 
+    function isDrawerHidden() {
+        return drawerEl.classList.contains('is-hidden');
+    }
+
     function isOverDeleteZone(clientX, clientY) {
-        const r = drawerEl.getBoundingClientRect();
-        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+        if (!isDrawerHidden()) {
+            const r = drawerEl.getBoundingClientRect();
+            return r.height > 0 && clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+        }
+        if (!stageDeleteZoneEl || !stageEl.classList.contains('is-show-delete-pill')) return false;
+        const r = stageDeleteZoneEl.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return false;
+        const pad = 12;
+        const stageBottom = stageEl.getBoundingClientRect().bottom;
+        return clientX >= r.left - pad &&
+            clientX <= r.right + pad &&
+            clientY >= r.top - pad &&
+            clientY <= Math.max(r.bottom + pad, stageBottom);
+    }
+
+    function updateDeleteZoneFeedback(clientX, clientY) {
+        if (isDrawerHidden()) {
+            drawerEl.classList.remove('is-drop-delete');
+            stageEl.classList.add('is-show-delete-pill');
+            const over = isOverDeleteZone(clientX, clientY);
+            stageDeleteZoneEl?.classList.toggle('is-hot', over);
+            if (stageDeleteZoneTextEl) {
+                stageDeleteZoneTextEl.textContent = over
+                    ? 'Relâcher ici pour supprimer'
+                    : 'Glisser ici pour supprimer';
+            }
+            return over;
+        }
+        stageEl.classList.remove('is-show-delete-pill');
+        stageDeleteZoneEl?.classList.remove('is-hot');
+        const over = isOverDeleteZone(clientX, clientY);
+        drawerEl.classList.toggle('is-drop-delete', over);
+        return over;
     }
 
     // =========================================================================
@@ -691,8 +726,7 @@ export function createInteractionsController(ctx) {
                 store.pushHistory();
                 editor.drag.historyPushed = true;
             }
-            const overDelete = isOverDeleteZone(e.clientX, e.clientY);
-            drawerEl.classList.toggle('is-drop-delete', overDelete);
+            const overDelete = updateDeleteZoneFeedback(e.clientX, e.clientY);
             let dx = pt.x - editor.drag.startX;
             let dy = pt.y - editor.drag.startY;
             if (editor.snapEnabled && editor.showGrid && !e.altKey && !overDelete && editor.gridSize > 0) {
@@ -733,8 +767,7 @@ export function createInteractionsController(ctx) {
                 store.pushHistory();
                 editor.drag.historyPushed = true;
             }
-            const overDelete = isOverDeleteZone(e.clientX, e.clientY);
-            drawerEl.classList.toggle('is-drop-delete', overDelete);
+            const overDelete = updateDeleteZoneFeedback(e.clientX, e.clientY);
             const rawX = pt.x - editor.drag.offsetX;
             const rawY = pt.y - editor.drag.offsetY;
             const snap = computeObjectSnap(item, rawX, rawY, store.scene.items, {
@@ -804,7 +837,7 @@ export function createInteractionsController(ctx) {
                 store.pushHistory();
                 editor.drag.historyPushed = true;
             }
-            drawerEl.classList.toggle('is-drop-delete', isOverDeleteZone(e.clientX, e.clientY));
+            updateDeleteZoneFeedback(e.clientX, e.clientY);
             const dx = pt.x - editor.drag.startX;
             const dy = pt.y - editor.drag.startY;
             lbl.x = Math.round(editor.drag.origX + dx);
@@ -867,6 +900,11 @@ export function createInteractionsController(ctx) {
         editor.rotateFeedback = null;
         editor.scaleFeedback = null;
         drawerEl.classList.remove('is-drop-delete');
+        stageEl.classList.remove('is-show-delete-pill');
+        stageDeleteZoneEl?.classList.remove('is-hot');
+        if (stageDeleteZoneTextEl) {
+            stageDeleteZoneTextEl.textContent = 'Glisser ici pour supprimer';
+        }
         stageEl.classList.remove('is-panning');
         if (pointerId !== undefined) {
             try { svgEl.releasePointerCapture(pointerId); } catch (_) {}
@@ -879,8 +917,8 @@ export function createInteractionsController(ctx) {
             const rightClickHitEl = editor.drag.hitEl;
             const wasMarquee = editor.drag.kind === 'marquee';
             const wasMovable = editor.drag.kind === 'move-item' || editor.drag.kind === 'move-label' || editor.drag.kind === 'move-multi';
-            const shouldDelete = wasMovable && isOverDeleteZone(e.clientX, e.clientY);
             const historyPushed = Boolean(editor.drag.historyPushed);
+            const shouldDelete = wasMovable && historyPushed && isOverDeleteZone(e.clientX, e.clientY);
             const delCount = store.getSelectedElements().filter(en => !en.el.locked).length;
 
             resetActiveDrag(e.pointerId);
@@ -1103,6 +1141,7 @@ export function createInteractionsController(ctx) {
         else if (k === 'l') ctx.setTool('label');
         else if (k === 'm') btnToggleSnap.click();
         else if (k === 'g') btnToggleGrid.click();
+        else if (k === 'b') ctx.toggleDrawerHidden?.();
         else if (k === 'i') document.getElementById('btnToggleInspector')?.click();
         else if (k === 'r' && store.selected.length > 0) {
             const rotatable = store.getSelectedElements().filter(en => en.kind === 'item' && !en.el.locked);

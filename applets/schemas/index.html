@@ -124,6 +124,18 @@
                     <span class="stage-pill" id="zoomBadge">100%</span>
                 </div>
 
+                <!-- Languette flottante pour réafficher la banque d'objets lorsqu'elle est masquée -->
+                <button type="button" class="stage-drawer-reopen-btn" id="btnShowDrawer" title="Afficher la banque d'objets (B)" aria-label="Afficher la banque d'objets" hidden>
+                    <i class="fas fa-chevron-up"></i>
+                    <span>Banque d'objets</span>
+                </button>
+
+                <!-- Zone rouge de suppression rapide lorsque le tiroir est masqué pendant un déplacement -->
+                <div class="stage-delete-pill" id="stageDeleteZone" aria-hidden="true">
+                    <i class="fas fa-trash-can"></i>
+                    <span id="stageDeleteZoneText">Glisser ici pour supprimer</span>
+                </div>
+
                 <!-- Raccourcis d'export rapides en haut à droite du canvas -->
                 <div class="stage-export-bar">
                     <button class="button is-small is-info is-light is-rounded" id="btnQuickCopy" title="Copier l'image HD">
@@ -154,13 +166,16 @@
         </div>
 
         <!-- DRAWER EN BAS DE L'ÉCRAN (BANQUE D'OBJETS) -->
-        <section class="schemas-drawer" id="objectDrawer">
+        <section class="schemas-drawer" id="objectDrawer" aria-label="Banque d'objets">
+            <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="horizontal" aria-label="Redimensionner la banque d'objets" aria-valuemin="172" aria-valuemax="500" aria-valuenow="172" tabindex="0" title="Glisser pour agrandir ou masquer · Double-clic pour basculer 1 ligne / grille">
+                <span class="drawer-resize-grip" aria-hidden="true"></span>
+            </div>
             <div class="drawer-delete-overlay" aria-hidden="true">
                 <i class="fas fa-trash-can"></i>
                 <span>Relâcher ici pour supprimer</span>
             </div>
             <div class="drawer-header">
-                <button class="drawer-toggle-btn" id="btnToggleDrawer" title="Replier / Déplier la banque d'objets">
+                <button type="button" class="drawer-toggle-btn" id="btnToggleDrawer" title="Masquer la banque d'objets (B)" aria-expanded="true">
                     <i class="fas fa-chevron-down" id="drawerToggleIcon"></i>
                     <span>Banque d'objets</span>
                 </button>
@@ -174,6 +189,10 @@
                         <i class="fas fa-xmark"></i>
                     </button>
                 </div>
+
+                <button type="button" class="drawer-action-btn" id="btnExpandDrawer" title="Agrandir la banque d'objets en grille" aria-label="Agrandir ou réduire la banque d'objets" aria-pressed="false">
+                    <i class="fas fa-angles-up" id="drawerExpandIcon"></i>
+                </button>
             </div>
 
             <div class="drawer-grid" id="drawerGrid"></div>
@@ -370,7 +389,7 @@
                     <div class="shortcut-row"><span>Fil électrique / Tuyau</span><span><kbd>W</kbd> / <kbd>T</kbd></span></div>
                     <div class="shortcut-row"><span>Légende</span><kbd>L</kbd></div>
                     <div class="shortcut-row"><span>Aimantation / Grille</span><span><kbd>M</kbd> / <kbd>G</kbd></span></div>
-                    <div class="shortcut-row"><span>Replier les propriétés</span><kbd>I</kbd></div>
+                    <div class="shortcut-row"><span>Masquer banque / propriétés</span><span><kbd>B</kbd> / <kbd>I</kbd></span></div>
                     <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></span></div>
                     <div class="shortcut-row"><span>Aide-mémoire</span><kbd>?</kbd></div>
                 </div>

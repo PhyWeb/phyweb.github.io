@@ -101,6 +101,8 @@ const dom = {
     drawerTabsEl: document.getElementById('drawerTabs'),
     drawerGridEl: document.getElementById('drawerGrid'),
     drawerSearchEl: document.getElementById('drawerSearchInput'),
+    stageDeleteZoneEl: document.getElementById('stageDeleteZone'),
+    stageDeleteZoneTextEl: document.getElementById('stageDeleteZoneText'),
     btnUndo: document.getElementById('btnUndo'),
     btnRedo: document.getElementById('btnRedo'),
     btnToggleSnap: document.getElementById('btnToggleSnap'),
@@ -710,6 +712,9 @@ ctx.renderInspector = inspector.renderInspector;
 ctx.syncInspectorValues = inspector.syncInspectorValues;
 
 const drawer = createDrawerController(ctx);
+ctx.toggleDrawerHidden = drawer.toggleDrawerHidden;
+ctx.setDrawerHidden = drawer.setDrawerHidden;
+ctx.isDrawerHidden = drawer.isDrawerHidden;
 const exportModal = createExportModalController(ctx);
 ctx.openExportModal = exportModal.openExportModal;
 
