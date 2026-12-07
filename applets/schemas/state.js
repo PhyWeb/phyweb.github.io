@@ -1,6 +1,9 @@
 // Gestion de l'état de la scène, historique (Undo/Redo) et sérialisation JSON
 import { getCatalogItem } from './catalog.js';
 import { getWorldAnchorById } from './snapping.js';
+import { sanitizeFilename } from '../../common/diagram/utils.js';
+
+export { sanitizeFilename };
 
 let idCounter = 1;
 export function nextId(prefix = 'el') {
@@ -15,22 +18,6 @@ export function createInitialScene() {
         connectors: [],  // Fils électriques & tuyaux { id, kind: 'wire'|'hose', start, end, mode, bend, color, width, dashed, showArrow, reverseArrow }
         labels: []       // Légendes { id, text, x, y, fontSize, color, bold, italic, showLeader, targetX, targetY, arrowHead }
     };
-}
-
-/**
- * Transforme un titre de schéma en nom de fichier sûr (sans extension).
- */
-export function sanitizeFilename(title, fallback = 'schema-phyweb') {
-    const raw = String(title ?? '').trim();
-    if (!raw) return fallback;
-    const cleaned = raw
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^[-.]+|[-.]+$/g, '');
-    return cleaned || fallback;
 }
 
 export class SceneStore {
@@ -644,6 +631,9 @@ export class SceneStore {
             ? jsonString.slice(1)
             : jsonString;
         const parsed = typeof cleanStr === 'string' ? JSON.parse(cleanStr) : cleanStr;
+        if (parsed && parsed.app === 'PhyWeb-Electricite') {
+            throw new Error('Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».');
+        }
         if (!parsed || !Array.isArray(parsed.items)) {
             throw new Error('Format de fichier .pws / JSON invalide.');
         }

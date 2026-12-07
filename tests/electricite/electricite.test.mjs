@@ -1,0 +1,256 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { CATALOG, CATEGORIES, getCatalogItem } from '../../applets/electricite/catalog.js';
+import {
+    GRID_SIZE,
+    getDipoleHalfSpan,
+    isDiagonal45,
+    localToWorld,
+    getWorldPins,
+    buildWirePreviewPoints,
+    computeAutoJunctions,
+    computeWireCrossings,
+    buildWirePathD,
+    findWireSplitForComponent
+} from '../../applets/electricite/geometry.js';
+import { parseMathTokens, renderMathLineTspans, stripMathMarkup } from '../../applets/electricite/typography.js';
+import { CircuitStore, sanitizeFilename } from '../../applets/electricite/state.js';
+import {
+    buildStandaloneSVG,
+    computeSceneBounds,
+    buildPrintDocumentHTML,
+    buildImagePreviewHTML
+} from '../../applets/electricite/export.js';
+import { TEMPLATES, buildTemplateScene } from '../../applets/electricite/templates.js';
+
+describe('Applet Schémas électriques — Catalogue & Symboles normalisés', () => {
+    it('valide tous les symboles du catalogue, leurs catégories, bornes sur grille et rendus SVG', () => {
+        assert.ok(CATALOG.length >= 30, `Attendu >= 30 symboles, obtenu ${CATALOG.length}`);
+        const validCats = new Set(CATEGORIES.map(c => c.id));
+        const seen = new Set();
+
+        for (const def of CATALOG) {
+            assert.ok(def.id && !seen.has(def.id), `ID invalide ou dupliqué : ${def.id}`);
+            seen.add(def.id);
+            assert.ok(validCats.has(def.category), `Catégorie invalide pour ${def.id}`);
+            assert.equal(typeof def.render, 'function');
+            assert.equal(typeof def.getBBox, 'function');
+            assert.equal(typeof def.getPins, 'function');
+
+            const bb = def.getBBox(def.defaultProps || {}, 0);
+            assert.ok(bb.width > 0 && bb.height > 0, `BBox invalide pour ${def.id}`);
+
+            const pins = def.getPins(def.defaultProps || {}, 0);
+            assert.ok(pins.length >= 1, `${def.id} doit avoir au moins une borne`);
+            for (const pin of pins) {
+                assert.equal(Math.abs(pin.x % GRID_SIZE), 0, `Borne ${def.id}.${pin.id} x=${pin.x} hors grille ${GRID_SIZE}`);
+                assert.equal(Math.abs(pin.y % GRID_SIZE), 0, `Borne ${def.id}.${pin.id} y=${pin.y} hors grille ${GRID_SIZE}`);
+            }
+
+            const svg = def.render(def.defaultProps || {}, `test_${def.id}`, { strokeWidth: 2, strokeColor: '#0f172a', rotation: 0 });
+            assert.ok(typeof svg === 'string' && svg.trim().length > 0, `Rendu SVG vide pour ${def.id}`);
+        }
+    });
+
+    it('gère les transformateurs (noyaux fer/ferrite/air, points homologues et prise médiane)', () => {
+        const transfo = getCatalogItem('transformateur');
+        assert.ok(transfo, 'Le transformateur doit exister dans le catalogue');
+
+        const pins4 = transfo.getPins({ centerTap: false });
+        assert.equal(pins4.length, 4);
+        const pins5 = transfo.getPins({ centerTap: true });
+        assert.equal(pins5.length, 5);
+        assert.ok(pins5.some(p => p.id === 'sm' && p.x === 40 && p.y === 0));
+
+        const svgFer = transfo.render({ core: 'fer', showDots: true, centerTap: false }, 't1', { strokeWidth: 2 });
+        const svgFerrite = transfo.render({ core: 'ferrite', showDots: false, centerTap: true }, 't2', { strokeWidth: 2 });
+        const svgAir = transfo.render({ core: 'air', showDots: false, centerTap: false }, 't3', { strokeWidth: 2 });
+
+        assert.ok(svgFer.includes('<circle') && svgFer.includes('x1="-3.5"'));
+        assert.ok(svgFerrite.includes('stroke-dasharray') && !svgFerrite.includes('<circle'));
+        assert.ok(!svgAir.includes('x1="-3.5"'));
+    });
+
+    it('aligne exactement les bornes des dipôles à ±45° sur la grille (pont de diodes de Graetz)', () => {
+        assert.equal(isDiagonal45(45), true);
+        assert.equal(isDiagonal45(-45), true);
+        assert.equal(isDiagonal45(135), true);
+        assert.equal(isDiagonal45(90), false);
+        assert.ok(Math.abs(getDipoleHalfSpan(45) - 40 * Math.SQRT2) < 1e-6);
+
+        // Pont de 4 diodes sur le losange de sommets (80,-80), (160,0), (80,80), (0,0)
+        const d1 = { id: 'd1', type: 'diode', x: 120, y: -40, rotation: 45, props: {} };
+        const d2 = { id: 'd2', type: 'diode', x: 120, y: 40, rotation: -45, props: {} };
+        const d3 = { id: 'd3', type: 'diode', x: 40, y: -40, rotation: -45, props: {} };
+        const d4 = { id: 'd4', type: 'diode', x: 40, y: 40, rotation: 45, props: {} };
+
+        const p1 = getWorldPins(d1, getCatalogItem);
+        const p2 = getWorldPins(d2, getCatalogItem);
+        const p3 = getWorldPins(d3, getCatalogItem);
+        const p4 = getWorldPins(d4, getCatalogItem);
+
+        // Sommet Haut (80, -80) : d1.left et d3.right
+        assert.deepEqual({ x: p1[0].wx, y: p1[0].wy }, { x: 80, y: -80 });
+        assert.deepEqual({ x: p3[1].wx, y: p3[1].wy }, { x: 80, y: -80 });
+        // Sommet Droite (160, 0) : d1.right et d2.right
+        assert.deepEqual({ x: p1[1].wx, y: p1[1].wy }, { x: 160, y: 0 });
+        assert.deepEqual({ x: p2[1].wx, y: p2[1].wy }, { x: 160, y: 0 });
+        // Sommet Bas (80, 80) : d2.left et d4.right
+        assert.deepEqual({ x: p2[0].wx, y: p2[0].wy }, { x: 80, y: 80 });
+        assert.deepEqual({ x: p4[1].wx, y: p4[1].wy }, { x: 80, y: 80 });
+        // Sommet Gauche (0, 0) : d3.left et d4.left
+        assert.deepEqual({ x: p3[0].wx, y: p3[0].wy }, { x: 0, y: 0 });
+        assert.deepEqual({ x: p4[0].wx, y: p4[0].wy }, { x: 0, y: 0 });
+    });
+});
+
+describe('Applet Schémas électriques — Géométrie, fils 90°/45°, nœuds & découpe', () => {
+    it('calcule correctement les tracés orthogonaux (90°), octogonaux (45°) et directs', () => {
+        const orthoHV = buildWirePreviewPoints({ x: 0, y: 0 }, { x: 100, y: 60 }, 'ortho', false);
+        assert.deepEqual(orthoHV, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 60 }]);
+
+        const orthoVH = buildWirePreviewPoints({ x: 0, y: 0 }, { x: 100, y: 60 }, 'ortho', true);
+        assert.deepEqual(orthoVH, [{ x: 0, y: 0 }, { x: 0, y: 60 }, { x: 100, y: 60 }]);
+
+        // Diagonale pure à 45° -> 1 seul segment
+        const pure45 = buildWirePreviewPoints({ x: 0, y: 0 }, { x: 80, y: 80 }, 'diag45', false);
+        assert.deepEqual(pure45, [{ x: 0, y: 0 }, { x: 80, y: 80 }]);
+
+        // Coude octogonal (droit + 45°)
+        const octo = buildWirePreviewPoints({ x: 0, y: 0 }, { x: 100, y: 40 }, 'diag45', false);
+        assert.deepEqual(octo, [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 100, y: 40 }]);
+
+        const direct = buildWirePreviewPoints({ x: 0, y: 0 }, { x: 100, y: 40 }, 'straight', false);
+        assert.deepEqual(direct, [{ x: 0, y: 0 }, { x: 100, y: 40 }]);
+    });
+
+    it('détecte les nœuds en T et ignore les simples croisements en X', () => {
+        const sceneT = {
+            components: [],
+            wires: [
+                { id: 'w1', x1: 0, y1: 0, x2: 120, y2: 0 },
+                { id: 'w2', x1: 60, y1: 0, x2: 60, y2: 80 }
+            ]
+        };
+        const jT = computeAutoJunctions(sceneT, getCatalogItem);
+        assert.equal(jT.length, 1);
+        assert.deepEqual(jT[0], { x: 60, y: 0 });
+
+        const sceneX = {
+            components: [],
+            wires: [
+                { id: 'w1', x1: 0, y1: 40, x2: 120, y2: 40 },
+                { id: 'w2', x1: 60, y1: 0, x2: 60, y2: 80 }
+            ]
+        };
+        const jX = computeAutoJunctions(sceneX, getCatalogItem);
+        assert.equal(jX.length, 0, 'Un croisement en X sans arrêt ne doit pas créer de nœud');
+
+        const crossings = computeWireCrossings(sceneX.wires);
+        assert.equal(crossings.get('w2')?.length, 1);
+        const bridgedD = buildWirePathD(sceneX.wires[1], crossings.get('w2'));
+        assert.ok(bridgedD.includes(' A 6,6 '), 'Le mode pont de saut doit tracer un arc au croisement');
+    });
+
+    it('découpe automatiquement un fil horizontal ou diagonal (45°) lors de la pose d’un dipôle', () => {
+        const store = new CircuitStore();
+        store.addWireSegment(0, 0, 200, 0);
+        assert.equal(store.scene.wires.length, 1);
+
+        store.addComponent('resistor', 100, 0);
+        assert.equal(store.scene.wires.length, 2, 'Le fil horizontal doit être découpé en 2 segments');
+        assert.deepEqual(
+            store.scene.wires.map(w => [w.x1, w.y1, w.x2, w.y2]),
+            [[0, 0, 60, 0], [140, 0, 200, 0]]
+        );
+
+        // Test sur fil diagonal à 45° !
+        const store45 = new CircuitStore();
+        store45.addWireSegment(0, 0, 160, 160);
+        store45.addComponent('diode', 80, 80, { rotation: 45 });
+        assert.equal(store45.scene.wires.length, 2, 'Le fil à 45° doit être découpé de part et d’autre de la diode');
+        assert.deepEqual(
+            store45.scene.wires.map(w => [w.x1, w.y1, w.x2, w.y2]),
+            [[0, 0, 40, 40], [120, 120, 160, 160]]
+        );
+    });
+});
+
+describe('Applet Schémas électriques — Typographie mathématique & Store .pws', () => {
+    it('parse correctement les indices et exposants (U_AB, R_1, 10^-3, u_{C}(t))', () => {
+        const tokens = parseMathTokens('u_C(t)');
+        assert.deepEqual(tokens, [
+            { text: 'u', kind: 'normal' },
+            { text: 'C', kind: 'sub' },
+            { text: '(t)', kind: 'normal' }
+        ]);
+        assert.equal(stripMathMarkup('U_{AB} = 10^{-3} V'), 'UAB = 10-3 V');
+        const svg = renderMathLineTspans('R_1 = 10^3 Ω', 15, { fontStyle: 'latex' });
+        assert.ok(svg.includes('<tspan font-style="italic">R</tspan>'));
+        assert.ok(svg.includes('dy="'));
+    });
+
+    it('gère Undo/Redo, groupes, presse-papier et sérialisation .pws (avec garde inter-app)', () => {
+        const store = new CircuitStore();
+        store.scene.title = 'Pont de diodes';
+        const c1 = store.addComponent('transformateur', 0, 0);
+        store.addWireSegment(-40, -40, -100, -40);
+        store.addVoltage(80, 40, 80, -40, 'u_s(t)');
+        store.addLoop(0, 80, { label: '+' });
+        store.addLabel(0, -100, 'Primaire');
+
+        assert.equal(store.scene.components.length, 1);
+        assert.equal(store.undo(), true);
+        assert.equal(store.scene.labels.length, 0);
+        assert.equal(store.redo(), true);
+        assert.equal(store.scene.labels.length, 1);
+
+        const json = store.exportJSON();
+        const parsed = JSON.parse(json);
+        assert.equal(parsed.app, 'PhyWeb-Electricite');
+
+        const store2 = new CircuitStore();
+        store2.importJSON(json);
+        assert.equal(store2.scene.title, 'Pont de diodes');
+        assert.equal(store2.scene.components[0].type, c1.type);
+        assert.equal(store2.scene.wires.length, 1);
+        assert.equal(store2.scene.voltages.length, 1);
+        assert.equal(store2.scene.loops.length, 1);
+        assert.equal(store2.scene.labels.length, 1);
+
+        // Garde contre l'import d'un .pws de chimie
+        assert.throws(
+            () => store2.importJSON(JSON.stringify({ app: 'PhyWeb-Schemas', version: 1, items: [] })),
+            (err) => err?.code === 'WRONG_APP_SCHEMAS'
+        );
+
+        assert.equal(sanitizeFilename('Circuit RC (charge)'), 'Circuit-RC-(charge)');
+    });
+});
+
+describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
+    it('construit et exporte tous les modèles (incluant Transfo + Pont de diodes 45°) sans erreur', () => {
+        assert.ok(TEMPLATES.length >= 9);
+        for (const tpl of TEMPLATES) {
+            const scene = buildTemplateScene(tpl.id);
+            assert.ok(scene && scene.components.length > 0, `Modèle vide : ${tpl.id}`);
+            const bounds = computeSceneBounds(scene);
+            assert.ok(bounds.width > 50 && bounds.height > 50);
+
+            const svg = buildStandaloneSVG(scene, { transparent: false });
+            assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+            const svgBlank = buildStandaloneSVG(scene, { blankLabels: true });
+            assert.ok(svgBlank.includes('viewBox='));
+        }
+
+        const graetz = buildTemplateScene('pont-diodes-transfo');
+        assert.ok(graetz.components.some(c => c.type === 'transformateur'));
+        assert.equal(graetz.components.filter(c => c.type === 'diode' && isDiagonal45(c.rotation)).length, 4);
+
+        const printHtml = buildPrintDocumentHTML(graetz, { title: 'Redressement', orientation: 'landscape' });
+        assert.ok(printHtml.includes('A4 landscape') && printHtml.includes('Redressement'));
+        const prevHtml = buildImagePreviewHTML(graetz, { transparent: true });
+        assert.ok(prevHtml.includes('<svg '));
+    });
+});

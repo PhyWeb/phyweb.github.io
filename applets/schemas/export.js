@@ -3,6 +3,11 @@ import { getCatalogItem, SVG_SHARED_STYLES } from './catalog.js';
 import { SGH_PICTOGRAMS } from './sgh.js';
 import { localToWorld, computeConnectorGeometry } from './snapping.js';
 import { resolveConnectorEndpoints } from './state.js';
+import {
+    renderSVGToImageBlob,
+    buildPrintDocumentHTMLFromSVG,
+    buildImagePreviewHTMLFromSVG
+} from '../../common/diagram/utils.js';
 
 function esc(str) {
     return String(str ?? '')
@@ -461,39 +466,7 @@ export function renderSceneToImageBlob(scene, options = {}) {
     const effectiveTransparent = !isJpeg && Boolean(transparent);
     const svgString = buildStandaloneSVG(scene, { transparent: effectiveTransparent, padding, blankLabels });
     const bounds = computeSceneBounds(scene, padding, { blankLabels });
-
-    return new Promise((resolve, reject) => {
-        const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-        const img = new Image();
-        img.onload = () => {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, Math.round(bounds.width * scale));
-                canvas.height = Math.max(1, Math.round(bounds.height * scale));
-                const ctx = canvas.getContext('2d');
-                if (!effectiveTransparent) {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                }
-                ctx.scale(scale, scale);
-                ctx.drawImage(img, 0, 0, bounds.width, bounds.height);
-                URL.revokeObjectURL(url);
-                canvas.toBlob(blob => {
-                    if (blob) resolve(blob);
-                    else reject(new Error('Échec de la génération de l\'image.'));
-                }, isJpeg ? 'image/jpeg' : 'image/png', isJpeg ? quality : undefined);
-            } catch (err) {
-                URL.revokeObjectURL(url);
-                reject(err);
-            }
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error('Impossible de charger le SVG pour l\'export image.'));
-        };
-        img.src = url;
-    });
+    return renderSVGToImageBlob(svgString, bounds, { format, scale, transparent: effectiveTransparent, quality });
 }
 
 /**
@@ -514,90 +487,8 @@ export function buildPrintDocumentHTML(scene, options = {}) {
         padding = 24,
         blankLabels = false
     } = options;
-    const isLandscape = orientation === 'landscape';
-    const pageW = isLandscape ? '297mm' : '210mm';
-    const pageH = isLandscape ? '210mm' : '297mm';
-    const safeTitle = esc(String(title || '').trim());
     const svg = buildStandaloneSVG(scene, { transparent: false, padding, blankLabels });
-
-    return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>${safeTitle || 'Schéma PhyWeb'}</title>
-  <style>
-    @page {
-      size: A4 ${isLandscape ? 'landscape' : 'portrait'};
-      margin: ${esc(margin)};
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: #e2e8f0;
-      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-      color: #0f172a;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    .page-sheet {
-      width: ${pageW};
-      min-height: ${pageH};
-      margin: 18px auto;
-      padding: ${esc(margin)};
-      background: #ffffff;
-      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    #preview-title {
-      width: 100%;
-      margin: 0 0 14px 0;
-      padding-bottom: 8px;
-      border-bottom: 1.5px solid #e2e8f0;
-      text-align: center;
-      font-size: 20px;
-      font-weight: 700;
-      color: #0f172a;
-      display: ${safeTitle ? 'block' : 'none'};
-    }
-    .schema-wrap {
-      width: 100%;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .schema-wrap svg {
-      max-width: 100%;
-      max-height: calc(${pageH} - 2 * ${esc(margin)} - 60px);
-      width: auto;
-      height: auto;
-      display: block;
-    }
-    @media print {
-      html, body { background: #ffffff; }
-      .page-sheet {
-        width: auto;
-        min-height: auto;
-        margin: 0;
-        padding: 0;
-        box-shadow: none;
-      }
-      .schema-wrap svg {
-        max-height: 92vh;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="page-sheet">
-    <h1 id="preview-title">${safeTitle}</h1>
-    <div class="schema-wrap">${svg}</div>
-  </div>
-</body>
-</html>`;
+    return buildPrintDocumentHTMLFromSVG(svg, { title, defaultTitle: 'Schéma PhyWeb', margin, orientation });
 }
 
 /**
@@ -606,49 +497,5 @@ export function buildPrintDocumentHTML(scene, options = {}) {
 export function buildImagePreviewHTML(scene, options = {}) {
     const { transparent = false, padding = 36, blankLabels = false } = options;
     const svg = buildStandaloneSVG(scene, { transparent, padding, blankLabels });
-    const bgCss = transparent
-        ? 'background-color: #ffffff; background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;'
-        : 'background: #ffffff;';
-
-    return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 16px;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f1f5f9;
-    }
-    .frame {
-      max-width: 100%;
-      max-height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-      overflow: hidden;
-      ${bgCss}
-    }
-    .frame svg {
-      max-width: calc(100vw - 40px);
-      max-height: calc(100vh - 40px);
-      width: auto;
-      height: auto;
-      display: block;
-    }
-  </style>
-</head>
-<body>
-  <div class="frame">${svg}</div>
-</body>
-</html>`;
+    return buildImagePreviewHTMLFromSVG(svg, { transparent });
 }

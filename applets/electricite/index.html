@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schémas électriques - PhyWeb</title>
+    <link rel="icon" href="../../assets/favicons/phyweb.ico" />
+    <link rel="stylesheet" href="../../common/bulma/bulma.min.css">
+    <link rel="preload" href="../../common/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../../common/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../../common/common.css">
+    <link rel="stylesheet" href="../../common/diagram/editor.css">
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+      if (navigator.userAgent.toLowerCase().indexOf('electron') > -1)
+        document.documentElement.classList.add('is-electron');
+    </script>
+</head>
+<body>
+<div id="app">
+    <div id="navbar-container"></div>
+
+    <div class="schemas-workspace">
+        <div class="schemas-main">
+
+            <!-- TOOLBAR VERTICALE GAUCHE -->
+            <aside class="schemas-toolbar" aria-label="Outils de schéma électrique">
+                <div class="toolbar-group">
+                    <button class="tool-btn is-active" data-tool="select" title="Sélectionner / Déplacer (V)">
+                        <i class="fas fa-arrow-pointer"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="pan" title="Déplacer la vue / Main (H)">
+                        <i class="fas fa-hand"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="wire" title="Tracer un fil électrique (W)">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button class="tool-btn" id="btnWireMode" title="Mode de fil : 90° / 45° / libre (A)">
+                        <i class="fas fa-compass-drafting"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="voltage" title="Flèche de tension libre U (U)">
+                        <i class="fas fa-arrow-up-long"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="current" title="Flèche d'intensité sur un fil (C)">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="loop" title="Flèche de maille (O)">
+                        <i class="fas fa-rotate-right"></i>
+                    </button>
+                    <button class="tool-btn" data-tool="label" title="Ajouter une légende (L)">
+                        <i class="fas fa-font"></i>
+                    </button>
+                    <button class="tool-btn" id="btnOpenTemplates" title="Modèles de circuits préconstruits">
+                        <i class="fas fa-wand-magic-sparkles"></i>
+                    </button>
+                </div>
+
+                <div class="toolbar-divider"></div>
+
+                <div class="toolbar-group">
+                    <button class="tool-btn" id="btnUndo" title="Annuler (Ctrl+Z)" disabled>
+                        <i class="fas fa-rotate-left"></i>
+                    </button>
+                    <button class="tool-btn" id="btnRedo" title="Rétablir (Ctrl+Y)" disabled>
+                        <i class="fas fa-rotate-right"></i>
+                    </button>
+                </div>
+
+                <div class="toolbar-divider"></div>
+
+                <div class="toolbar-group">
+                    <button class="tool-btn is-toggled" id="btnToggleSnap" title="Aimantation grille (M)">
+                        <i class="fas fa-magnet"></i>
+                    </button>
+                    <button class="tool-btn is-toggled" id="btnToggleGrid" title="Afficher la grille (G)">
+                        <i class="fas fa-border-all"></i>
+                    </button>
+                    <button class="tool-btn" id="btnZoomIn" title="Zoomer (+)">
+                        <i class="fas fa-magnifying-glass-plus"></i>
+                    </button>
+                    <button class="tool-btn" id="btnZoomOut" title="Dézoomer (-)">
+                        <i class="fas fa-magnifying-glass-minus"></i>
+                    </button>
+                    <button class="tool-btn" id="btnZoomFit" title="Centrer / Adapter la vue (0)">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+
+                <div class="toolbar-group toolbar-bottom">
+                    <button class="tool-btn is-danger-hover" id="btnClearScene" title="Effacer tout le schéma">
+                        <i class="fas fa-trash-can"></i>
+                    </button>
+                </div>
+                <input type="file" id="jsonFileInput" accept=".pws,.json,application/json" style="display:none">
+            </aside>
+
+            <!-- ZONE DE DESSIN CENTRALE -->
+            <main class="schemas-stage" id="stageContainer">
+                <svg id="sceneSvg" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <pattern id="gridMinor" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#edf2f7" stroke-width="0.9" />
+                        </pattern>
+                        <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+                            <rect width="100" height="100" fill="url(#gridMinor)" />
+                            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#d8e1ec" stroke-width="1.2" />
+                        </pattern>
+                    </defs>
+                    <g id="viewportGroup">
+                        <rect id="gridRect" x="-5000" y="-5000" width="10000" height="10000" fill="url(#gridMajor)" />
+                        <g id="layerWires"></g>
+                        <g id="layerJunctions"></g>
+                        <g id="layerComponents"></g>
+                        <g id="layerVoltages"></g>
+                        <g id="layerLoops"></g>
+                        <g id="layerLabels"></g>
+                        <g id="layerOverlay"></g>
+                    </g>
+                </svg>
+
+                <!-- Badges d'état flottants -->
+                <div class="stage-status-bar">
+                    <span class="stage-pill" id="toolHint">Sélection</span>
+                    <button type="button" class="stage-pill is-clickable" id="wireModeBadge" title="Changer le mode de tracé des fils (A)">Fil 90°</button>
+                    <span class="stage-pill" id="zoomBadge">115%</span>
+                </div>
+
+                <!-- Languette pour réafficher la banque de symboles -->
+                <button type="button" class="stage-drawer-reopen-btn" id="btnShowDrawer" title="Afficher la banque de symboles (B)" aria-label="Afficher la banque de symboles" hidden>
+                    <i class="fas fa-chevron-up"></i>
+                    <span>Symboles normalisés</span>
+                </button>
+
+                <!-- Raccourcis d'export rapides -->
+                <div class="stage-export-bar">
+                    <button class="button is-small is-info is-light is-rounded" id="btnQuickCopy" title="Copier l'image HD">
+                        <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
+                    </button>
+                    <button class="button is-small is-success is-rounded" id="btnQuickPNG" title="Télécharger PNG HD">
+                        <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
+                    </button>
+                    <button class="button is-small is-link is-light is-rounded" id="btnQuickSVG" title="Télécharger SVG">
+                        <span class="icon is-small"><i class="fas fa-code"></i></span><span>SVG</span>
+                    </button>
+                </div>
+            </main>
+
+            <!-- PANNEAU DE PROPRIÉTÉS À DROITE -->
+            <aside class="schemas-inspector" id="inspectorPanel">
+                <div class="inspector-header">
+                    <span class="inspector-title" id="inspectorTitle">
+                        <i class="fas fa-sliders mr-1"></i> Schéma
+                    </span>
+                    <button type="button" class="inspector-toggle-btn" id="btnToggleInspector" title="Replier / Déplier les propriétés (I)" aria-label="Replier / Déplier les propriétés" aria-expanded="true">
+                        <i class="fas fa-chevron-right" id="inspectorToggleIcon"></i>
+                    </button>
+                </div>
+                <div class="inspector-body" id="inspectorBody"></div>
+            </aside>
+
+        </div>
+
+        <!-- DRAWER INFÉRIEUR : BANQUE DE SYMBOLES -->
+        <section class="schemas-drawer" id="objectDrawer" aria-label="Banque de symboles normalisés">
+            <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="horizontal" aria-label="Redimensionner la banque de symboles" aria-valuemin="172" aria-valuemax="500" aria-valuenow="172" tabindex="0" title="Glisser pour agrandir ou masquer · Double-clic pour basculer 1 ligne / grille">
+                <span class="drawer-resize-grip" aria-hidden="true"></span>
+            </div>
+            <div class="drawer-header">
+                <button type="button" class="drawer-toggle-btn" id="btnToggleDrawer" title="Masquer la banque de symboles (B)" aria-expanded="true">
+                    <i class="fas fa-chevron-down" id="drawerToggleIcon"></i>
+                    <span>Symboles</span>
+                </button>
+
+                <div class="drawer-tabs" id="drawerTabs"></div>
+
+                <div class="drawer-search">
+                    <span class="icon is-small"><i class="fas fa-search"></i></span>
+                    <input type="text" id="drawerSearchInput" placeholder="Rechercher (diode, transfo, ALI, pile...)" autocomplete="off">
+                    <button type="button" class="drawer-search-clear" id="btnClearSearch" title="Effacer la recherche" aria-label="Effacer la recherche" hidden>
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <button type="button" class="drawer-action-btn" id="btnExpandDrawer" title="Agrandir la banque en grille" aria-label="Agrandir ou réduire la banque" aria-pressed="false">
+                    <i class="fas fa-angles-up" id="drawerExpandIcon"></i>
+                </button>
+            </div>
+
+            <div class="drawer-grid" id="drawerGrid"></div>
+        </section>
+    </div>
+</div>
+
+<!-- MODALE D'EXPORT AVANCÉ & IMPRESSION / PDF -->
+<div id="export-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-card" style="width: 82vw; max-width: 1180px; height: 82vh; min-height: 580px;">
+        <header class="modal-card-head" style="padding: 16px 20px;">
+            <p class="modal-card-title is-size-5 has-text-weight-bold">
+                <i class="fas fa-print mr-2"></i>Exporter / Imprimer
+            </p>
+            <button type="button" class="delete" id="export-close-x" aria-label="Fermer"></button>
+        </header>
+
+        <section class="modal-card-body pb-3 is-flex is-flex-direction-column" style="overflow: hidden;">
+            <div class="columns is-flex-grow-1 mb-0" style="min-height: 0;">
+                <div class="column is-4" style="overflow-y: auto;">
+                    <div class="field">
+                        <label class="label is-small" for="export-action-select">Action souhaitée</label>
+                        <div class="control">
+                            <div class="select is-small is-fullwidth">
+                                <select id="export-action-select">
+                                    <option value="image" selected>Image (PNG / JPEG / SVG)</option>
+                                    <option value="print">Document (Impression / PDF)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="export-print-options" class="box p-3 mt-3">
+                        <div class="field">
+                            <label class="label is-small" for="export-title-input">Titre du document (optionnel)</label>
+                            <div class="control">
+                                <input class="input is-small" type="text" id="export-title-input" placeholder="Ex : Circuit RC — Charge du condensateur">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="label is-small" for="export-orientation-select">Orientation (A4)</label>
+                            <div class="control">
+                                <div class="select is-small is-fullwidth">
+                                    <select id="export-orientation-select" class="export-trigger">
+                                        <option value="portrait" selected>Portrait</option>
+                                        <option value="landscape">Paysage</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field mb-0">
+                            <label class="label is-small" for="export-margin-select">Marges de page</label>
+                            <div class="control">
+                                <div class="select is-small is-fullwidth">
+                                    <select id="export-margin-select" class="export-trigger">
+                                        <option value="1cm">Étroites (1 cm)</option>
+                                        <option value="1.5cm" selected>Normales (1,5 cm)</option>
+                                        <option value="2.5cm">Larges (2,5 cm)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="export-image-options" class="box p-3 mt-3 is-hidden">
+                        <div class="field">
+                            <label class="label is-small" for="export-image-format">Format</label>
+                            <div class="control">
+                                <div class="select is-small is-fullwidth">
+                                    <select id="export-image-format" class="export-trigger">
+                                        <option value="image/png" selected>PNG (sans perte)</option>
+                                        <option value="image/jpeg">JPEG (fond blanc)</option>
+                                        <option value="image/svg+xml">SVG (vectoriel)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field" id="export-scale-field">
+                            <label class="label is-small" for="export-image-scale">Résolution</label>
+                            <div class="control">
+                                <div class="select is-small is-fullwidth">
+                                    <select id="export-image-scale" class="export-trigger">
+                                        <option value="1">×1 (Standard)</option>
+                                        <option value="2">×2 (HD)</option>
+                                        <option value="3" selected>×3 (Très HD)</option>
+                                        <option value="4">×4 (Ultra HD)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="label is-small" for="export-padding-select">Marge autour du schéma</label>
+                            <div class="control">
+                                <div class="select is-small is-fullwidth">
+                                    <select id="export-padding-select" class="export-trigger">
+                                        <option value="0">Aucune (0 px)</option>
+                                        <option value="16">Fine (16 px)</option>
+                                        <option value="32" selected>Normale (32 px)</option>
+                                        <option value="64">Large (64 px)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field" id="export-transparent-field">
+                            <label class="checkbox is-size-7 has-text-weight-semibold">
+                                <input type="checkbox" id="export-transparent-check" class="export-trigger">
+                                Fond transparent
+                            </label>
+                        </div>
+                        <p class="is-size-7 has-text-grey mt-2" id="export-dims-info"></p>
+                    </div>
+
+                    <div class="box p-3 mt-3">
+                        <label class="checkbox is-size-7 has-text-weight-semibold" style="display:flex; align-items:flex-start; gap:6px; line-height:1.35;">
+                            <input type="checkbox" id="export-blank-labels-check" class="export-trigger" style="margin-top:2px;">
+                            <span>Version élève (à compléter)<br><span class="has-text-weight-normal has-text-grey">Masque les textes en pointillés et remplace les dipôles cochés « À compléter » par un cadre ?</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="column is-8 is-flex is-flex-direction-column" style="overflow: hidden; min-height: 0;">
+                    <h3 class="title is-6 mb-2" id="export-preview-heading">Aperçu du document</h3>
+                    <div class="box is-flex-grow-1 p-0 is-flex is-flex-direction-column" style="overflow: hidden; min-height: 0;">
+                        <iframe id="export-preview-iframe" title="Aperçu de l'export" style="width: 100%; flex-grow: 1; border: none; height: 100%;"></iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="modal-card-foot" style="padding: 12px 20px;">
+            <div class="buttons">
+                <button type="button" class="button" id="export-cancel-button">Annuler</button>
+                <button type="button" class="button is-info is-hidden" id="export-copy-button">
+                    <span class="icon is-small"><i class="fas fa-copy"></i></span>
+                    <span>Copier l'image</span>
+                </button>
+                <button type="button" class="button is-primary" id="export-confirm-button">
+                    <span class="icon is-small"><i class="fas fa-print"></i></span>
+                    <span>Imprimer / Exporter en PDF</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<!-- MODALE DES MODÈLES DE CIRCUITS -->
+<div id="templates-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-card" style="width: 84vw; max-width: 1060px; max-height: 86vh;">
+        <header class="modal-card-head" style="padding: 16px 20px;">
+            <p class="modal-card-title is-size-5 has-text-weight-bold">
+                <i class="fas fa-wand-magic-sparkles mr-2"></i>Modèles de circuits
+            </p>
+            <button type="button" class="delete" id="templates-close-x" aria-label="Fermer"></button>
+        </header>
+        <section class="modal-card-body">
+            <p class="is-size-7 has-text-grey mb-3">Choisissez un circuit classique (Collège, Lycée, Post-bac) pour démarrer rapidement, puis personnalisez-le librement.</p>
+            <div class="templates-grid" id="templatesGrid"></div>
+        </section>
+        <footer class="modal-card-foot" style="padding: 12px 20px;">
+            <button type="button" class="button" id="templates-cancel-button">Fermer</button>
+        </footer>
+    </div>
+</div>
+
+<!-- MODALE RACCOURCIS CLAVIER & ASTUCES -->
+<div id="shortcuts-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-card" style="width: 90vw; max-width: 740px; max-height: 84vh;">
+        <header class="modal-card-head" style="padding: 16px 20px;">
+            <p class="modal-card-title is-size-5 has-text-weight-bold">
+                <i class="fas fa-keyboard mr-2"></i>Raccourcis clavier & astuces
+            </p>
+            <button type="button" class="delete" id="shortcuts-close-x" aria-label="Fermer"></button>
+        </header>
+        <section class="modal-card-body">
+            <div class="shortcuts-grid">
+                <div class="shortcuts-col">
+                    <h4 class="shortcuts-heading">Outils & Fils</h4>
+                    <div class="shortcut-row"><span>Sélection / Main</span><span><kbd>V</kbd> / <kbd>H</kbd></span></div>
+                    <div class="shortcut-row"><span>Fil électrique</span><kbd>W</kbd></div>
+                    <div class="shortcut-row"><span>Mode fil (90° / 45° / libre)</span><kbd>A</kbd></div>
+                    <div class="shortcut-row"><span>Inverser le coude du fil</span><span><kbd>Tab</kbd> / <kbd>Espace</kbd></span></div>
+                    <div class="shortcut-row"><span>Tension / Intensité / Maille</span><span><kbd>U</kbd> / <kbd>C</kbd> / <kbd>O</kbd></span></div>
+                    <div class="shortcut-row"><span>Légende</span><kbd>L</kbd></div>
+                    <div class="shortcut-row"><span>Aimantation / Grille</span><span><kbd>M</kbd> / <kbd>G</kbd></span></div>
+                    <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></span></div>
+                </div>
+                <div class="shortcuts-col">
+                    <h4 class="shortcuts-heading">Composants & Édition</h4>
+                    <div class="shortcut-row"><span>Pivoter ±90°</span><span><kbd>R</kbd> / <kbd>Maj+R</kbd></span></div>
+                    <div class="shortcut-row"><span>Pivoter ±45° (pont diodes)</span><span><kbd>E</kbd> / <kbd>Maj+E</kbd></span></div>
+                    <div class="shortcut-row"><span>Symétrie H / V</span><span><kbd>F</kbd> / <kbd>Maj+F</kbd></span></div>
+                    <div class="shortcut-row"><span>Annuler / Rétablir</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span></div>
+                    <div class="shortcut-row"><span>Copier / Couper / Coller</span><span><kbd>Ctrl+C</kbd> <kbd>X</kbd> <kbd>V</kbd></span></div>
+                    <div class="shortcut-row"><span>Dupliquer / Grouper</span><span><kbd>Ctrl+D</kbd> / <kbd>Ctrl+G</kbd></span></div>
+                    <div class="shortcut-row"><span>Déplacer finement</span><span><kbd>↑↓←→</kbd> (+ <kbd>Maj</kbd>)</span></div>
+                    <div class="shortcut-row"><span>Sauver / Ouvrir / Imprimer</span><span><kbd>Ctrl+S</kbd> <kbd>O</kbd> <kbd>P</kbd></span></div>
+                </div>
+            </div>
+            <div class="shortcuts-tips">
+                <strong>Astuces rapides :</strong>
+                <ul>
+                    <li><strong>Insertion automatique</strong> : tracez un rectangle de fils puis posez un dipôle directement sur un fil — il se coupe proprement tout seul !</li>
+                    <li><strong>Pont de diodes à 45°</strong> : pivotez une diode avec <kbd>E</kbd> (±45°) ; ses bornes s'allongent automatiquement pour tomber exactement sur la grille.</li>
+                    <li><strong>Double-clic</strong> : bascule un interrupteur/inverseur, ajoute une flèche de courant sur un fil, ou édite directement le nom d'un composant ou d'une légende.</li>
+                    <li><strong>Indices & exposants</strong> : tapez simplement <code>U_AB</code>, <code>R_1</code>, <code>u_C(t)</code> ou <code>10^-3</code> dans n'importe quel champ texte.</li>
+                </ul>
+            </div>
+        </section>
+        <footer class="modal-card-foot" style="padding: 12px 20px;">
+            <button type="button" class="button" id="shortcuts-close-btn">Fermer</button>
+        </footer>
+    </div>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

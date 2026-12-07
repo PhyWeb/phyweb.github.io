@@ -1,5 +1,8 @@
 // Moteur de transformations géométriques, aimantation positionnelle/angulaire et tracé naturel des connecteurs
 import { getCatalogItem } from './catalog.js';
+import { computeDistributionDeltas } from '../../common/diagram/utils.js';
+
+export { computeDistributionDeltas };
 
 // Paires de types d'ancres compatibles entre un objet déplacé et un objet fixe
 const COMPATIBLE_ANCHOR_PAIRS = new Map([
@@ -522,43 +525,4 @@ export function buildConnectorPath(p1, p2, mode = 'bezier', bend = 0, bendX = 0)
  */
 export function getConnectorMidpoint(p1, p2, mode = 'bezier', bend = 0, bendX = 0) {
     return computeConnectorGeometry(p1, p2, mode, bend, bendX).mid;
-}
-
-/**
- * Calcule les décalages (dx ou dy) pour distribuer régulièrement >= 3 boîtes englobantes
- * entre les deux éléments extrêmes sur l'axe horizontal ('horizontal') ou vertical ('vertical').
- * Retourne une Map<id, { dx, dy }>.
- */
-export function computeDistributionDeltas(entries, axis = 'horizontal') {
-    const result = new Map();
-    if (!Array.isArray(entries) || entries.length < 3) return result;
-
-    const isHoriz = axis === 'horizontal';
-    const sorted = [...entries].sort((a, b) => {
-        const ca = isHoriz ? (a.b.minX + a.b.maxX) / 2 : (a.b.minY + a.b.maxY) / 2;
-        const cb = isHoriz ? (b.b.minX + b.b.maxX) / 2 : (b.b.minY + b.b.maxY) / 2;
-        return ca - cb;
-    });
-
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-    const totalSpan = isHoriz ? (last.b.maxX - first.b.minX) : (last.b.maxY - first.b.minY);
-    const sumSizes = sorted.reduce(
-        (acc, e) => acc + (isHoriz ? (e.b.maxX - e.b.minX) : (e.b.maxY - e.b.minY)),
-        0
-    );
-    const gap = (totalSpan - sumSizes) / (sorted.length - 1);
-
-    let cursor = (isHoriz ? first.b.maxX : first.b.maxY) + gap;
-    for (let i = 1; i < sorted.length - 1; i++) {
-        const cur = sorted[i];
-        const size = isHoriz ? (cur.b.maxX - cur.b.minX) : (cur.b.maxY - cur.b.minY);
-        if (isHoriz) {
-            result.set(cur.id, { dx: cursor - cur.b.minX, dy: 0 });
-        } else {
-            result.set(cur.id, { dx: 0, dy: cursor - cur.b.minY });
-        }
-        cursor += size + gap;
-    }
-    return result;
 }

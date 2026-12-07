@@ -34,6 +34,7 @@
 # Spectres
 # Schemas
     ajouter une icone différente pour les pws
+# électricité
 
 
 # MISC

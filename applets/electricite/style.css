@@ -1,0 +1,90 @@
+/* Styles spécifiques à l'applet Schémas électriques (les styles d'interface communs sont dans common/diagram/editor.css) */
+
+.schemas-stage.tool-wire,
+.schemas-stage.tool-voltage,
+.schemas-stage.tool-current,
+.schemas-stage.tool-loop,
+.schemas-stage.tool-label {
+    cursor: crosshair;
+}
+
+.scene-comp,
+.scene-loop,
+.scene-label {
+    cursor: move;
+}
+
+.scene-wire,
+.scene-voltage {
+    cursor: pointer;
+}
+
+.is-locked {
+    cursor: default !important;
+}
+
+.pin-dot {
+    fill: #ffffff;
+    stroke: #2563eb;
+    stroke-width: 1.6;
+    pointer-events: none;
+}
+
+.pin-dot.is-hot {
+    fill: var(--schemas-accent);
+    stroke: #ffffff;
+    stroke-width: 2;
+}
+
+.snap-cursor-halo {
+    fill: rgba(0, 184, 156, 0.18);
+    stroke: var(--schemas-accent);
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+.stage-pill.is-clickable {
+    pointer-events: auto;
+    cursor: pointer;
+    color: var(--schemas-accent-strong);
+    border-color: var(--schemas-accent-border);
+    background: var(--schemas-accent-soft);
+}
+
+.stage-pill.is-clickable:hover {
+    background: var(--schemas-accent);
+    color: #ffffff;
+}
+
+.prop-hint {
+    font-size: 0.7rem;
+    color: var(--schemas-muted);
+    line-height: 1.3;
+}
+
+.prop-hint code {
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    color: #0f172a;
+}
+
+.drawer-drag-ghost.is-valid {
+    border-color: var(--schemas-accent);
+}
+
+.inline-text-editor {
+    position: fixed;
+    z-index: 10001;
+    min-width: 120px;
+    padding: 4px 8px;
+    border: 2px solid var(--schemas-accent);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    outline: none;
+}

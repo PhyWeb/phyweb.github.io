@@ -64,7 +64,19 @@ const openPhyWebFile = (filePath) => {
   }
 
   const isSchema = filePath.toLowerCase().endsWith('.pws');
-  const targetWin = createWindow(isSchema ? "applets/schemas/index.html" : "grapher/index.html");
+  let targetPath = "grapher/index.html";
+  if (isSchema) {
+    targetPath = "applets/schemas/index.html";
+    try {
+      const parsed = JSON.parse(fileContent);
+      if (parsed && parsed.app === 'PhyWeb-Electricite') {
+        targetPath = "applets/electricite/index.html";
+      }
+    } catch (_) {
+      // Laisse l'applet cible afficher le message d'erreur de format
+    }
+  }
+  const targetWin = createWindow(targetPath);
 
   targetWin.webContents.once('did-finish-load', () => {
     targetWin.webContents.send('import-data', {

@@ -1,20 +1,10 @@
 // Gestion des entrées/sorties : session, navbar/menu, titre, sauvegarde .pws, exports PNG/SVG et Nouveau schéma
 import { alertModal, FileDropManager } from '../../../common/common.js';
+import { downloadBlob } from '../../../common/diagram/utils.js';
 import { sanitizeFilename } from '../state.js';
 import { buildStandaloneSVG, renderSceneToPNGBlob } from '../export.js';
 
 const SESSION_STORAGE_KEY = 'phyweb_schemas_session_v1';
-
-function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function createIOController(ctx) {
     const { store, editor, notify } = ctx;

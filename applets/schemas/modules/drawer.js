@@ -1,37 +1,29 @@
 // Contrôleur du drawer inférieur (banque d'objets, recherche, redimensionnement, masquage, drag-and-drop vers le canvas)
 import { CATALOG, CATEGORIES, getCatalogItem } from '../catalog.js';
 import { computeObjectSnap } from '../snapping.js';
+import {
+    DRAWER_DEFAULT_HEIGHT,
+    DRAWER_HIDE_THRESHOLD,
+    DRAWER_MULTILINE_THRESHOLD,
+    DRAWER_MIN_STAGE_HEIGHT,
+    computeDrawerHeightBounds,
+    clampDrawerHeight,
+    isDrawerMultiRow,
+    shouldHideDrawerOnDrop,
+    bindHorizontalWheelScroll
+} from '../../../common/diagram/drawerMetrics.js';
 
-export const DRAWER_DEFAULT_HEIGHT = 172;
-export const DRAWER_HIDE_THRESHOLD = 110;
-export const DRAWER_MULTILINE_THRESHOLD = 216;
-export const DRAWER_MIN_STAGE_HEIGHT = 180;
+export {
+    DRAWER_DEFAULT_HEIGHT,
+    DRAWER_HIDE_THRESHOLD,
+    DRAWER_MULTILINE_THRESHOLD,
+    DRAWER_MIN_STAGE_HEIGHT,
+    computeDrawerHeightBounds,
+    clampDrawerHeight,
+    isDrawerMultiRow,
+    shouldHideDrawerOnDrop
+};
 export const DRAWER_STORAGE_KEY = 'phyweb_schemas_drawer_v1';
-
-export function computeDrawerHeightBounds(workspaceHeight) {
-    const safeH = Number.isFinite(workspaceHeight) && workspaceHeight > 0 ? workspaceHeight : 720;
-    const maxHeight = Math.max(DRAWER_DEFAULT_HEIGHT, Math.floor(safeH - DRAWER_MIN_STAGE_HEIGHT));
-    const expandedDefault = Math.min(maxHeight, Math.max(300, Math.round(safeH * 0.45)));
-    return {
-        minHeight: DRAWER_DEFAULT_HEIGHT,
-        maxHeight,
-        expandedDefault
-    };
-}
-
-export function clampDrawerHeight(rawHeight, workspaceHeight) {
-    const { minHeight, maxHeight } = computeDrawerHeightBounds(workspaceHeight);
-    if (!Number.isFinite(rawHeight)) return minHeight;
-    return Math.round(Math.min(maxHeight, Math.max(minHeight, rawHeight)));
-}
-
-export function isDrawerMultiRow(height) {
-    return Number.isFinite(height) && height >= DRAWER_MULTILINE_THRESHOLD;
-}
-
-export function shouldHideDrawerOnDrop(rawHeight) {
-    return Number.isFinite(rawHeight) && rawHeight < DRAWER_HIDE_THRESHOLD;
-}
 
 export function createDrawerController(ctx) {
     const { store, editor, dom, escHtml } = ctx;
@@ -468,6 +460,8 @@ export function createDrawerController(ctx) {
 
     loadDrawerPrefs();
     applyDrawerUI();
+    bindHorizontalWheelScroll(drawerGridEl, () => !drawerEl.classList.contains('is-expanded'));
+    bindHorizontalWheelScroll(drawerTabsEl);
 
     return {
         buildDrawerTabs,
