@@ -136,7 +136,7 @@ export const TEMPLATES = [
         description: 'Pile, interrupteur fermé, lampe, résistor et sens conventionnel du courant.',
         build(idPrefix = 'tpl_serie') {
             const b = createBuilder('Circuit série simple', idPrefix);
-            b.addComp('pile', -120, 0, { label: '', showPolarity: true }, { rotation: -90 });
+            b.addComp('pile', -120, 0, { label: '', showPolarity: true }, { rotation: 90 });
             b.addComp('interrupteur', 0, -80, { closed: true, label: 'K', labelPos: 'top' });
             b.addComp('lampe', 120, 0, { label: 'L', labelPos: 'right' }, { rotation: 90 });
             b.addComp('resistor', 0, 80, { label: 'R', labelPos: 'bottom' });
@@ -160,7 +160,7 @@ export const TEMPLATES = [
         description: 'Générateur, deux branches en dérivation (L₁, L₂), nœuds A et B, loi des nœuds.',
         build(idPrefix = 'tpl_deriv') {
             const b = createBuilder('Circuit en dérivation', idPrefix);
-            b.addComp('generateur-dc', -140, 0, { variant: 'g', label: '', showPolarity: true }, { rotation: -90 });
+            b.addComp('generateur-dc', -140, 0, { variant: 'g', label: '', showPolarity: true }, { rotation: 90 });
             b.addComp('lampe', 0, 0, { label: 'L_1', labelPos: 'right' }, { rotation: 90 });
             b.addComp('lampe', 140, 0, { label: 'L_2', labelPos: 'right' }, { rotation: 90 });
             b.addComp('noeud', 0, -80, { label: 'A', labelPos: 'top' });
@@ -187,7 +187,7 @@ export const TEMPLATES = [
         description: 'Générateur, ampèremètre en série, résistor R et voltmètre en dérivation avec bornes COM.',
         build(idPrefix = 'tpl_mesure') {
             const b = createBuilder('Mesure de U et I', idPrefix);
-            b.addComp('generateur-dc', -160, 0, { variant: 'barre', label: 'E', labelPos: 'left', showPolarity: true }, { rotation: -90 });
+            b.addComp('generateur-dc', -160, 0, { variant: 'barre', label: 'E', labelPos: 'left', showPolarity: true }, { rotation: 90 });
             b.addComp('amperemetre', -40, -80, { unit: 'A', showTerminals: true, terminalStyle: 'com' });
             b.addComp('resistor', 80, 0, { label: 'R', labelPos: 'left', showVoltage: false }, { rotation: 90 });
             b.addComp('voltmetre', 200, 0, { unit: 'V', showTerminals: true, terminalStyle: 'com' }, { rotation: 90 });
@@ -241,7 +241,7 @@ export const TEMPLATES = [
         description: 'Générateur E, inverseur 2 positions (1)/(2), résistor R, condensateur C, flèches u_R(t), u_C(t) et i(t).',
         build(idPrefix = 'tpl_rc') {
             const b = createBuilder('Circuit RC — Charge et décharge', idPrefix);
-            b.addComp('generateur-dc', -160, 0, { variant: 'barre', label: 'E', labelPos: 'left', showPolarity: true }, { rotation: -90 });
+            b.addComp('generateur-dc', -160, 0, { variant: 'barre', label: 'E', labelPos: 'left', showPolarity: true }, { rotation: 90 });
             b.addComp('inverseur', -60, -80, { position: '1', showPosNumbers: true, label: 'K', labelPos: 'top' }, { flipX: true });
             b.addComp('resistor', 40, -80, { label: 'R', labelPos: 'top', showVoltage: true, voltageLabel: 'u_R(t)', voltageSide: 'bottom', voltageReverse: true });
             b.addComp('condensateur', 140, 0, { label: 'C', labelPos: 'right', showVoltage: true, voltageLabel: 'u_C(t)', voltageSide: 'bottom', voltageReverse: true }, { rotation: 90 });

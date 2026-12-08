@@ -341,4 +341,28 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
         };
         assert.ok(Math.abs(extractArrowY(svgSame)) > Math.abs(extractArrowY(svgOpp)) + 15, 'La flèche de tension doit s’écarter automatiquement du label quand ils sont du même côté');
     });
+
+    it('oriente correctement la polarité (+ en haut) des générateurs DC dans les modèles et empile GBF sous la sinusoïde à toute rotation', () => {
+        // Vérification physique des 4 modèles DC : la borne + (pin left, x = -hs) doit être en haut (wy < comp.y)
+        for (const tplId of ['circuit-serie', 'circuit-derivation', 'mesure-u-i', 'circuit-rc']) {
+            const scene = buildTemplateScene(tplId);
+            const gen = scene.components.find(c => c.type === 'pile' || c.type === 'generateur-dc');
+            assert.ok(gen, `Générateur manquant dans ${tplId}`);
+            const pins = getWorldPins(gen, getCatalogItem);
+            const plusPin = pins.find(p => p.id === 'left');
+            const minusPin = pins.find(p => p.id === 'right');
+            assert.ok(plusPin.wy < minusPin.wy, `${tplId} : la borne + doit être en haut (y=${plusPin.wy} < ${minusPin.wy})`);
+        }
+
+        // Vérification GBF tourné à -90° / 90° / 180° : sinusoïde et texte GBF dans le même groupe contre-tourné
+        const gbfDef = getCatalogItem('generateur-ac');
+        for (const rot of [-90, 90, 180]) {
+            const svg = gbfDef.render({ showGbf: true }, `gbf_${rot}`, { strokeWidth: 2, strokeColor: '#0f172a', rotation: rot });
+            const counterGroup = `<g transform="scale(1, 1) rotate(${(-rot).toFixed(1)})">`;
+            const idxGroup = svg.indexOf(counterGroup);
+            const idxWave = svg.indexOf('translate(0, -4)');
+            const idxGbf = svg.indexOf('>GBF</text>');
+            assert.ok(idxGroup !== -1 && idxWave > idxGroup && idxGbf > idxWave, `generateur-ac à ${rot}° doit empiler sinusoïde et GBF dans le groupe contre-tourné`);
+        }
+    });
 });

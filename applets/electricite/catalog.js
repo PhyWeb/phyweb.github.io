@@ -415,17 +415,21 @@ export const CATALOG = [
             const rot = Number(ctx.rotation) || 0;
             const fx = ctx.flipX ? -1 : 1;
             const fy = ctx.flipY ? -1 : 1;
-            // La sinusoïde reste horizontale quelle que soit la rotation du composant
-            const wave = `<g transform="scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)})">
+            const ff = getFontFamily(ctx.fontStyle || 'sans');
+            const col = ctx.strokeColor || '#0f172a';
+            // La sinusoïde et la mention GBF restent horizontales et empilées verticalement quelle que soit la rotation
+            const wave = `<g${p.showGbf ? ' transform="translate(0, -4)"' : ''}>
               <path class="elec-stroke" d="M -9,0 C -6,-8 -3,-8 0,0 C 3,8 6,8 9,0" stroke-width="${(sw * 0.95).toFixed(2)}" />
             </g>`;
-            const gbf = p.showGbf ? uprightText(0, 12, 'GBF', { fontSize: 8.5, weight: '400', roman: true }, ctx) : '';
+            const gbf = p.showGbf
+                ? `<text class="elec-text" x="0" y="13" text-anchor="middle" font-family="${ff}" font-size="8.5" font-weight="400" fill="${escXml(col)}" stroke="none">GBF</text>`
+                : '';
+            const inner = `<g transform="scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)})">${wave}${gbf}</g>`;
             return `
               <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-22" width="${(hs * 2).toFixed(1)}" height="44" />
               ${dipoleLeads(hs, r, r, sw)}
               <circle class="elec-bg" cx="0" cy="0" r="${r}" stroke-width="${sw}" />
-              <g transform="${p.showGbf ? 'translate(0, -3)' : ''}">${wave}</g>
-              ${gbf}
+              ${inner}
             `;
         }
     },
