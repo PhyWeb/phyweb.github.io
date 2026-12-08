@@ -357,6 +357,8 @@ export function createInteractionsController(ctx) {
                 snapEnabled: editor.snapEnabled && !e.altKey
             });
             if (!editor.pendingWire) {
+                // Évite qu'un double-clic juste après une fin de chaîne ne redémarre un fil orphelin
+                if (e.detail >= 2) return;
                 editor.pendingWire = {
                     start: { x: snapped.x, y: snapped.y },
                     cursor: { x: snapped.x, y: snapped.y },
@@ -365,14 +367,26 @@ export function createInteractionsController(ctx) {
                 ctx.renderOverlay();
             } else {
                 const start = editor.pendingWire.start;
+                // Double-clic fluide : termine la chaîne sans ajouter de segment parasite
+                if (e.detail >= 2 && Math.hypot(pt.x - start.x, pt.y - start.y) <= 12) {
+                    editor.pendingWire = null;
+                    ctx.renderOverlay();
+                    return;
+                }
                 const pts = buildWirePreviewPoints(start, { x: snapped.x, y: snapped.y }, editor.wireMode, editor.pendingWire.flipBend);
                 if (pts.length >= 2) {
                     store.addWirePolyline(pts, editor.wireDefaults);
                     ctx.renderScene();
                     ctx.renderInspector();
                 }
-                // Si on arrive sur une borne de composant ou si on clique au même endroit, on termine la chaîne
-                if (snapped.kind === 'pin' || Math.hypot(snapped.x - start.x, snapped.y - start.y) < 1) {
+                // Terminer automatiquement la chaîne sur une borne, un fil existant (extrémité ou dérivation en T), ou clic sur place
+                const endsChain = (
+                    snapped.kind === 'pin' ||
+                    snapped.kind === 'wire-end' ||
+                    snapped.kind === 'wire-mid' ||
+                    Math.hypot(snapped.x - start.x, snapped.y - start.y) < 1
+                );
+                if (endsChain) {
                     editor.pendingWire = null;
                 } else {
                     editor.pendingWire = {

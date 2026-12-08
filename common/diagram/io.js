@@ -7,6 +7,7 @@ export function createSharedIOController(ctx, adapters) {
     const { store, editor, notify } = ctx;
     const {
         sessionStorageKey,
+        pendingImportKey = '',
         defaultTitle = 'Schéma PhyWeb',
         defaultFilename = 'schema-phyweb',
         templatesMenuLabel = 'Modèles…',
@@ -16,7 +17,8 @@ export function createSharedIOController(ctx, adapters) {
         buildStandaloneSVG,
         renderSceneToPNGBlob,
         validateDroppedJSON,
-        getLoadErrorMessage
+        getLoadErrorMessage,
+        wrongAppBridge = null
     } = adapters;
 
     let savedSnapshot = store.snapshot();
@@ -71,7 +73,30 @@ export function createSharedIOController(ctx, adapters) {
         persistSessionTimer = setTimeout(persistSessionImmediate, 250);
     }
 
+    function restorePendingHandoff() {
+        if (!pendingImportKey) return false;
+        try {
+            const raw = window.localStorage?.getItem(pendingImportKey);
+            if (!raw) return false;
+            window.localStorage.removeItem(pendingImportKey);
+            const payload = JSON.parse(raw);
+            if (!payload || typeof payload.text !== 'string') return false;
+            if (Number.isFinite(payload.ts) && Date.now() - payload.ts > 60000) return false;
+            const fallbackName = String(payload.fileName || '').replace(/\.(pws|json)$/i, '');
+            const fallbackTitle = fallbackName.toLowerCase() === defaultFilename ? '' : fallbackName;
+            store.importJSON(payload.text, fallbackTitle);
+            store.undoStack = [];
+            store.redoStack = [];
+            store.selection = null;
+            markAsSaved();
+            return hasSceneData();
+        } catch (_) {
+            return false;
+        }
+    }
+
     function restoreSession() {
+        if (restorePendingHandoff()) return true;
         try {
             const raw = sessionStorage.getItem(sessionStorageKey);
             if (!raw) return false;
@@ -85,11 +110,61 @@ export function createSharedIOController(ctx, adapters) {
         }
     }
 
-    function notifyLoadError(err) {
+    function openTargetEditorWithHandoff(rawText = '', fileName = '') {
+        if (!wrongAppBridge) return;
+        persistSessionImmediate();
+        if (rawText && wrongAppBridge.targetPendingImportKey) {
+            try {
+                window.localStorage?.setItem(wrongAppBridge.targetPendingImportKey, JSON.stringify({
+                    text: rawText,
+                    fileName: String(fileName || ''),
+                    ts: Date.now()
+                }));
+            } catch (_) {}
+        }
+        if (window.electronAPI) {
+            window.location.href = wrongAppBridge.targetUrl;
+            return;
+        }
+        const opened = typeof window.open === 'function'
+            ? window.open(wrongAppBridge.targetUrl, '_blank')
+            : null;
+        if (!opened && window.location) {
+            window.location.href = wrongAppBridge.targetUrl;
+        }
+    }
+
+    function notifyLoadError(err, rawText = '', fileName = '') {
+        if (wrongAppBridge && err?.code === wrongAppBridge.errorCode) {
+            const msg = `Ce fichier .pws appartient à « ${wrongAppBridge.targetAppName} » : ouvrez-le dans l'éditeur correspondant.`;
+            if (typeof document !== 'undefined' && document.body && typeof alertModal === 'function') {
+                const detail = rawText
+                    ? 'Cliquez ci-dessous pour ouvrir directement l’éditeur correspondant avec ce fichier chargé.'
+                    : 'Cliquez ci-dessous pour ouvrir directement l’éditeur correspondant.';
+                alertModal({
+                    id: 'wrong-app-pws-modal',
+                    type: 'info',
+                    title: 'Fichier d’un autre éditeur',
+                    delete: true,
+                    body: `<p>Ce fichier <code>.pws</code> appartient à l'éditeur <strong>${escHtml(wrongAppBridge.targetAppName)}</strong>.</p><p class="has-text-grey is-size-7 mt-2">${detail}</p>`,
+                    confirm: {
+                        label: `Ouvrir ${wrongAppBridge.targetAppName}`,
+                        type: 'primary',
+                        cb: () => openTargetEditorWithHandoff(rawText, fileName)
+                    },
+                    cancel: 'Fermer',
+                    width: '34rem'
+                });
+            } else {
+                notify(msg);
+            }
+            return msg;
+        }
         const msg = typeof getLoadErrorMessage === 'function'
             ? getLoadErrorMessage(err)
             : 'Erreur : fichier .pws invalide.';
         notify(msg);
+        return msg;
     }
 
     async function handleCopyPNG() {
@@ -203,15 +278,16 @@ export function createSharedIOController(ctx, adapters) {
     function setupElectronStartupImport() {
         if (window.electronAPI && typeof window.electronAPI.onImportData === 'function') {
             window.electronAPI.onImportData((payload) => {
+                const data = (payload && typeof payload === 'object' && Object.hasOwn(payload, 'data'))
+                    ? payload.data
+                    : payload;
+                const fileName = payload?.fileName || '';
                 try {
-                    const data = (payload && typeof payload === 'object' && Object.hasOwn(payload, 'data'))
-                        ? payload.data
-                        : payload;
-                    loadFromContent(data, payload?.fileName || '', { markSaved: Boolean(payload?.markAsSaved) });
+                    loadFromContent(data, fileName, { markSaved: Boolean(payload?.markAsSaved) });
                     notify('Schéma chargé avec succès !');
                 } catch (err) {
                     console.error('Erreur import .pws Electron :', err);
-                    notifyLoadError(err);
+                    notifyLoadError(err, typeof data === 'string' ? data : '', fileName);
                 }
             });
         }
@@ -224,7 +300,7 @@ export function createSharedIOController(ctx, adapters) {
             notify('Format non pris en charge : déposez un fichier .pws (ou .json).');
             return;
         }
-        let text;
+        let text = '';
         try {
             text = await file.text();
             const clean = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
@@ -232,7 +308,7 @@ export function createSharedIOController(ctx, adapters) {
             if (!parsed || typeof parsed !== 'object') throw new Error('Format invalide');
             validateDroppedJSON?.(parsed);
         } catch (err) {
-            notifyLoadError(err);
+            notifyLoadError(err, text, file.name);
             return;
         }
 
@@ -241,7 +317,7 @@ export function createSharedIOController(ctx, adapters) {
                 loadFromContent(text, file.name, { markSaved: true });
                 notify('Schéma chargé avec succès !');
             } catch (err) {
-                notifyLoadError(err);
+                notifyLoadError(err, text, file.name);
             }
         };
 
@@ -270,12 +346,13 @@ export function createSharedIOController(ctx, adapters) {
         jsonFileInput.addEventListener('change', async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
+            let text = '';
             try {
-                const text = await file.text();
+                text = await file.text();
                 loadFromContent(text, file.name, { markSaved: true });
                 notify('Schéma chargé avec succès !');
             } catch (err) {
-                notifyLoadError(err);
+                notifyLoadError(err, text, file.name);
             }
             jsonFileInput.value = '';
         });
@@ -442,6 +519,7 @@ export function createSharedIOController(ctx, adapters) {
         handleSaveJSON,
         handleNewScene,
         handleClearScene,
-        triggerLoadJSON
+        triggerLoadJSON,
+        handleLoadError: notifyLoadError
     };
 }

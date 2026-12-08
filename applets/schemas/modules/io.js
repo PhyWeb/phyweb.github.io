@@ -4,10 +4,12 @@ import { sanitizeFilename } from '../state.js';
 import { buildStandaloneSVG, renderSceneToPNGBlob } from '../export.js';
 
 const SESSION_STORAGE_KEY = 'phyweb_schemas_session_v1';
+const PENDING_IMPORT_KEY = 'phyweb_schemas_pending_import_v1';
 
 export function createIOController(ctx) {
     return createSharedIOController(ctx, {
         sessionStorageKey: SESSION_STORAGE_KEY,
+        pendingImportKey: PENDING_IMPORT_KEY,
         defaultTitle: 'Schémas de Chimie & Physique',
         defaultFilename: 'schema-phyweb',
         templatesMenuLabel: 'Modèles de montages…',
@@ -30,9 +32,15 @@ export function createIOController(ctx) {
                 throw new Error('Format invalide');
             }
         },
+        wrongAppBridge: {
+            errorCode: 'WRONG_APP_ELECTRICITE',
+            targetAppName: 'Schémas électriques',
+            targetUrl: '../electricite/index.html',
+            targetPendingImportKey: 'phyweb_electricite_pending_import_v1'
+        },
         getLoadErrorMessage: (err) => {
             if (err?.code === 'WRONG_APP_ELECTRICITE') {
-                return 'Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».';
+                return "Ce fichier .pws appartient à « Schémas électriques » : ouvrez-le dans l'éditeur correspondant.";
             }
             return 'Erreur : fichier .pws invalide.';
         }

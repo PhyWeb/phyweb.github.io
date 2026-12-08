@@ -472,7 +472,7 @@ function renderOverlay() {
 const TOOL_HINTS = {
     select: 'Sélection · R: ±90° · E: ±45° (pont diodes) · Double-clic pour éditer/basculer',
     pan: 'Main · Glissez pour déplacer la vue (molette pour zoomer, V pour sélection)',
-    wire: 'Fil électrique · Cliquez pour tracer en chaîne · Tab/Espace: inverser coude · A: mode 90°/45°/libre',
+    wire: 'Fil électrique · Cliquez pour tracer en chaîne (double-clic ou Échap pour terminer) · Tab/Espace: inverser coude · A: mode 90°/45°/libre',
     voltage: 'Flèche de tension · Cliquez le départ puis la pointe de la flèche (ex: u_e, u_s)',
     current: 'Flèche d\'intensité · Cliquez sur un fil pour poser ou inverser une flèche I',
     loop: 'Flèche de maille · Cliquez au centre d\'une maille pour la placer',

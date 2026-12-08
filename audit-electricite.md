@@ -46,8 +46,8 @@
 
 ---
 
-## 4. Améliorations UX & tests
+## 4. Améliorations UX & tests *(terminé)*
 
-- [ ] **Fin de chaîne de fil (`W`)** : terminer la chaîne en cliquant aussi sur un fil existant (`wire-end` / `wire-mid`), pas uniquement sur une borne (`pin`).
-- [ ] **Étendre la suite de tests (`tests/electricite/electricite.test.mjs`)** : `computeSceneBounds` avec étiquettes longues, `findNearestSnapTarget` avec `excludeWireId`, placement des labels sur composants asymétriques, protection des éléments verrouillés.
-- [ ] **Passerelle entre les deux éditeurs `.pws`** : proposer un message homogène (voire un lien direct) lorsqu’un fichier `.pws` appartient à l’autre applet.
+- [x] **Fin de chaîne de fil (`W`)** : terminer la chaîne en cliquant aussi sur un fil existant (`wire-end` / `wire-mid`), pas uniquement sur une borne (`pin`), et double-clic fluide sans segment parasite (`applets/electricite/modules/interactions.js`, `main.js`).
+- [x] **Étendre la suite de tests (`tests/electricite/electricite.test.mjs`)** : cohérence physique (`+`/`−` vs sens de `I` et conventions) de tous les modèles, `computeSceneBounds` avec étiquettes longues, `findNearestSnapTarget` avec `excludeWireId`, placement des labels sur composants asymétriques, protection des éléments verrouillés (inspecteur, store & interactions), fin de chaîne de fil et passerelle `.pws`.
+- [x] **Passerelle entre les deux éditeurs `.pws`** : alerte homogène avec bouton direct et transfert automatique du fichier `.pws` entre `electricite` et `schemas` (`common/diagram/io.js`, `applets/electricite/modules/io.js`, `applets/schemas/modules/io.js`).

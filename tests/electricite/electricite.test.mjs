@@ -982,4 +982,401 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             global.window = origWin;
         }
     });
+
+    it('vérifie la cohérence physique (+/− vs sens de I et conventions) de tous les modèles', () => {
+        for (const tpl of TEMPLATES) {
+            const scene = buildTemplateScene(tpl.id);
+            const gen = scene.components.find(c => c.type === 'pile' || c.type === 'generateur-dc');
+            const currentWires = scene.wires.filter(w => w.currentArrow?.enabled);
+
+            if (gen && currentWires.length > 0) {
+                const pins = getWorldPins(gen, getCatalogItem);
+                const plusPin = pins.find(p => p.id === 'left');
+                const minusPin = pins.find(p => p.id === 'right');
+                assert.ok(plusPin && minusPin && plusPin.wy < minusPin.wy, `${tpl.id} : borne + doit être au-dessus de −`);
+
+                // Le fil principal de la branche haute part du côté + vers la droite (sens conventionnel)
+                const topBranchWire = currentWires.find(w => Math.abs(w.y1 - w.y2) < 1 && w.y1 < gen.y);
+                assert.ok(topBranchWire, `${tpl.id} : une flèche de courant doit figurer sur la branche supérieure`);
+                const dirX = (topBranchWire.x2 - topBranchWire.x1) * (topBranchWire.currentArrow.reverse ? -1 : 1);
+                assert.ok(dirX > 0, `${tpl.id} : le courant I sur la branche haute doit sortir de la borne + vers la droite (dirX=${dirX})`);
+            }
+        }
+
+        // Mesure U/I : bornes A et V du côté + (gauche/haut), COM du côté − (droite/bas)
+        const mesure = buildTemplateScene('mesure-u-i');
+        const amp = mesure.components.find(c => c.type === 'amperemetre');
+        const volt = mesure.components.find(c => c.type === 'voltmetre');
+        const ampPins = getWorldPins(amp, getCatalogItem);
+        const voltPins = getWorldPins(volt, getCatalogItem);
+        assert.ok(ampPins.find(p => p.id === 'left').wx < ampPins.find(p => p.id === 'right').wx, 'Ampèremètre : borne A à gauche (côté +)');
+        assert.ok(voltPins.find(p => p.id === 'left').wy < voltPins.find(p => p.id === 'right').wy, 'Voltmètre : borne V en haut (côté +)');
+
+        // Convention récepteur dans RC et RLC (u opposé au sens de i(t))
+        for (const tplId of ['circuit-rc', 'circuit-rlc']) {
+            const scene = buildTemplateScene(tplId);
+            const receptors = scene.components.filter(c => c.props?.showVoltage);
+            assert.ok(receptors.length >= 2, `${tplId} doit afficher les tensions récepteur`);
+            for (const r of receptors) {
+                assert.equal(r.props.voltageReverse, true, `${tplId} : ${r.type} doit être orienté en convention récepteur`);
+            }
+        }
+
+        // Pont de diodes de Graetz : i_s sort du nœud cathodes (160, 0) vers la droite et u_s(t) pointe vers le haut
+        const graetz = buildTemplateScene('pont-diodes-transfo');
+        const isWire = graetz.wires.find(w => w.currentArrow?.enabled);
+        assert.ok(isWire && isWire.x1 === 160 && isWire.x2 > isWire.x1 && !isWire.currentArrow.reverse);
+        const usVolt = graetz.voltages.find(v => v.label === 'u_s(t)');
+        assert.ok(usVolt && usVolt.y2 < usVolt.y1, 'u_s(t) doit pointer vers la borne positive (haut)');
+    });
+
+    it('termine proprement la chaîne de fil (W) sur borne, extrémité/milieu de fil et double-clic, et protège les éléments verrouillés', async () => {
+        const { createInteractionsController } = await import('../../applets/electricite/modules/interactions.js');
+
+        const origDoc = global.document;
+        const origWin = global.window;
+
+        const winListeners = new Map();
+        const docListeners = new Map();
+        const createdEls = [];
+        const makeEl = (tag) => {
+            const listeners = new Map();
+            return {
+                tagName: tag.toUpperCase(),
+                style: {},
+                classList: {
+                    set: new Set(),
+                    add(c) { this.set.add(c); },
+                    remove(c) { this.set.delete(c); },
+                    toggle(c, f) { if (f) this.set.add(c); else this.set.delete(c); return Boolean(f); },
+                    contains(c) { return this.set.has(c); }
+                },
+                addEventListener(type, fn) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(fn);
+                },
+                dispatch(type, ev = {}) {
+                    for (const fn of listeners.get(type) || []) fn(ev);
+                },
+                getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }),
+                querySelectorAll: () => [],
+                contains: () => false,
+                appendChild: (c) => c,
+                remove() {}
+            };
+        };
+
+        const svgEl = makeEl('svg');
+        const stageEl = makeEl('main');
+        const bodyEl = makeEl('body');
+        global.document = {
+            body: bodyEl,
+            activeElement: bodyEl,
+            createElement(tag) {
+                const el = makeEl(tag);
+                createdEls.push(el);
+                return el;
+            },
+            querySelector: () => null,
+            addEventListener(type, fn) {
+                if (!docListeners.has(type)) docListeners.set(type, []);
+                docListeners.get(type).push(fn);
+            }
+        };
+        global.window = {
+            innerWidth: 1200,
+            innerHeight: 800,
+            addEventListener(type, fn) {
+                if (!winListeners.has(type)) winListeners.set(type, []);
+                winListeners.get(type).push(fn);
+            }
+        };
+
+        try {
+            const store = new CircuitStore();
+            const editor = {
+                tool: 'wire',
+                wireMode: 'straight',
+                wireDefaults: {},
+                snapEnabled: true,
+                zoom: 1,
+                panX: 0,
+                panY: 0,
+                drag: null,
+                pendingWire: null,
+                spaceDown: false
+            };
+
+            createInteractionsController({
+                store,
+                editor,
+                dom: { stageEl, svgEl },
+                escHtml: (s) => String(s ?? ''),
+                notify: () => {},
+                clientToScene: (x, y) => ({ x, y }),
+                renderScene: () => {},
+                renderOverlay: () => {},
+                renderInspector: () => {},
+                setTool: (t) => { editor.tool = t; },
+                fitViewToScene: () => {},
+                rotateSelectedBy: () => {},
+                flipSelected: () => {}
+            });
+
+            const clickWire = (x, y, detail = 1) => {
+                svgEl.dispatch('pointerdown', {
+                    button: 0,
+                    detail,
+                    clientX: x,
+                    clientY: y,
+                    altKey: false,
+                    shiftKey: false,
+                    preventDefault: () => {},
+                    target: { closest: () => null }
+                });
+            };
+
+            // 1. Fil de référence horizontal de (0, 100) à (200, 100)
+            store.addWireSegment(0, 100, 200, 100);
+
+            // 2. Tracer en chaîne vers le milieu du fil existant (wire-mid) -> termine la chaîne
+            clickWire(100, 20);
+            assert.ok(editor.pendingWire, 'Premier clic sur grille démarre la chaîne');
+            clickWire(100, 100); // wire-mid sur (0,100)-(200,100)
+            assert.equal(editor.pendingWire, null, 'Cliquer sur le milieu d’un fil existant (wire-mid) doit terminer la chaîne');
+            assert.equal(store.scene.wires.length, 2);
+
+            // 3. Double-clic juste après fin de chaîne ne redémarre pas une chaîne orpheline
+            clickWire(100, 100, 2);
+            assert.equal(editor.pendingWire, null, 'Le 2e clic d’un double-clic ne doit pas démarrer un nouveau fil');
+
+            // 4. Tracer vers une extrémité de fil existant (wire-end) -> termine la chaîne
+            clickWire(200, 20);
+            assert.ok(editor.pendingWire);
+            clickWire(200, 100); // wire-end
+            assert.equal(editor.pendingWire, null, 'Cliquer sur une extrémité de fil existant (wire-end) doit terminer la chaîne');
+            assert.equal(store.scene.wires.length, 3);
+
+            // 5. Tracer sur grille libre continue la chaîne, puis double-clic fluide (avec léger jitter 4 px) termine sans segment parasite
+            clickWire(300, 20);
+            clickWire(360, 20);
+            assert.ok(editor.pendingWire, 'Un clic sur grille libre doit poursuivre la chaîne');
+            const wiresBeforeDbl = store.scene.wires.length;
+            clickWire(364, 22, 2);
+            assert.equal(editor.pendingWire, null, 'Un double-clic fluide doit terminer la chaîne');
+            assert.equal(store.scene.wires.length, wiresBeforeDbl, 'Le double-clic ne doit ajouter aucun segment parasite');
+
+            // 6. Protection des éléments verrouillés côté interactions & store
+            editor.tool = 'select';
+            const sw = store.addComponent('interrupteur', 400, 100, { props: { closed: false } });
+            const wLock = store.addWireSegment(400, 200, 500, 200);
+            const lblLock = store.addLabel(400, 260, 'Figé');
+            sw.locked = true;
+            wLock.locked = true;
+            lblLock.locked = true;
+
+            store.setSelection([
+                { kind: 'component', id: sw.id },
+                { kind: 'wire', id: wLock.id },
+                { kind: 'label', id: lblLock.id }
+            ]);
+            assert.equal(store.deleteSelected(), false, 'deleteSelected ne doit rien supprimer si tout est verrouillé');
+            assert.equal(store.cutSelected(), 0, 'cutSelected ne doit rien couper si tout est verrouillé');
+
+            // Flèches clavier ignorées sur éléments verrouillés
+            for (const fn of winListeners.get('keydown') || []) {
+                fn({
+                    key: 'ArrowRight',
+                    target: bodyEl,
+                    ctrlKey: false,
+                    metaKey: false,
+                    altKey: false,
+                    shiftKey: false,
+                    getModifierState: () => false,
+                    preventDefault: () => {}
+                });
+            }
+            assert.equal(sw.x, 400, 'Flèche droite ne doit pas déplacer un composant verrouillé');
+            assert.equal(wLock.x1, 400, 'Flèche droite ne doit pas déplacer un fil verrouillé');
+
+            // Double-clic bloqué sur interrupteur, fil et légende verrouillés
+            const createdBefore = createdEls.length;
+            svgEl.dispatch('dblclick', { target: { closest: (sel) => (sel === '[data-kind][data-id]' ? { dataset: { kind: 'component', id: sw.id } } : null) } });
+            svgEl.dispatch('dblclick', { target: { closest: (sel) => (sel === '[data-kind][data-id]' ? { dataset: { kind: 'wire', id: wLock.id } } : null) } });
+            svgEl.dispatch('dblclick', { target: { closest: (sel) => (sel === '[data-kind][data-id]' ? { dataset: { kind: 'label', id: lblLock.id } } : null) } });
+            assert.equal(sw.props.closed, false, 'Double-clic ne doit pas basculer un interrupteur verrouillé');
+            assert.equal(wLock.currentArrow.enabled, false, 'Double-clic ne doit pas modifier un fil verrouillé');
+            assert.equal(createdEls.length, createdBefore, 'Double-clic ne doit pas ouvrir d’éditeur inline sur une légende verrouillée');
+        } finally {
+            global.document = origDoc;
+            global.window = origWin;
+        }
+    });
+
+    it('propose une passerelle homogène avec transfert direct entre les deux éditeurs .pws (electricite ↔ schemas)', async () => {
+        const origDoc = global.document;
+        const origWin = global.window;
+        const origSession = global.sessionStorage;
+
+        const localMap = new Map();
+        const sessionMap = new Map();
+        const openedUrls = [];
+        const createdModals = [];
+
+        const makeDomNode = (tag) => {
+            const listeners = new Map();
+            const children = [];
+            const node = {
+                tagName: tag.toUpperCase(),
+                id: '',
+                className: '',
+                innerHTML: '',
+                style: {},
+                dataset: {},
+                children,
+                classList: {
+                    set: new Set(),
+                    add(c) { this.set.add(c); },
+                    remove(c) { this.set.delete(c); },
+                    contains(c) { return this.set.has(c); }
+                },
+                setAttribute() {},
+                addEventListener(type, fn) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(fn);
+                },
+                click() {
+                    for (const fn of listeners.get('click') || []) fn({});
+                },
+                appendChild(child) {
+                    children.push(child);
+                    return child;
+                },
+                remove() { node.removed = true; }
+            };
+            return node;
+        };
+
+        const bodyEl = makeDomNode('body');
+        global.document = {
+            body: bodyEl,
+            activeElement: bodyEl,
+            title: '',
+            getElementById: () => null,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            createElement(tag) {
+                const n = makeDomNode(tag);
+                createdModals.push(n);
+                return n;
+            },
+            addEventListener() {}
+        };
+        global.sessionStorage = {
+            getItem: (k) => sessionMap.get(k) ?? null,
+            setItem: (k, v) => sessionMap.set(k, String(v)),
+            removeItem: (k) => sessionMap.delete(k)
+        };
+        global.window = {
+            localStorage: {
+                getItem: (k) => localMap.get(k) ?? null,
+                setItem: (k, v) => localMap.set(k, String(v)),
+                removeItem: (k) => localMap.delete(k)
+            },
+            open: (url) => { openedUrls.push(url); return {}; },
+            location: { href: '' },
+            addEventListener() {}
+        };
+
+        try {
+            const { createIOController: createElecIO } = await import('../../applets/electricite/modules/io.js');
+            const { createIOController: createSchemasIO } = await import('../../applets/schemas/modules/io.js');
+            const { SceneStore } = await import('../../applets/schemas/state.js');
+            // 1. Créer un fichier .pws côté Schémas (Chimie/Physique) et tenter de l'ouvrir côté Électricité
+            const schemasSrc = new SceneStore();
+            schemasSrc.addItem('becher', 100, 100);
+            schemasSrc.scene.title = 'Dosage pH';
+            const schemasJson = schemasSrc.exportJSON();
+
+            const elecStore = new CircuitStore();
+            const elecIO = createElecIO({
+                store: elecStore,
+                editor: { transparentExport: false },
+                notify: () => {},
+                setTool: () => {},
+                renderScene: () => {},
+                renderInspector: () => {},
+                centerInitialView: () => {},
+                fitViewToScene: () => {}
+            });
+
+            let errSchemas = null;
+            try { elecStore.importJSON(schemasJson); } catch (e) { errSchemas = e; }
+            assert.equal(errSchemas?.code, 'WRONG_APP_SCHEMAS');
+
+            const msg1 = elecIO.handleLoadError(errSchemas, schemasJson, 'dosage.pws');
+            assert.match(msg1, /Schémas de Chimie & Physique/);
+            const confirmBtn1 = createdModals.find(n => n.className.includes('modal-confirm-button'));
+            assert.ok(confirmBtn1, 'Une modale avec bouton direct vers Schémas doit être affichée');
+            assert.match(confirmBtn1.innerHTML, /Schémas de Chimie & Physique/);
+            confirmBtn1.click();
+            assert.equal(openedUrls[0], '../schemas/index.html');
+            assert.ok(localMap.has('phyweb_schemas_pending_import_v1'), 'Le .pws doit être préparé en transfert pour Schémas');
+
+            // 2. À l'ouverture de Schémas, restoreSession() consomme automatiquement le transfert
+            const schemasDest = new SceneStore();
+            const schemasIO = createSchemasIO({
+                store: schemasDest,
+                editor: { transparentExport: false },
+                notify: () => {},
+                setTool: () => {},
+                renderScene: () => {},
+                renderInspector: () => {},
+                centerInitialView: () => {},
+                fitViewToScene: () => {}
+            });
+            assert.equal(schemasIO.restoreSession(), true, 'restoreSession() côté Schémas doit charger le fichier transféré');
+            assert.equal(schemasDest.scene.items.length, 1);
+            assert.equal(schemasDest.scene.title, 'Dosage pH');
+            assert.equal(localMap.has('phyweb_schemas_pending_import_v1'), false, 'La clé de transfert doit être nettoyée après lecture');
+
+            // 3. Sens inverse : un .pws électrique tenté côté Schémas -> transfert vers Électricité
+            const elecSrc = new CircuitStore();
+            elecSrc.addComponent('resistor', 80, 80);
+            elecSrc.scene.title = 'Pont RC';
+            const elecJson = elecSrc.exportJSON();
+
+            let errElec = null;
+            try { schemasDest.importJSON(elecJson); } catch (e) { errElec = e; }
+            assert.equal(errElec?.code, 'WRONG_APP_ELECTRICITE');
+
+            createdModals.length = 0;
+            const msg2 = schemasIO.handleLoadError(errElec, elecJson, 'pont-rc.pws');
+            assert.match(msg2, /Schémas électriques/);
+            const confirmBtn2 = createdModals.find(n => n.className.includes('modal-confirm-button'));
+            assert.ok(confirmBtn2 && confirmBtn2.innerHTML.includes('Schémas électriques'));
+            confirmBtn2.click();
+            assert.equal(openedUrls[1], '../electricite/index.html');
+            assert.ok(localMap.has('phyweb_electricite_pending_import_v1'));
+
+            const elecDest = new CircuitStore();
+            const elecDestIO = createElecIO({
+                store: elecDest,
+                editor: { transparentExport: false },
+                notify: () => {},
+                setTool: () => {},
+                renderScene: () => {},
+                renderInspector: () => {},
+                centerInitialView: () => {},
+                fitViewToScene: () => {}
+            });
+            assert.equal(elecDestIO.restoreSession(), true, 'restoreSession() côté Électricité doit charger le fichier transféré');
+            assert.equal(elecDest.scene.components.length, 1);
+            assert.equal(elecDest.scene.title, 'Pont RC');
+        } finally {
+            global.document = origDoc;
+            global.window = origWin;
+            global.sessionStorage = origSession;
+        }
+    });
 });
