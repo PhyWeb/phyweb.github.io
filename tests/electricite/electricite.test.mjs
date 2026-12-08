@@ -1222,6 +1222,7 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
         const sessionMap = new Map();
         const openedUrls = [];
         const createdModals = [];
+        const winEvents = new Map();
 
         const makeDomNode = (tag) => {
             const listeners = new Map();
@@ -1285,7 +1286,10 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             },
             open: (url) => { openedUrls.push(url); return {}; },
             location: { href: '' },
-            addEventListener() {}
+            addEventListener(type, fn) {
+                if (!winEvents.has(type)) winEvents.set(type, []);
+                winEvents.get(type).push(fn);
+            }
         };
 
         try {
@@ -1373,6 +1377,18 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             assert.equal(elecDestIO.restoreSession(), true, 'restoreSession() côté Électricité doit charger le fichier transféré');
             assert.equal(elecDest.scene.components.length, 1);
             assert.equal(elecDest.scene.title, 'Pont RC');
+
+            // 4. beforeunload dans common/diagram/io.js ne doit pas appeler preventDefault() (évite la double confirmation avec NavigationManager)
+            elecDest.addComponent('lampe', 120, 80); // rend la scène non sauvegardée
+            let beforeUnloadPrevented = false;
+            const beforeUnloadEv = {
+                preventDefault() { beforeUnloadPrevented = true; },
+                returnValue: undefined
+            };
+            for (const fn of winEvents.get('beforeunload') || []) fn(beforeUnloadEv);
+            assert.equal(beforeUnloadPrevented, false, 'beforeunload de common/diagram/io.js ne doit pas bloquer la navigation (gérée par NavigationManager)');
+            assert.equal(beforeUnloadEv.returnValue, undefined);
+            assert.ok(sessionMap.has('phyweb_electricite_session_v1'), 'beforeunload doit tout de même persister la session');
         } finally {
             global.document = origDoc;
             global.window = origWin;

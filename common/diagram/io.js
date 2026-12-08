@@ -495,13 +495,10 @@ export function createSharedIOController(ctx, adapters) {
         menuEl.querySelector('#menuShortcuts').addEventListener('click', () => ctx.openShortcutsModal?.());
     }
 
-    window.addEventListener('beforeunload', (e) => {
-        persistSessionImmediate();
-        if (hasUnsavedChanges()) {
-            e.preventDefault();
-            e.returnValue = '';
-        }
-    });
+    // Persiste la session en cours avant déchargement ; la confirmation de sortie (modale, beforeunload hors localhost, Electron)
+    // est gérée de manière centralisée par NavigationManager dans common/common.js pour éviter toute double boîte de dialogue.
+    window.addEventListener('pagehide', persistSessionImmediate);
+    window.addEventListener('beforeunload', persistSessionImmediate);
 
     return {
         hasSceneData,
