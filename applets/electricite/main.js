@@ -553,10 +553,15 @@ ctx.handleNewScene = io.handleNewScene;
 ctx.handleSaveJSON = io.handleSaveJSON;
 ctx.triggerLoadJSON = io.triggerLoadJSON;
 
+let commonApp = null;
 try {
-    initApplets('Schémas électriques', '../..', () => io.hasUnsavedChanges());
+    commonApp = initApplets('Schémas électriques', '../..', () => io.hasUnsavedChanges());
 } catch (e) {
     console.warn('initApplets ignoré:', e);
+}
+ctx.modalManager = commonApp?.modalManager || null;
+if (ctx.modalManager) {
+    ctx.modalManager.onModalOpen = () => ctx.closeOverlays?.();
 }
 io.setupNavbarMenu();
 
@@ -576,23 +581,30 @@ ctx.openTemplatesModal = templatesModal.openTemplatesModal;
 
 // Modale Raccourcis & astuces (?)
 const shortcutsModalEl = document.getElementById('shortcuts-modal');
-const closeShortcutsModal = () => shortcutsModalEl?.classList.remove('is-active');
+const closeShortcutsModal = () => {
+    if (!shortcutsModalEl) return;
+    if (ctx.modalManager) ctx.modalManager.closeModal(shortcutsModalEl);
+    else shortcutsModalEl.classList.remove('is-active');
+};
 const openShortcutsModal = () => {
     if (!shortcutsModalEl) return;
     ctx.closeOverlays?.();
-    shortcutsModalEl.classList.add('is-active');
+    if (ctx.modalManager) ctx.modalManager.openModal(shortcutsModalEl);
+    else shortcutsModalEl.classList.add('is-active');
 };
 ctx.openShortcutsModal = openShortcutsModal;
 if (shortcutsModalEl) {
-    shortcutsModalEl.querySelector('.modal-background')?.addEventListener('click', closeShortcutsModal);
-    document.getElementById('shortcuts-close-x')?.addEventListener('click', closeShortcutsModal);
     document.getElementById('shortcuts-close-btn')?.addEventListener('click', closeShortcutsModal);
-    window.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape' && shortcutsModalEl.classList.contains('is-active')) {
-            ev.preventDefault();
-            closeShortcutsModal();
-        }
-    });
+    if (!ctx.modalManager) {
+        shortcutsModalEl.querySelector('.modal-background')?.addEventListener('click', closeShortcutsModal);
+        document.getElementById('shortcuts-close-x')?.addEventListener('click', closeShortcutsModal);
+        window.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape' && shortcutsModalEl.classList.contains('is-active')) {
+                ev.preventDefault();
+                closeShortcutsModal();
+            }
+        });
+    }
 }
 
 const interactions = createInteractionsController(ctx);

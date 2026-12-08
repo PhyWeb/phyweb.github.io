@@ -421,6 +421,7 @@ export function createIOController(ctx) {
         const toggle = menuEl.querySelector('#menu-dropdown-toggle');
         toggle.addEventListener('click', (ev) => {
             ev.stopPropagation();
+            document.getElementById('navbar-dropdown')?.classList.remove('is-active');
             menuEl.classList.toggle('is-active');
         });
         document.addEventListener('click', () => {

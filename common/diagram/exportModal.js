@@ -42,7 +42,8 @@ export function createSharedExportModalController(ctx, adapters) {
     const backdropEl = modalEl.querySelector('.modal-background');
 
     function closeExportModal() {
-        modalEl.classList.remove('is-active');
+        if (ctx.modalManager) ctx.modalManager.closeModal(modalEl);
+        else modalEl.classList.remove('is-active');
     }
 
     function updatePreview() {
@@ -99,7 +100,8 @@ export function createSharedExportModalController(ctx, adapters) {
         titleInput.value = (store.scene.title || '').trim();
         transparentCheck.checked = Boolean(editor.transparentExport);
         updatePreview();
-        modalEl.classList.add('is-active');
+        if (ctx.modalManager) ctx.modalManager.openModal(modalEl);
+        else modalEl.classList.add('is-active');
     }
 
     actionSelect.addEventListener('change', updatePreview);
@@ -172,15 +174,16 @@ export function createSharedExportModalController(ctx, adapters) {
     });
 
     cancelBtn?.addEventListener('click', closeExportModal);
-    closeXBtn?.addEventListener('click', closeExportModal);
-    backdropEl?.addEventListener('click', closeExportModal);
-
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modalEl.classList.contains('is-active')) {
-            e.preventDefault();
-            closeExportModal();
-        }
-    });
+    if (!ctx.modalManager) {
+        closeXBtn?.addEventListener('click', closeExportModal);
+        backdropEl?.addEventListener('click', closeExportModal);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalEl.classList.contains('is-active')) {
+                e.preventDefault();
+                closeExportModal();
+            }
+        });
+    }
 
     return {
         openExportModal,

@@ -38,11 +38,9 @@
 
 - [x] **Régression double molette dans `schemas`** (`applets/schemas/modules/drawer.js`)
 
-- [ ] **Dropdowns navbar mutuellement exclusifs** (`applets/electricite/modules/io.js` L378-L381 & `applets/schemas/modules/io.js` L406-L409)
-  - Fermer `#navbar-dropdown` lorsqu’on ouvre `#menu-dropdown-container` (symétrique de `common/common.js` L35).
+- [x] **Dropdowns navbar mutuellement exclusifs** (`applets/electricite/modules/io.js`, `applets/schemas/modules/io.js`)
 
-- [ ] **Cohérence avec `ModalManager` (`common/common.js`)**
-  - Harmoniser l’ouverture/fermeture de `#export-modal`, `#templates-modal` et `#shortcuts-modal` avec `common.modalManager` pour éviter les écouteurs `Escape`/clic en doublon.
+- [x] **Cohérence avec `ModalManager` (`common/common.js`)** (`common/diagram/exportModal.js`, `templatesModal.js`, `applets/electricite/main.js`, `applets/schemas/main.js`)
 
 - [ ] **Parité UX avec `applets/schemas/`**
   - **Tiroir (`drawer.js`)** : pose temps réel sur la grille pendant le drag depuis le tiroir, message « Aucun symbole trouvé » si recherche vide, classes `.is-will-hide` / `is-resizing-drawer`, `setPointerCapture`, mémorisation de la hauteur avant masquage, support clavier (`↑/↓/Entrée/Home/End`) sur `drawerResizeHandle`, et éventuellement zone « Glisser ici pour supprimer ».

@@ -25,7 +25,8 @@ export function createSharedTemplatesModalController(ctx, adapters) {
     let rendered = false;
 
     function closeTemplatesModal() {
-        modalEl.classList.remove('is-active');
+        if (ctx.modalManager) ctx.modalManager.closeModal(modalEl);
+        else modalEl.classList.remove('is-active');
     }
 
     function applyTemplate(tpl) {
@@ -92,20 +93,23 @@ export function createSharedTemplatesModalController(ctx, adapters) {
     function openTemplatesModal() {
         ctx.closeOverlays?.();
         renderCards();
-        modalEl.classList.add('is-active');
+        if (ctx.modalManager) ctx.modalManager.openModal(modalEl);
+        else modalEl.classList.add('is-active');
     }
 
-    closeXBtn?.addEventListener('click', closeTemplatesModal);
     cancelBtn?.addEventListener('click', closeTemplatesModal);
-    backdropEl?.addEventListener('click', closeTemplatesModal);
     document.getElementById('btnOpenTemplates')?.addEventListener('click', openTemplatesModal);
 
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modalEl.classList.contains('is-active')) {
-            e.preventDefault();
-            closeTemplatesModal();
-        }
-    });
+    if (!ctx.modalManager) {
+        closeXBtn?.addEventListener('click', closeTemplatesModal);
+        backdropEl?.addEventListener('click', closeTemplatesModal);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalEl.classList.contains('is-active')) {
+                e.preventDefault();
+                closeTemplatesModal();
+            }
+        });
+    }
 
     return {
         openTemplatesModal,
