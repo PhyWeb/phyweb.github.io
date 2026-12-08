@@ -106,20 +106,21 @@ export function createInteractionsController(ctx) {
         menu.className = 'schemas-context-menu';
         const items = [];
 
-        if (entries.length === 1 && entries[0].kind === 'component') {
+        if (entries.length === 1 && entries[0].kind === 'component' && !entries[0].el.locked) {
             items.push({ label: 'Pivoter +90° (R)', icon: 'fa-rotate-right', fn: () => ctx.rotateSelectedBy(90) });
             items.push({ label: 'Pivoter +45° (E)', icon: 'fa-compass-drafting', fn: () => ctx.rotateSelectedBy(45) });
             items.push({ label: 'Pivoter −45° (Maj+E)', icon: 'fa-rotate-left', fn: () => ctx.rotateSelectedBy(-45) });
-            items.push({ label: 'Miroir horizontal (F)', icon: 'fa-left-right', fn: () => { store.pushHistory(); entries[0].el.flipX = !entries[0].el.flipX; ctx.renderScene(); ctx.renderInspector(); } });
+            items.push({ label: 'Miroir horizontal (F)', icon: 'fa-left-right', fn: () => ctx.flipSelected('x') });
             items.push({ divider: true });
         }
-        if (entries.length === 1 && entries[0].kind === 'wire') {
+        if (entries.length === 1 && entries[0].kind === 'wire' && !entries[0].el.locked) {
             const wire = entries[0].el;
             const hasCur = Boolean(wire.currentArrow?.enabled);
             items.push({
                 label: hasCur ? "Masquer la flèche d'intensité" : "Ajouter une flèche d'intensité (I)",
                 icon: 'fa-arrow-right',
                 fn: () => {
+                    if (wire.locked) return;
                     store.pushHistory();
                     if (!wire.currentArrow) wire.currentArrow = { enabled: true, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false };
                     else wire.currentArrow.enabled = !wire.currentArrow.enabled;
@@ -132,6 +133,7 @@ export function createInteractionsController(ctx) {
                     label: "Inverser le sens du courant",
                     icon: 'fa-arrows-left-right',
                     fn: () => {
+                        if (wire.locked) return;
                         store.pushHistory();
                         wire.currentArrow.reverse = !wire.currentArrow.reverse;
                         ctx.renderScene();
@@ -141,15 +143,24 @@ export function createInteractionsController(ctx) {
             items.push({ divider: true });
         }
         if (entries.length > 0) {
+            const allLocked = entries.every(e => Boolean(e.el.locked));
+            const hasUnlocked = entries.some(e => !e.el.locked);
             items.push({ label: 'Copier (Ctrl+C)', icon: 'fa-copy', fn: () => { store.copySelected(); notify('Copié !'); } });
             items.push({ label: 'Dupliquer (Ctrl+D)', icon: 'fa-clone', fn: () => { store.duplicateSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+            items.push({
+                label: allLocked ? 'Déverrouiller (Ctrl+Maj+L)' : 'Verrouiller (Ctrl+Maj+L)',
+                icon: allLocked ? 'fa-lock-open' : 'fa-lock',
+                fn: () => { store.toggleLockSelected(); ctx.renderScene(); ctx.renderInspector(); }
+            });
             if (entries.length >= 2 && !store.isSingleGroupSelected()) {
                 items.push({ label: 'Grouper (Ctrl+G)', icon: 'fa-object-group', fn: () => { store.groupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             }
             if (store.hasGroupedSelection()) {
                 items.push({ label: 'Dégrouper (Ctrl+Maj+G)', icon: 'fa-object-ungroup', fn: () => { store.ungroupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             }
-            items.push({ label: 'Supprimer (Suppr)', icon: 'fa-trash', danger: true, fn: () => { store.deleteSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+            if (hasUnlocked) {
+                items.push({ label: 'Supprimer (Suppr)', icon: 'fa-trash', danger: true, fn: () => { store.deleteSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+            }
         } else {
             if (store.hasClipboard()) {
                 items.push({ label: 'Coller ici (Ctrl+V)', icon: 'fa-paste', fn: () => { store.pasteClipboard({ atPoint: scenePt }); ctx.renderScene(); ctx.renderInspector(); } });

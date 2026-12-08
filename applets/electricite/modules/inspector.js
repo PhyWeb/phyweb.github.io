@@ -13,18 +13,20 @@ const COLOR_SWATCHES = [
     { label: 'Violet', color: '#7c3aed' }
 ];
 
-function renderColorSwatches(currentVal, dataAttr) {
+function renderColorSwatches(currentVal, dataAttr, disabled = false) {
+    const dis = disabled ? 'disabled' : '';
     return `<div class="color-swatches">${COLOR_SWATCHES.map(pr => {
         const isSel = (currentVal || '') === pr.color;
         const bg = pr.color || 'linear-gradient(135deg, #0f172a 50%, #e2e8f0 50%)';
-        return `<button type="button" class="color-swatch ${isSel ? 'is-selected' : ''}" ${dataAttr}="${pr.color}" style="background:${bg}" title="${pr.label}"></button>`;
+        return `<button type="button" class="color-swatch ${isSel ? 'is-selected' : ''}" ${dataAttr}="${pr.color}" style="background:${bg}" title="${pr.label}" ${dis}></button>`;
     }).join('')}</div>`;
 }
 
-function renderSymbolPalette(targetSelector) {
+function renderSymbolPalette(targetSelector, disabled = false) {
+    const dis = disabled ? 'disabled' : '';
     return `
       <div class="symbol-palette" data-symbol-target="${targetSelector}">
-        ${ELEC_SYMBOLS.slice(0, 14).map(s => `<button type="button" class="sym-btn" data-sym="${s.ch}" title="${s.title}">${s.ch}</button>`).join('')}
+        ${ELEC_SYMBOLS.slice(0, 14).map(s => `<button type="button" class="sym-btn" data-sym="${s.ch}" title="${s.title}" ${dis}>${s.ch}</button>`).join('')}
       </div>
       <div class="prop-hint">Indices/exposants : tapez <code>U_AB</code>, <code>R_1</code>, <code>10^-3</code></div>
     `;
@@ -34,8 +36,9 @@ function bindSymbolPalette(container, getInputEl) {
     container.querySelectorAll('.sym-btn').forEach(btn => {
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
+            if (btn.disabled) return;
             const inp = getInputEl();
-            if (!inp) return;
+            if (!inp || inp.disabled) return;
             const start = inp.selectionStart ?? inp.value.length;
             const end = inp.selectionEnd ?? inp.value.length;
             const ch = btn.dataset.sym;
@@ -233,6 +236,9 @@ export function createInspectorController(ctx) {
         const allLocked = entries.every(e => Boolean(e.el.locked));
         const isSingleGroup = store.isSingleGroupSelected();
         const hasGrouped = store.hasGroupedSelection();
+        const alignableCount = entries.filter(e => !e.el.locked && (e.kind === 'component' || e.kind === 'loop' || e.kind === 'label')).length;
+        const alignDis = alignableCount < 2 ? 'disabled' : '';
+        const distDis = alignableCount < 3 ? 'disabled' : '';
         inspectorTitleEl.innerHTML = `<i class="fas fa-object-group mr-1"></i> ${isSingleGroup ? 'Groupe' : 'Sélection'} (${entries.length})`;
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
@@ -250,19 +256,19 @@ export function createInspectorController(ctx) {
           <div class="prop-section">
             <div class="prop-section-title">Alignement</div>
             <div class="btn-row">
-              <button class="mini-btn" data-align="left" title="Aligner à gauche"><i class="fas fa-align-left"></i></button>
-              <button class="mini-btn" data-align="centerX" title="Centrer H"><i class="fas fa-align-center"></i></button>
-              <button class="mini-btn" data-align="right" title="Aligner à droite"><i class="fas fa-align-right"></i></button>
+              <button class="mini-btn" data-align="left" title="Aligner à gauche" ${alignDis}><i class="fas fa-align-left"></i></button>
+              <button class="mini-btn" data-align="centerX" title="Centrer H" ${alignDis}><i class="fas fa-align-center"></i></button>
+              <button class="mini-btn" data-align="right" title="Aligner à droite" ${alignDis}><i class="fas fa-align-right"></i></button>
             </div>
             <div class="btn-row">
-              <button class="mini-btn" data-align="top">Haut</button>
-              <button class="mini-btn" data-align="centerY">Milieu</button>
-              <button class="mini-btn" data-align="bottom">Bas</button>
+              <button class="mini-btn" data-align="top" ${alignDis}>Haut</button>
+              <button class="mini-btn" data-align="centerY" ${alignDis}>Milieu</button>
+              <button class="mini-btn" data-align="bottom" ${alignDis}>Bas</button>
             </div>
             ${entries.length >= 3 ? `
             <div class="btn-row">
-              <button class="mini-btn" data-distribute="horizontal"><i class="fas fa-arrows-left-right"></i> Espacer H</button>
-              <button class="mini-btn" data-distribute="vertical"><i class="fas fa-arrows-up-down"></i> Espacer V</button>
+              <button class="mini-btn" data-distribute="horizontal" ${distDis}><i class="fas fa-arrows-left-right"></i> Espacer H</button>
+              <button class="mini-btn" data-distribute="vertical" ${distDis}><i class="fas fa-arrows-up-down"></i> Espacer V</button>
             </div>` : ''}
           </div>
         `;
@@ -279,6 +285,7 @@ export function createInspectorController(ctx) {
         const def = getCatalogItem(comp.type);
         if (!def) return;
         const isLocked = Boolean(comp.locked);
+        const dis = isLocked ? 'disabled' : '';
         inspectorTitleEl.innerHTML = `<i class="fas fa-bolt mr-1"></i> ${escHtml(def.name)}`;
 
         let specificHtml = '';
@@ -291,16 +298,16 @@ export function createInspectorController(ctx) {
                 const val = comp.props?.[field.key];
                 if (field.type === 'select') {
                     const opts = field.options.map(o => `<option value="${escHtml(o.value)}" ${String(val) === String(o.value) ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('');
-                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><select class="prop-select" data-prop="${field.key}">${opts}</select></div>`;
+                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><select class="prop-select" data-prop="${field.key}" ${dis}>${opts}</select></div>`;
                 } else if (field.type === 'toggle') {
-                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><input type="checkbox" data-prop="${field.key}" ${val ? 'checked' : ''}></div>`;
+                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><input type="checkbox" data-prop="${field.key}" ${val ? 'checked' : ''} ${dis}></div>`;
                 } else if (field.type === 'text') {
                     hasTextField = true;
-                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><input type="text" class="prop-input" style="max-width:128px" data-prop="${field.key}" value="${escHtml(val ?? '')}" placeholder="${escHtml(field.placeholder || '')}"></div>`;
+                    specificHtml += `<div class="prop-row"><label>${escHtml(field.label)}</label><input type="text" class="prop-input" style="max-width:128px" data-prop="${field.key}" value="${escHtml(val ?? '')}" placeholder="${escHtml(field.placeholder || '')}" ${dis}></div>`;
                 }
             }
             if (hasTextField) {
-                specificHtml += renderSymbolPalette('active-text');
+                specificHtml += renderSymbolPalette('active-text', isLocked);
             }
             specificHtml += `</div>`;
         }
@@ -311,7 +318,7 @@ export function createInspectorController(ctx) {
             <div class="btn-row">
               <button class="mini-btn" id="btnDupEl" title="Dupliquer (Ctrl+D)"><i class="fas fa-clone"></i> Dupliquer</button>
               <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
             </div>
           </div>
 
@@ -320,25 +327,25 @@ export function createInspectorController(ctx) {
           <div class="prop-section">
             <div class="prop-section-title">Orientation (90° & 45°)</div>
             <div class="btn-row">
-              <button class="mini-btn" data-rot="-90" title="Pivoter −90° (Maj+R)" ${isLocked ? 'disabled' : ''}>−90°</button>
-              <button class="mini-btn" data-rot="-45" title="Pivoter −45° (Maj+E)" ${isLocked ? 'disabled' : ''}>−45°</button>
-              <button class="mini-btn" data-rot="0" title="Remettre à 0°" ${isLocked ? 'disabled' : ''}>0°</button>
-              <button class="mini-btn" data-rot="45" title="Pivoter +45° (E)" ${isLocked ? 'disabled' : ''}>+45°</button>
-              <button class="mini-btn" data-rot="90" title="Pivoter +90° (R)" ${isLocked ? 'disabled' : ''}>+90°</button>
+              <button class="mini-btn" data-rot="-90" title="Pivoter −90° (Maj+R)" ${dis}>−90°</button>
+              <button class="mini-btn" data-rot="-45" title="Pivoter −45° (Maj+E)" ${dis}>−45°</button>
+              <button class="mini-btn" data-rot="0" title="Remettre à 0°" ${dis}>0°</button>
+              <button class="mini-btn" data-rot="45" title="Pivoter +45° (E)" ${dis}>+45°</button>
+              <button class="mini-btn" data-rot="90" title="Pivoter +90° (R)" ${dis}>+90°</button>
             </div>
             <div class="prop-row" style="margin-top:4px">
               <label>Angle actuel</label>
               <span class="prop-val">${rot}°</span>
             </div>
             <div class="btn-row">
-              <button class="mini-btn ${comp.flipX ? 'is-active' : ''}" id="btnFlipX" title="Symétrie horizontale (F)" ${isLocked ? 'disabled' : ''}><i class="fas fa-left-right"></i> Miroir H</button>
-              <button class="mini-btn ${comp.flipY ? 'is-active' : ''}" id="btnFlipY" title="Symétrie verticale" ${isLocked ? 'disabled' : ''}><i class="fas fa-up-down"></i> Miroir V</button>
+              <button class="mini-btn ${comp.flipX ? 'is-active' : ''}" id="btnFlipX" title="Symétrie horizontale (F)" ${dis}><i class="fas fa-left-right"></i> Miroir H</button>
+              <button class="mini-btn ${comp.flipY ? 'is-active' : ''}" id="btnFlipY" title="Symétrie verticale" ${dis}><i class="fas fa-up-down"></i> Miroir V</button>
             </div>
           </div>
 
           <div class="prop-section">
             <div class="prop-section-title">Couleur du symbole</div>
-            ${renderColorSwatches(comp.color, 'data-comp-color')}
+            ${renderColorSwatches(comp.color, 'data-comp-color', isLocked)}
           </div>
         `;
 
@@ -357,6 +364,7 @@ export function createInspectorController(ctx) {
             const key = ctrl.dataset.prop;
             if (ctrl.type === 'checkbox') {
                 ctrl.addEventListener('change', () => {
+                    if (comp.locked) return;
                     store.pushHistory();
                     comp.props[key] = ctrl.checked;
                     ctx.renderScene();
@@ -364,6 +372,7 @@ export function createInspectorController(ctx) {
                 });
             } else if (ctrl.tagName === 'SELECT') {
                 ctrl.addEventListener('change', () => {
+                    if (comp.locked) return;
                     store.pushHistory();
                     comp.props[key] = ctrl.value;
                     ctx.renderScene();
@@ -371,6 +380,7 @@ export function createInspectorController(ctx) {
                 });
             } else {
                 ctrl.addEventListener('input', () => {
+                    if (comp.locked) return;
                     if (historyForInput !== key) {
                         store.pushHistory();
                         historyForInput = key;
@@ -384,25 +394,23 @@ export function createInspectorController(ctx) {
 
         inspectorBodyEl.querySelectorAll('[data-rot]').forEach(btn => {
             btn.addEventListener('click', () => {
+                if (comp.locked) return;
                 const delta = Number(btn.dataset.rot);
                 ctx.rotateSelectedBy(delta);
             });
         });
 
         inspectorBodyEl.querySelector('#btnFlipX')?.addEventListener('click', () => {
-            store.pushHistory();
-            comp.flipX = !comp.flipX;
-            ctx.renderScene();
-            renderInspector();
+            if (comp.locked) return;
+            ctx.flipSelected('x');
         });
         inspectorBodyEl.querySelector('#btnFlipY')?.addEventListener('click', () => {
-            store.pushHistory();
-            comp.flipY = !comp.flipY;
-            ctx.renderScene();
-            renderInspector();
+            if (comp.locked) return;
+            ctx.flipSelected('y');
         });
         inspectorBodyEl.querySelectorAll('[data-comp-color]').forEach(sw => {
             sw.addEventListener('click', () => {
+                if (comp.locked) return;
                 store.pushHistory();
                 comp.color = sw.dataset.compColor;
                 ctx.renderScene();
@@ -413,6 +421,7 @@ export function createInspectorController(ctx) {
 
     function renderWireInspector(wire) {
         const isLocked = Boolean(wire.locked);
+        const dis = isLocked ? 'disabled' : '';
         const ca = wire.currentArrow || { enabled: false, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false };
         inspectorTitleEl.innerHTML = '<i class="fas fa-minus mr-1"></i> Fil électrique';
         inspectorBodyEl.innerHTML = `
@@ -420,7 +429,7 @@ export function createInspectorController(ctx) {
             <div class="btn-row">
               <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
               <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
             </div>
           </div>
 
@@ -428,29 +437,29 @@ export function createInspectorController(ctx) {
             <div class="prop-section-title">Flèche d'intensité / Courant</div>
             <div class="prop-row">
               <label for="chkCurEnabled">Afficher sur ce fil</label>
-              <input type="checkbox" id="chkCurEnabled" ${ca.enabled ? 'checked' : ''}>
+              <input type="checkbox" id="chkCurEnabled" ${ca.enabled ? 'checked' : ''} ${dis}>
             </div>
             ${ca.enabled ? `
             <div class="prop-row">
               <label for="inpCurLabel">Nom</label>
-              <input type="text" class="prop-input" id="inpCurLabel" style="max-width:128px" value="${escHtml(ca.label ?? 'I')}" placeholder="I, i_1, i(t)…">
+              <input type="text" class="prop-input" id="inpCurLabel" style="max-width:128px" value="${escHtml(ca.label ?? 'I')}" placeholder="I, i_1, i(t)…" ${dis}>
             </div>
             <div class="prop-row">
               <label for="chkCurElectron">Sens des électrons (e⁻)</label>
-              <input type="checkbox" id="chkCurElectron" ${ca.electronMode ? 'checked' : ''}>
+              <input type="checkbox" id="chkCurElectron" ${ca.electronMode ? 'checked' : ''} ${dis}>
             </div>
             <div class="btn-row">
-              <button class="mini-btn" id="btnCurReverse"><i class="fas fa-arrows-left-right"></i> Inverser sens</button>
-              <button class="mini-btn" id="btnCurSide"><i class="fas fa-up-down"></i> Côté texte</button>
+              <button class="mini-btn" id="btnCurReverse" ${dis}><i class="fas fa-arrows-left-right"></i> Inverser sens</button>
+              <button class="mini-btn" id="btnCurSide" ${dis}><i class="fas fa-up-down"></i> Côté texte</button>
             </div>
             <div class="prop-row">
               <label for="rngCurPos">Position</label>
               <div class="prop-range-wrap">
-                <input type="range" id="rngCurPos" min="20" max="80" step="5" value="${Math.round((ca.pos ?? 0.5) * 100)}">
+                <input type="range" id="rngCurPos" min="20" max="80" step="5" value="${Math.round((ca.pos ?? 0.5) * 100)}" ${dis}>
                 <span class="prop-val">${Math.round((ca.pos ?? 0.5) * 100)}%</span>
               </div>
             </div>
-            ${renderColorSwatches(ca.color, 'data-cur-color')}
+            ${renderColorSwatches(ca.color, 'data-cur-color', isLocked)}
             ` : ''}
           </div>
 
@@ -458,9 +467,9 @@ export function createInspectorController(ctx) {
             <div class="prop-section-title">Style du fil</div>
             <div class="prop-row">
               <label for="chkWireDashed">Pointillés</label>
-              <input type="checkbox" id="chkWireDashed" ${wire.dashed ? 'checked' : ''}>
+              <input type="checkbox" id="chkWireDashed" ${wire.dashed ? 'checked' : ''} ${dis}>
             </div>
-            ${renderColorSwatches(wire.color, 'data-wire-color')}
+            ${renderColorSwatches(wire.color, 'data-wire-color', isLocked)}
           </div>
         `;
 
@@ -469,6 +478,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
 
         inspectorBodyEl.querySelector('#chkCurEnabled')?.addEventListener('change', (ev) => {
+            if (wire.locked) return;
             store.pushHistory();
             if (!wire.currentArrow) wire.currentArrow = { enabled: false, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false };
             wire.currentArrow.enabled = ev.target.checked;
@@ -477,11 +487,13 @@ export function createInspectorController(ctx) {
         });
         let labelHist = false;
         inspectorBodyEl.querySelector('#inpCurLabel')?.addEventListener('input', (ev) => {
+            if (wire.locked) return;
             if (!labelHist) { store.pushHistory(); labelHist = true; }
             wire.currentArrow.label = ev.target.value;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#chkCurElectron')?.addEventListener('change', (ev) => {
+            if (wire.locked) return;
             store.pushHistory();
             wire.currentArrow.electronMode = ev.target.checked;
             if (ev.target.checked && (wire.currentArrow.label === 'I' || wire.currentArrow.label === 'i')) {
@@ -493,17 +505,20 @@ export function createInspectorController(ctx) {
             renderInspector();
         });
         inspectorBodyEl.querySelector('#btnCurReverse')?.addEventListener('click', () => {
+            if (wire.locked) return;
             store.pushHistory();
             wire.currentArrow.reverse = !wire.currentArrow.reverse;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#btnCurSide')?.addEventListener('click', () => {
+            if (wire.locked) return;
             store.pushHistory();
             wire.currentArrow.side = wire.currentArrow.side === 'bottom' ? 'top' : 'bottom';
             ctx.renderScene();
         });
         let posHist = false;
         inspectorBodyEl.querySelector('#rngCurPos')?.addEventListener('input', (ev) => {
+            if (wire.locked) return;
             if (!posHist) { store.pushHistory(); posHist = true; }
             wire.currentArrow.pos = Number(ev.target.value) / 100;
             ev.target.nextElementSibling.textContent = `${ev.target.value}%`;
@@ -513,6 +528,7 @@ export function createInspectorController(ctx) {
 
         inspectorBodyEl.querySelectorAll('[data-cur-color]').forEach(sw => {
             sw.addEventListener('click', () => {
+                if (wire.locked) return;
                 store.pushHistory();
                 wire.currentArrow.color = sw.dataset.curColor;
                 ctx.renderScene();
@@ -520,12 +536,14 @@ export function createInspectorController(ctx) {
             });
         });
         inspectorBodyEl.querySelector('#chkWireDashed')?.addEventListener('change', (ev) => {
+            if (wire.locked) return;
             store.pushHistory();
             wire.dashed = ev.target.checked;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelectorAll('[data-wire-color]').forEach(sw => {
             sw.addEventListener('click', () => {
+                if (wire.locked) return;
                 store.pushHistory();
                 wire.color = sw.dataset.wireColor;
                 ctx.renderScene();
@@ -536,34 +554,35 @@ export function createInspectorController(ctx) {
 
     function renderVoltageInspector(v) {
         const isLocked = Boolean(v.locked);
+        const dis = isLocked ? 'disabled' : '';
         inspectorTitleEl.innerHTML = '<i class="fas fa-arrow-up-long mr-1"></i> Flèche de tension';
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
               <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
               <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
             </div>
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Propriétés de la tension</div>
             <div class="prop-row">
               <label for="inpVLabel">Nom</label>
-              <input type="text" class="prop-input" id="inpVLabel" style="max-width:128px" value="${escHtml(v.label ?? '')}" placeholder="U_AB, u_s(t)…">
+              <input type="text" class="prop-input" id="inpVLabel" style="max-width:128px" value="${escHtml(v.label ?? '')}" placeholder="U_AB, u_s(t)…" ${dis}>
             </div>
-            ${renderSymbolPalette('#inpVLabel')}
+            ${renderSymbolPalette('#inpVLabel', isLocked)}
             <div class="btn-row" style="margin-top:6px">
-              <button class="mini-btn" id="btnVSwap"><i class="fas fa-arrows-up-down"></i> Inverser flèche</button>
-              <button class="mini-btn" id="btnVSide"><i class="fas fa-left-right"></i> Côté nom</button>
+              <button class="mini-btn" id="btnVSwap" ${dis}><i class="fas fa-arrows-up-down"></i> Inverser flèche</button>
+              <button class="mini-btn" id="btnVSide" ${dis}><i class="fas fa-left-right"></i> Côté nom</button>
             </div>
             <div class="prop-row">
               <label for="rngVCurve">Courbure</label>
               <div class="prop-range-wrap">
-                <input type="range" id="rngVCurve" min="-50" max="50" step="5" value="${Math.round(v.curve || 0)}">
+                <input type="range" id="rngVCurve" min="-50" max="50" step="5" value="${Math.round(v.curve || 0)}" ${dis}>
                 <span class="prop-val">${Math.round(v.curve || 0)}</span>
               </div>
             </div>
-            ${renderColorSwatches(v.color, 'data-v-color')}
+            ${renderColorSwatches(v.color, 'data-v-color', isLocked)}
           </div>
         `;
         bindSymbolPalette(inspectorBodyEl, () => inspectorBodyEl.querySelector('#inpVLabel'));
@@ -573,11 +592,13 @@ export function createInspectorController(ctx) {
 
         let lHist = false;
         inspectorBodyEl.querySelector('#inpVLabel')?.addEventListener('input', (ev) => {
+            if (v.locked) return;
             if (!lHist) { store.pushHistory(); lHist = true; }
             v.label = ev.target.value;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#btnVSwap')?.addEventListener('click', () => {
+            if (v.locked) return;
             store.pushHistory();
             const tx = v.x1, ty = v.y1;
             v.x1 = v.x2; v.y1 = v.y2;
@@ -586,12 +607,14 @@ export function createInspectorController(ctx) {
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#btnVSide')?.addEventListener('click', () => {
+            if (v.locked) return;
             store.pushHistory();
             v.labelSide = v.labelSide === 'left' ? 'right' : 'left';
             ctx.renderScene();
         });
         let cHist = false;
         inspectorBodyEl.querySelector('#rngVCurve')?.addEventListener('input', (ev) => {
+            if (v.locked) return;
             if (!cHist) { store.pushHistory(); cHist = true; }
             v.curve = Number(ev.target.value);
             ev.target.nextElementSibling.textContent = ev.target.value;
@@ -600,6 +623,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.querySelector('#rngVCurve')?.addEventListener('change', () => { cHist = false; });
         inspectorBodyEl.querySelectorAll('[data-v-color]').forEach(sw => {
             sw.addEventListener('click', () => {
+                if (v.locked) return;
                 store.pushHistory();
                 v.color = sw.dataset.vColor;
                 ctx.renderScene();
@@ -610,32 +634,33 @@ export function createInspectorController(ctx) {
 
     function renderLoopInspector(loop) {
         const isLocked = Boolean(loop.locked);
+        const dis = isLocked ? 'disabled' : '';
         inspectorTitleEl.innerHTML = '<i class="fas fa-rotate-right mr-1"></i> Flèche de maille';
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
               <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
               <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
             </div>
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Maille</div>
             <div class="prop-row">
               <label for="inpLoopLbl">Étiquette</label>
-              <input type="text" class="prop-input" id="inpLoopLbl" style="max-width:128px" value="${escHtml(loop.label ?? '+')}" placeholder="+, M_1, (I)…">
+              <input type="text" class="prop-input" id="inpLoopLbl" style="max-width:128px" value="${escHtml(loop.label ?? '+')}" placeholder="+, M_1, (I)…" ${dis}>
             </div>
             <div class="btn-row">
-              <button class="mini-btn" id="btnLoopDir"><i class="fas ${loop.clockwise !== false ? 'fa-rotate-right' : 'fa-rotate-left'}"></i> ${loop.clockwise !== false ? 'Sens horaire' : 'Sens anti-horaire'}</button>
+              <button class="mini-btn" id="btnLoopDir" ${dis}><i class="fas ${loop.clockwise !== false ? 'fa-rotate-right' : 'fa-rotate-left'}"></i> ${loop.clockwise !== false ? 'Sens horaire' : 'Sens anti-horaire'}</button>
             </div>
             <div class="prop-row">
               <label for="rngLoopR">Rayon</label>
               <div class="prop-range-wrap">
-                <input type="range" id="rngLoopR" min="14" max="54" step="2" value="${Math.round(loop.radius || 22)}">
+                <input type="range" id="rngLoopR" min="14" max="54" step="2" value="${Math.round(loop.radius || 22)}" ${dis}>
                 <span class="prop-val">${Math.round(loop.radius || 22)} px</span>
               </div>
             </div>
-            ${renderColorSwatches(loop.color, 'data-loop-color')}
+            ${renderColorSwatches(loop.color, 'data-loop-color', isLocked)}
           </div>
         `;
         inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
@@ -644,11 +669,13 @@ export function createInspectorController(ctx) {
 
         let lHist = false;
         inspectorBodyEl.querySelector('#inpLoopLbl')?.addEventListener('input', (ev) => {
+            if (loop.locked) return;
             if (!lHist) { store.pushHistory(); lHist = true; }
             loop.label = ev.target.value;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#btnLoopDir')?.addEventListener('click', () => {
+            if (loop.locked) return;
             store.pushHistory();
             loop.clockwise = loop.clockwise === false;
             ctx.renderScene();
@@ -656,6 +683,7 @@ export function createInspectorController(ctx) {
         });
         let rHist = false;
         inspectorBodyEl.querySelector('#rngLoopR')?.addEventListener('input', (ev) => {
+            if (loop.locked) return;
             if (!rHist) { store.pushHistory(); rHist = true; }
             loop.radius = Number(ev.target.value);
             ev.target.nextElementSibling.textContent = `${ev.target.value} px`;
@@ -664,6 +692,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.querySelector('#rngLoopR')?.addEventListener('change', () => { rHist = false; });
         inspectorBodyEl.querySelectorAll('[data-loop-color]').forEach(sw => {
             sw.addEventListener('click', () => {
+                if (loop.locked) return;
                 store.pushHistory();
                 loop.color = sw.dataset.loopColor;
                 ctx.renderScene();
@@ -674,46 +703,47 @@ export function createInspectorController(ctx) {
 
     function renderLabelInspector(lbl) {
         const isLocked = Boolean(lbl.locked);
+        const dis = isLocked ? 'disabled' : '';
         inspectorTitleEl.innerHTML = '<i class="fas fa-font mr-1"></i> Légende';
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
               <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
               <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
             </div>
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Texte</div>
-            <textarea class="prop-textarea" id="txtLabel" rows="2">${escHtml(lbl.text || '')}</textarea>
-            ${renderSymbolPalette('#txtLabel')}
+            <textarea class="prop-textarea" id="txtLabel" rows="2" ${dis}>${escHtml(lbl.text || '')}</textarea>
+            ${renderSymbolPalette('#txtLabel', isLocked)}
             <div class="prop-row" style="margin-top:6px">
               <label for="rngLblSize">Taille</label>
               <div class="prop-range-wrap">
-                <input type="range" id="rngLblSize" min="11" max="32" step="1" value="${lbl.fontSize || 16}">
+                <input type="range" id="rngLblSize" min="11" max="32" step="1" value="${lbl.fontSize || 16}" ${dis}>
                 <span class="prop-val">${lbl.fontSize || 16} px</span>
               </div>
             </div>
             <div class="btn-row">
-              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnLblBold"><b>G</b></button>
-              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnLblItalic"><i>I</i></button>
-              <button class="mini-btn ${lbl.align === 'left' ? 'is-active' : ''}" data-lbl-align="left"><i class="fas fa-align-left"></i></button>
-              <button class="mini-btn ${lbl.align === 'center' ? 'is-active' : ''}" data-lbl-align="center"><i class="fas fa-align-center"></i></button>
-              <button class="mini-btn ${lbl.align === 'right' ? 'is-active' : ''}" data-lbl-align="right"><i class="fas fa-align-right"></i></button>
+              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnLblBold" ${dis}><b>G</b></button>
+              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnLblItalic" ${dis}><i>I</i></button>
+              <button class="mini-btn ${lbl.align === 'left' ? 'is-active' : ''}" data-lbl-align="left" ${dis}><i class="fas fa-align-left"></i></button>
+              <button class="mini-btn ${lbl.align === 'center' ? 'is-active' : ''}" data-lbl-align="center" ${dis}><i class="fas fa-align-center"></i></button>
+              <button class="mini-btn ${lbl.align === 'right' ? 'is-active' : ''}" data-lbl-align="right" ${dis}><i class="fas fa-align-right"></i></button>
             </div>
             <div class="prop-row">
               <label for="chkLblLeader">Flèche de rappel</label>
-              <input type="checkbox" id="chkLblLeader" ${lbl.showLeader ? 'checked' : ''}>
+              <input type="checkbox" id="chkLblLeader" ${lbl.showLeader ? 'checked' : ''} ${dis}>
             </div>
             <div class="prop-row">
               <label for="chkLblBorder">Cadre</label>
-              <input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''}>
+              <input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''} ${dis}>
             </div>
             <div class="prop-row">
               <label for="chkLblBg">Fond blanc</label>
-              <input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''}>
+              <input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''} ${dis}>
             </div>
-            ${renderColorSwatches(lbl.color, 'data-lbl-color')}
+            ${renderColorSwatches(lbl.color, 'data-lbl-color', isLocked)}
           </div>
         `;
         bindSymbolPalette(inspectorBodyEl, () => inspectorBodyEl.querySelector('#txtLabel'));
@@ -723,28 +753,30 @@ export function createInspectorController(ctx) {
 
         let tHist = false;
         inspectorBodyEl.querySelector('#txtLabel')?.addEventListener('input', (ev) => {
+            if (lbl.locked) return;
             if (!tHist) { store.pushHistory(); tHist = true; }
             lbl.text = ev.target.value;
             ctx.renderScene();
         });
         let sHist = false;
         inspectorBodyEl.querySelector('#rngLblSize')?.addEventListener('input', (ev) => {
+            if (lbl.locked) return;
             if (!sHist) { store.pushHistory(); sHist = true; }
             lbl.fontSize = Number(ev.target.value);
             ev.target.nextElementSibling.textContent = `${ev.target.value} px`;
             ctx.renderScene();
         });
         inspectorBodyEl.querySelector('#rngLblSize')?.addEventListener('change', () => { sHist = false; });
-        inspectorBodyEl.querySelector('#btnLblBold')?.addEventListener('click', () => { store.pushHistory(); lbl.bold = !lbl.bold; ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLblItalic')?.addEventListener('click', () => { store.pushHistory(); lbl.italic = !lbl.italic; ctx.renderScene(); renderInspector(); });
+        inspectorBodyEl.querySelector('#btnLblBold')?.addEventListener('click', () => { if (lbl.locked) return; store.pushHistory(); lbl.bold = !lbl.bold; ctx.renderScene(); renderInspector(); });
+        inspectorBodyEl.querySelector('#btnLblItalic')?.addEventListener('click', () => { if (lbl.locked) return; store.pushHistory(); lbl.italic = !lbl.italic; ctx.renderScene(); renderInspector(); });
         inspectorBodyEl.querySelectorAll('[data-lbl-align]').forEach(b => {
-            b.addEventListener('click', () => { store.pushHistory(); lbl.align = b.dataset.lblAlign; ctx.renderScene(); renderInspector(); });
+            b.addEventListener('click', () => { if (lbl.locked) return; store.pushHistory(); lbl.align = b.dataset.lblAlign; ctx.renderScene(); renderInspector(); });
         });
-        inspectorBodyEl.querySelector('#chkLblLeader')?.addEventListener('change', (ev) => { store.pushHistory(); lbl.showLeader = ev.target.checked; ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#chkLblBorder')?.addEventListener('change', (ev) => { store.pushHistory(); lbl.borderEnabled = ev.target.checked; ctx.renderScene(); });
-        inspectorBodyEl.querySelector('#chkLblBg')?.addEventListener('change', (ev) => { store.pushHistory(); lbl.bgEnabled = ev.target.checked; ctx.renderScene(); });
+        inspectorBodyEl.querySelector('#chkLblLeader')?.addEventListener('change', (ev) => { if (lbl.locked) return; store.pushHistory(); lbl.showLeader = ev.target.checked; ctx.renderScene(); renderInspector(); });
+        inspectorBodyEl.querySelector('#chkLblBorder')?.addEventListener('change', (ev) => { if (lbl.locked) return; store.pushHistory(); lbl.borderEnabled = ev.target.checked; ctx.renderScene(); });
+        inspectorBodyEl.querySelector('#chkLblBg')?.addEventListener('change', (ev) => { if (lbl.locked) return; store.pushHistory(); lbl.bgEnabled = ev.target.checked; ctx.renderScene(); });
         inspectorBodyEl.querySelectorAll('[data-lbl-color]').forEach(sw => {
-            sw.addEventListener('click', () => { store.pushHistory(); lbl.color = sw.dataset.lblColor; ctx.renderScene(); renderInspector(); });
+            sw.addEventListener('click', () => { if (lbl.locked) return; store.pushHistory(); lbl.color = sw.dataset.lblColor; ctx.renderScene(); renderInspector(); });
         });
     }
 

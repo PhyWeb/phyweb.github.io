@@ -22,9 +22,7 @@
 
 - [x] **Poignées de fil aimantées sur elles-mêmes + segments dégénérés** (`applets/electricite/geometry.js`, `state.js`, `modules/interactions.js`)
 
-- [ ] **Contournement du verrouillage (`locked`)** (`applets/electricite/modules/inspector.js` L278-L749, `applets/electricite/modules/interactions.js` L109-L152)
-  - Désactiver tous les contrôles d’édition dans l’inspecteur lorsque l’élément est verrouillé (propriétés, couleurs, `btnVSwap`, `btnCurReverse`, sliders, texte de légende).
-  - Bloquer ou masquer dans le menu contextuel « Miroir horizontal », « Flèche d’intensité », « Inverser le sens du courant » et « Supprimer » sur les éléments verrouillés.
+- [x] **Contournement du verrouillage (`locked`)** (`applets/electricite/modules/inspector.js`, `interactions.js`, `common/diagram/editor.css`)
 
 - [ ] **Édition en ligne (`openInlineTextEditor`) & menu contextuel** (`applets/electricite/modules/interactions.js` L39-L95, L293-L354)
   - Ajouter `e.preventDefault()` + `requestAnimationFrame(...)` lors de la création de légende (`L`) ou tension (`U`) pour éviter un `blur` immédiat (comme dans `applets/schemas/modules/interactions.js` L508-L513).

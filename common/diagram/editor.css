@@ -527,11 +527,17 @@ input, select, textarea {
     transition: background 0.1s, border-color 0.1s;
 }
 
-.symbol-btn:hover,
-.sym-btn:hover {
+.symbol-btn:hover:not(:disabled),
+.sym-btn:hover:not(:disabled) {
     background: var(--schemas-accent-soft);
     border-color: var(--schemas-accent);
     color: var(--schemas-accent);
+}
+
+.symbol-btn:disabled,
+.sym-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
 }
 
 .color-swatches {
@@ -551,8 +557,20 @@ input, select, textarea {
     padding: 0;
 }
 
+.color-swatch:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .color-swatch.is-selected {
     box-shadow: 0 0 0 2px var(--schemas-accent);
+}
+
+.prop-select:disabled,
+.prop-input:disabled,
+.prop-textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .color-picker-native {

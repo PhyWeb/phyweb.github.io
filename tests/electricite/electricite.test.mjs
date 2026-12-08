@@ -25,6 +25,7 @@ import {
     buildImagePreviewHTML
 } from '../../applets/electricite/export.js';
 import { TEMPLATES, buildTemplateScene } from '../../applets/electricite/templates.js';
+import { createInspectorController } from '../../applets/electricite/modules/inspector.js';
 
 describe('Applet Schémas électriques — Catalogue & Symboles normalisés', () => {
     it('valide tous les symboles du catalogue, leurs catégories, bornes sur grille et rendus SVG', () => {
@@ -509,5 +510,60 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
         const bWireShort = computeSceneBounds(sWireShort.scene, 0);
         const bWireLong = computeSceneBounds(sWireLong.scene, 0);
         assert.ok(bWireLong.x + bWireLong.width > bWireShort.x + bWireShort.width + 60, `Le bord droit doit s’étendre pour l’intensité longue (${bWireLong.x + bWireLong.width} vs ${bWireShort.x + bWireShort.width})`);
+    });
+
+    it('désactive tous les contrôles d’édition de l’inspecteur sur un élément verrouillé (composant, fil, tension, maille, légende)', () => {
+        const origDoc = global.document;
+        const noopEl = () => ({ innerHTML: '', classList: { toggle: () => false }, addEventListener: () => {}, setAttribute: () => {}, querySelector: () => null, querySelectorAll: () => [] });
+        global.document = { getElementById: () => noopEl() };
+        try {
+            const store = new CircuitStore();
+            const titleEl = noopEl();
+            const bodyEl = noopEl();
+            const inspector = createInspectorController({
+                store,
+                editor: { wireMode: 'ortho', snapEnabled: true, showGrid: true, transparentExport: false },
+                dom: { inspectorTitleEl: titleEl, inspectorBodyEl: bodyEl, btnToggleSnap: noopEl(), btnToggleGrid: noopEl() },
+                escHtml: (s) => String(s ?? ''),
+                renderScene: () => {},
+                rotateSelectedBy: () => {},
+                flipSelected: () => {},
+                alignSelectedElements: () => {},
+                distributeSelectedElements: () => {},
+                applyViewportTransform: () => {},
+                setWireMode: () => {}
+            });
+
+            const comp = store.addComponent('resistor', 0, 0);
+            const wire = store.addWireSegment(0, 40, 120, 40, { currentArrow: { enabled: true, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false } });
+            const volt = store.addVoltage(0, 0, 0, -80, 'u_R');
+            const loop = store.addLoop(40, 40);
+            const lbl = store.addLabel(0, 80, 'Texte');
+
+            const checkAllEditableControlsDisabled = (kind, el) => {
+                el.locked = true;
+                store.selection = { kind, id: el.id };
+                inspector.renderInspector();
+                const html = bodyEl.innerHTML;
+                const controlTags = html.match(/<(?:input|select|textarea|button)\b[^>]*>/g) || [];
+                assert.ok(controlTags.length >= 5, `Contrôles attendus pour ${kind}`);
+                for (const tag of controlTags) {
+                    const isAllowed = tag.includes('id="btnDupEl"') || tag.includes('id="btnLockEl"');
+                    if (isAllowed) {
+                        assert.ok(!tag.includes('disabled'), `${kind} : Dupliquer/Déverrouiller doit rester actif : ${tag}`);
+                    } else {
+                        assert.ok(tag.includes('disabled'), `${kind} verrouillé : contrôle encore actif : ${tag}`);
+                    }
+                }
+            };
+
+            checkAllEditableControlsDisabled('component', comp);
+            checkAllEditableControlsDisabled('wire', wire);
+            checkAllEditableControlsDisabled('voltage', volt);
+            checkAllEditableControlsDisabled('loop', loop);
+            checkAllEditableControlsDisabled('label', lbl);
+        } finally {
+            global.document = origDoc;
+        }
     });
 });
