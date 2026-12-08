@@ -513,6 +513,45 @@ export const CATALOG = [
     },
 
     {
+        id: 'cellule-pv',
+        name: 'Cellule photovoltaïque',
+        category: 'sources',
+        isDipole: true,
+        voltageOffset: 34,
+        keywords: 'cellule photovoltaique panneau solaire pv lumiere generateur energie',
+        defaultProps: { showPolarity: true, label: 'PV', value: '', labelPos: 'bottom', showVoltage: false, voltageLabel: 'U', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
+        propSchema: [
+            { key: 'showPolarity', label: 'Afficher + et −', type: 'toggle' },
+            ...dipoleCommonSchema('U')
+        ],
+        getBBox: (p, rot) => defaultDipoleBBox(p, rot, 28),
+        getPins: defaultDipolePins,
+        render(p, uid, ctx = {}) {
+            const hs = getDipoleHalfSpan(ctx.rotation);
+            const sw = ctx.strokeWidth || 2;
+            const r = 18;
+            const pol = p.showPolarity ? `
+              ${uprightText(-26, -11, '+', { fontSize: 13, weight: '400', roman: true }, ctx)}
+              ${uprightText(26, -11, '−', { fontSize: 13, weight: '400', roman: true }, ctx)}
+            ` : '';
+            return `
+              <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-28" width="${(hs * 2).toFixed(1)}" height="50" />
+              ${dipoleLeads(hs, r, r, sw)}
+              <circle class="elec-bg" cx="0" cy="0" r="${r}" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="${-r}" y1="0" x2="-4" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="4" y1="0" x2="${r}" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-4" y1="-11" x2="-4" y2="11" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="4" y1="-6" x2="4" y2="6" stroke-width="${(sw * 1.9).toFixed(2)}" />
+              <line class="elec-stroke" x1="-20" y1="-29" x2="-11" y2="-20" stroke-width="${(sw * 0.8).toFixed(2)}" />
+              <path class="elec-stroke" d="M -15,-20 L -11,-20 L -11,-24" stroke-width="${(sw * 0.8).toFixed(2)}" />
+              <line class="elec-stroke" x1="-11" y1="-31" x2="-2" y2="-22" stroke-width="${(sw * 0.8).toFixed(2)}" />
+              <path class="elec-stroke" d="M -6,-22 L -2,-22 L -2,-26" stroke-width="${(sw * 0.8).toFixed(2)}" />
+              ${pol}
+            `;
+        }
+    },
+
+    {
         id: 'masse',
         name: 'Masse',
         category: 'sources',
@@ -1039,20 +1078,61 @@ export const CATALOG = [
         category: 'passifs',
         isDipole: true,
         voltageOffset: 30,
-        keywords: 'moteur m recepteur electromecanique college',
-        defaultProps: { label: '', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'U_M', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
-        propSchema: [...dipoleCommonSchema('U_M')],
+        keywords: 'moteur m recepteur electromecanique college continu alternatif triphase mcc',
+        defaultProps: { kind: 'M', label: '', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'U_M', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
+        propSchema: [
+            {
+                key: 'kind', label: 'Type de moteur', type: 'select', options: [
+                    { value: 'M', label: 'Simple (M)' },
+                    { value: 'MDC', label: 'Courant continu (M ⎓)' },
+                    { value: 'MAC', label: 'Alternatif (M ~)' },
+                    { value: 'M3', label: 'Triphasé (M 3~)' }
+                ]
+            },
+            ...dipoleCommonSchema('U_M')
+        ],
         getBBox: (p, rot) => defaultDipoleBBox(p, rot, 22),
         getPins: defaultDipolePins,
         render(p, uid, ctx = {}) {
             const hs = getDipoleHalfSpan(ctx.rotation);
             const sw = ctx.strokeWidth || 2;
-            const r = 17;
+            const col = ctx.strokeColor || '#0f172a';
+            const r = 18;
+            const kind = p.kind || 'M';
+            let inner = '';
+            if (kind === 'M') {
+                inner = uprightText(0, 0, 'M', { fontSize: 17, weight: '400', roman: true }, ctx);
+            } else {
+                const rot = Number(ctx.rotation) || 0;
+                const fx = ctx.flipX ? -1 : 1;
+                const fy = ctx.flipY ? -1 : 1;
+                const ff = getFontFamily(ctx.fontStyle || 'sans');
+                let sub = '';
+                if (kind === 'MDC') {
+                    sub = `
+                      <line class="elec-stroke" x1="-7" y1="6.5" x2="7" y2="6.5" stroke-width="${(sw * 0.75).toFixed(2)}" />
+                      <line class="elec-stroke" x1="-7" y1="10" x2="-3.5" y2="10" stroke-width="${(sw * 0.75).toFixed(2)}" />
+                      <line class="elec-stroke" x1="-1.7" y1="10" x2="1.7" y2="10" stroke-width="${(sw * 0.75).toFixed(2)}" />
+                      <line class="elec-stroke" x1="3.5" y1="10" x2="7" y2="10" stroke-width="${(sw * 0.75).toFixed(2)}" />
+                    `;
+                } else if (kind === 'MAC') {
+                    sub = `<path class="elec-stroke" d="M -7,8.5 C -4.5,4.5 -2,4.5 0,8.5 C 2,12.5 4.5,12.5 7,8.5" stroke-width="${(sw * 0.8).toFixed(2)}" />`;
+                } else {
+                    sub = `
+                      <text class="elec-text" x="-4.5" y="11.5" text-anchor="middle" font-family="${ff}" font-size="9.5" font-weight="400" fill="${escXml(col)}" stroke="none">3</text>
+                      <path class="elec-stroke" d="M -0.5,8.5 C 1.2,5.5 3,5.5 4.5,8.5 C 6,11.5 7.8,11.5 9.5,8.5" stroke-width="${(sw * 0.75).toFixed(2)}" />
+                    `;
+                }
+                inner = `<g transform="scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)})">
+                  <text class="elec-text" x="0" y="1.5" text-anchor="middle" font-family="${ff}" font-size="14" font-weight="400" fill="${escXml(col)}" stroke="none">M</text>
+                  ${sub}
+                </g>`;
+            }
             return `
               <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-22" width="${(hs * 2).toFixed(1)}" height="44" />
               ${dipoleLeads(hs, r, r, sw)}
               <circle class="elec-bg" cx="0" cy="0" r="${r}" stroke-width="${sw}" />
-              ${uprightText(0, 0, 'M', { fontSize: 17, weight: '400', roman: true }, ctx)}
+              ${inner}
             `;
         }
     },
@@ -1084,14 +1164,57 @@ export const CATALOG = [
 
     {
         id: 'haut-parleur',
-        name: 'Haut-parleur / Buzzer',
+        name: 'Haut-parleur / Sonnerie',
         category: 'passifs',
         isDipole: false,
         defaultLabelPos: 'right',
-        keywords: 'haut parleur hp buzzer son audio acoustique',
-        defaultProps: { label: 'HP', value: '', labelPos: 'right', blankStudent: false },
+        keywords: 'haut parleur hp buzzer sonnerie cloche son audio acoustique',
+        defaultProps: { variant: 'hp', label: 'HP', value: '', labelPos: 'right', blankStudent: false },
         propSchema: [
+            {
+                key: 'variant', label: 'Symbole', type: 'select', options: [
+                    { value: 'hp', label: 'Haut-parleur' },
+                    { value: 'sonnerie', label: 'Sonnerie / Buzzer (CEI)' }
+                ]
+            },
             { key: 'label', label: 'Nom', type: 'text', placeholder: 'HP' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -24, y: -24, width: 48, height: 48 }),
+        getPins: () => [
+            { id: 'top', x: -20, y: -20, label: 'Borne 1' },
+            { id: 'bottom', x: -20, y: 20, label: 'Borne 2' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            if (p.variant === 'sonnerie') {
+                return `
+                  <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
+                  <path class="elec-stroke" d="M -20,-20 L -8,-20 L -8,-10" stroke-width="${sw}" />
+                  <path class="elec-stroke" d="M -20,20 L -8,20 L -8,10" stroke-width="${sw}" />
+                  <path class="elec-bg" d="M -8,-18 A 18,18 0 0,1 -8,18 Z" stroke-width="${sw}" />
+                `;
+            }
+            return `
+              <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
+              <path class="elec-stroke" d="M -20,-20 L -8,-20 L -8,-10" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -20,20 L -8,20 L -8,10" stroke-width="${sw}" />
+              <rect class="elec-bg" x="-14" y="-10" width="12" height="20" stroke-width="${sw}" />
+              <polygon class="elec-bg" points="-2,-10 14,-22 14,22 -2,10" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'microphone',
+        name: 'Microphone',
+        category: 'passifs',
+        isDipole: false,
+        defaultLabelPos: 'right',
+        keywords: 'microphone micro capteur son acoustique audio',
+        defaultProps: { label: 'Mic', value: '', labelPos: 'right', blankStudent: false },
+        propSchema: [
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'Mic' },
             { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
         ],
         getBBox: () => ({ x: -24, y: -24, width: 48, height: 48 }),
@@ -1103,10 +1226,60 @@ export const CATALOG = [
             const sw = ctx.strokeWidth || 2;
             return `
               <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
-              <path class="elec-stroke" d="M -20,-20 L -8,-20 L -8,-10" stroke-width="${sw}" />
-              <path class="elec-stroke" d="M -20,20 L -8,20 L -8,10" stroke-width="${sw}" />
-              <rect class="elec-bg" x="-14" y="-10" width="12" height="20" stroke-width="${sw}" />
-              <polygon class="elec-bg" points="-2,-10 14,-22 14,22 -2,10" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -20,-20 L -6,-20 L -6,-9" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -20,20 L -6,20 L -6,9" stroke-width="${sw}" />
+              <circle class="elec-bg" cx="2" cy="0" r="14" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="18" y1="-16" x2="18" y2="16" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'antenne',
+        name: 'Antenne',
+        category: 'passifs',
+        isDipole: false,
+        defaultLabelPos: 'right',
+        keywords: 'antenne radio onde telecom emetteur recepteur hertzienne',
+        defaultProps: { label: '', value: '', labelPos: 'right', blankStudent: false },
+        propSchema: [
+            { key: 'label', label: 'Nom', type: 'text', placeholder: '' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -18, y: -26, width: 36, height: 48 }),
+        getPins: () => [
+            { id: 'feed', x: 0, y: 20, label: 'Connexion' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            return `
+              <rect class="elec-hit" x="-18" y="-26" width="36" height="48" />
+              <line class="elec-stroke" x1="0" y1="-24" x2="0" y2="20" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -14,-24 L 0,-5 L 14,-24" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'quartz',
+        name: 'Quartz (résonateur)',
+        category: 'passifs',
+        isDipole: true,
+        voltageOffset: 28,
+        keywords: 'quartz cristal piezoelectrique oscillateur horloge resonateur postbac',
+        defaultProps: { label: 'Q', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'u', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
+        propSchema: [...dipoleCommonSchema('u')],
+        getBBox: (p, rot) => defaultDipoleBBox(p, rot, 20),
+        getPins: defaultDipolePins,
+        render(p, uid, ctx = {}) {
+            const hs = getDipoleHalfSpan(ctx.rotation);
+            const sw = ctx.strokeWidth || 2;
+            return `
+              <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-20" width="${(hs * 2).toFixed(1)}" height="40" />
+              ${dipoleLeads(hs, 10, 10, sw)}
+              <line class="elec-stroke" x1="-10" y1="-12" x2="-10" y2="12" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="10" y1="-12" x2="10" y2="12" stroke-width="${sw}" />
+              <rect class="elec-bg" x="-5" y="-15" width="10" height="30" stroke-width="${sw}" />
             `;
         }
     },
@@ -1165,14 +1338,20 @@ export const CATALOG = [
     // ---------------------------------------------------------------------
     {
         id: 'interrupteur',
-        name: 'Interrupteur',
+        name: 'Interrupteur / Disjoncteur',
         category: 'commande',
         isDipole: true,
         voltageOffset: 26,
-        keywords: 'interrupteur ouvert ferme k commande switch',
-        defaultProps: { closed: false, label: 'K', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'u_K', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
+        keywords: 'interrupteur disjoncteur sectionneur ouvert ferme k commande switch protection',
+        defaultProps: { variant: 'simple', closed: false, label: 'K', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'u_K', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
         propSchema: [
-            { key: 'closed', label: 'Interrupteur fermé', type: 'toggle' },
+            {
+                key: 'variant', label: 'Type', type: 'select', options: [
+                    { value: 'simple', label: 'Interrupteur simple' },
+                    { value: 'disjoncteur', label: 'Disjoncteur (×)' }
+                ]
+            },
+            { key: 'closed', label: 'Contact fermé', type: 'toggle' },
             ...dipoleCommonSchema('u_K')
         ],
         getBBox: (p, rot) => defaultDipoleBBox(p, rot, 20),
@@ -1183,12 +1362,16 @@ export const CATALOG = [
             const blade = p.closed
                 ? `<line class="elec-stroke" x1="-16" y1="0" x2="16" y2="0" stroke-width="${sw}" />`
                 : `<line class="elec-stroke" x1="-16" y1="0" x2="15" y2="-14" stroke-width="${sw}" />`;
+            const rightContact = p.variant === 'disjoncteur'
+                ? `<line class="elec-stroke" x1="12" y1="-4" x2="20" y2="4" stroke-width="${sw}" />
+                   <line class="elec-stroke" x1="12" y1="4" x2="20" y2="-4" stroke-width="${sw}" />`
+                : `<circle class="elec-bg" cx="16" cy="0" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />`;
             return `
               <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-20" width="${(hs * 2).toFixed(1)}" height="40" />
               ${dipoleLeads(hs, 16, 16, sw)}
               ${blade}
               <circle class="elec-bg" cx="-16" cy="0" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
-              <circle class="elec-bg" cx="16" cy="0" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
+              ${rightContact}
             `;
         }
     },
@@ -1275,6 +1458,54 @@ export const CATALOG = [
               <line class="elec-stroke" x1="-8" y1="${barY - 10}" x2="8" y2="${barY - 10}" stroke-width="${sw}" />
               <circle class="elec-bg" cx="-16" cy="0" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
               <circle class="elec-bg" cx="16" cy="0" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
+            `;
+        }
+    },
+
+    {
+        id: 'relais',
+        name: 'Relais électromécanique',
+        category: 'commande',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'relais bobine contacteur commande isolation puissance',
+        defaultProps: { closed: false, label: 'K', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            { key: 'closed', label: 'Contact fermé', type: 'toggle' },
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'K, KM1…' },
+            {
+                key: 'labelPos', label: 'Position du nom', type: 'select', options: [
+                    { value: 'top', label: 'Au-dessus' },
+                    { value: 'bottom', label: 'En dessous' },
+                    { value: 'none', label: 'Masquer' }
+                ]
+            },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -34, y: -40, width: 62, height: 80 }),
+        getPins: () => [
+            { id: 'c1', x: -20, y: -40, label: 'Bobine 1' },
+            { id: 'c2', x: -20, y: 40, label: 'Bobine 2' },
+            { id: 'sw1', x: 20, y: -40, label: 'Contact 1' },
+            { id: 'sw2', x: 20, y: 40, label: 'Contact 2' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const blade = p.closed
+                ? `<line class="elec-stroke" x1="20" y1="16" x2="20" y2="-16" stroke-width="${sw}" />`
+                : `<line class="elec-stroke" x1="20" y1="16" x2="7" y2="-14" stroke-width="${sw}" />`;
+            return `
+              <rect class="elec-hit" x="-34" y="-40" width="62" height="80" />
+              <line class="elec-stroke" x1="-20" y1="-40" x2="-20" y2="-18" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-20" y1="18" x2="-20" y2="40" stroke-width="${sw}" />
+              <rect class="elec-bg" x="-30" y="-18" width="20" height="36" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-30" y1="10" x2="-10" y2="-10" stroke-width="${(sw * 0.85).toFixed(2)}" />
+              <line class="elec-stroke" x1="-10" y1="0" x2="${p.closed ? 19 : 13}" y2="0" stroke-width="${(sw * 0.8).toFixed(2)}" stroke-dasharray="4 3" />
+              <line class="elec-stroke" x1="20" y1="-40" x2="20" y2="-16" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="20" y1="16" x2="20" y2="40" stroke-width="${sw}" />
+              ${blade}
+              <circle class="elec-bg" cx="20" cy="-16" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
+              <circle class="elec-bg" cx="20" cy="16" r="3" stroke-width="${(sw * 0.9).toFixed(2)}" />
             `;
         }
     },
@@ -1584,6 +1815,104 @@ export const CATALOG = [
     },
 
     {
+        id: 'diode-schottky',
+        name: 'Diode Schottky',
+        category: 'electronique',
+        isDipole: true,
+        voltageOffset: 24,
+        keywords: 'diode schottky rapide commutation semi conducteur postbac',
+        defaultProps: { filled: false, label: 'D_S', value: '', labelPos: 'auto', showVoltage: false, voltageLabel: 'u_D', voltageSide: 'bottom', voltageReverse: false, blankStudent: false },
+        propSchema: [
+            { key: 'filled', label: 'Triangle plein', type: 'toggle' },
+            ...dipoleCommonSchema('u_D')
+        ],
+        getBBox: (p, rot) => defaultDipoleBBox(p, rot, 16),
+        getPins: defaultDipolePins,
+        render(p, uid, ctx = {}) {
+            const hs = getDipoleHalfSpan(ctx.rotation);
+            const sw = ctx.strokeWidth || 2;
+            const col = ctx.strokeColor || '#0f172a';
+            const fill = p.filled ? col : '#ffffff';
+            return `
+              <rect class="elec-hit" x="${(-hs).toFixed(1)}" y="-16" width="${(hs * 2).toFixed(1)}" height="32" />
+              ${dipoleLeads(hs, 10, 10, sw)}
+              <polygon points="-10,-11 -10,11 10,0" fill="${escXml(fill)}" stroke="${escXml(col)}" stroke-width="${sw}" stroke-linejoin="round" />
+              <path class="elec-stroke" d="M 14,-7 L 14,-11 L 10,-11 L 10,11 L 6,11 L 6,7" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'thyristor',
+        name: 'Thyristor (SCR)',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'thyristor scr redressement commande gachette puissance postbac',
+        defaultProps: { filled: false, label: 'Th', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            { key: 'filled', label: 'Triangle plein', type: 'toggle' },
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'Th, SCR…' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -40, y: -16, width: 80, height: 56 }),
+        getPins: () => [
+            { id: 'A', x: -40, y: 0, label: 'Anode (A)' },
+            { id: 'K', x: 40, y: 0, label: 'Cathode (K)' },
+            { id: 'G', x: 20, y: 40, label: 'Gâchette (G)' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const col = ctx.strokeColor || '#0f172a';
+            const fill = p.filled ? col : '#ffffff';
+            return `
+              <rect class="elec-hit" x="-40" y="-16" width="80" height="56" />
+              <line class="elec-stroke" x1="-40" y1="0" x2="-10" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="10" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+              <polygon points="-10,-12 -10,12 10,0" fill="${escXml(fill)}" stroke="${escXml(col)}" stroke-width="${sw}" stroke-linejoin="round" />
+              <line class="elec-stroke" x1="10" y1="-12" x2="10" y2="12" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M 10,7 L 20,17 L 20,40" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'triac',
+        name: 'Triac',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'triac gradateur alternatif puissance gachette postbac',
+        defaultProps: { filled: false, label: 'Tr', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            { key: 'filled', label: 'Triangles pleins', type: 'toggle' },
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'Tr…' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -40, y: -18, width: 80, height: 58 }),
+        getPins: () => [
+            { id: 'A1', x: -40, y: 0, label: 'Anode 1 (A1)' },
+            { id: 'A2', x: 40, y: 0, label: 'Anode 2 (A2)' },
+            { id: 'G', x: 20, y: 40, label: 'Gâchette (G)' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const col = ctx.strokeColor || '#0f172a';
+            const fill = p.filled ? col : '#ffffff';
+            return `
+              <rect class="elec-hit" x="-40" y="-18" width="80" height="58" />
+              <line class="elec-stroke" x1="-40" y1="0" x2="-12" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="12" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-12" y1="-14" x2="-12" y2="14" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="12" y1="-14" x2="12" y2="14" stroke-width="${sw}" />
+              <polygon points="-12,-14 -12,0 12,-7" fill="${escXml(fill)}" stroke="${escXml(col)}" stroke-width="${sw}" stroke-linejoin="round" />
+              <polygon points="12,0 12,14 -12,7" fill="${escXml(fill)}" stroke="${escXml(col)}" stroke-width="${sw}" stroke-linejoin="round" />
+              <path class="elec-stroke" d="M 12,10 L 20,18 L 20,40" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
         id: 'transistor-bipolaire',
         name: 'Transistor bipolaire',
         category: 'electronique',
@@ -1681,6 +2010,85 @@ export const CATALOG = [
     },
 
     {
+        id: 'igbt',
+        name: 'Transistor IGBT',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'right',
+        keywords: 'transistor igbt puissance hacheur onduleur grille collecteur emetteur postbac',
+        defaultProps: { showCircle: true, label: 'T', labelPos: 'right', blankStudent: false },
+        propSchema: [
+            { key: 'showCircle', label: 'Enveloppe circulaire', type: 'toggle' },
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'T, Q_1…' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -40, y: -40, width: 68, height: 80 }),
+        getPins: () => [
+            { id: 'G', x: -40, y: 0, label: 'Grille (G)' },
+            { id: 'C', x: 20, y: -40, label: 'Collecteur (C)' },
+            { id: 'E', x: 20, y: 40, label: 'Émetteur (E)' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const col = ctx.strokeColor || '#0f172a';
+            const circle = p.showCircle
+                ? `<circle class="elec-bg" cx="2" cy="0" r="24" stroke-width="${(sw * 0.9).toFixed(2)}" />`
+                : '';
+            return `
+              <rect class="elec-hit" x="-40" y="-40" width="68" height="80" />
+              ${circle}
+              <line class="elec-stroke" x1="-40" y1="0" x2="-13" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-13" y1="-13" x2="-13" y2="13" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-7" y1="-15" x2="-7" y2="15" stroke-width="${(sw * 1.5).toFixed(2)}" />
+              <path class="elec-stroke" d="M -7,-8 L 20,-24 L 20,-40" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -7,8 L 20,24 L 20,40" stroke-width="${sw}" />
+              <polygon points="15,21 5,20 9,12" fill="${escXml(col)}" />
+            `;
+        }
+    },
+
+    {
+        id: 'optocoupleur',
+        name: 'Optocoupleur',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'optocoupleur photocoupleur isolation galvanique led phototransistor postbac',
+        defaultProps: { label: 'OC', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            { key: 'label', label: 'Nom', type: 'text', placeholder: 'OC, U_1…' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -60, y: -32, width: 120, height: 64 }),
+        getPins: () => [
+            { id: 'a', x: -60, y: -20, label: 'Anode DEL' },
+            { id: 'k', x: -60, y: 20, label: 'Cathode DEL' },
+            { id: 'c', x: 60, y: -20, label: 'Collecteur' },
+            { id: 'e', x: 60, y: 20, label: 'Émetteur' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const col = ctx.strokeColor || '#0f172a';
+            return `
+              <rect class="elec-hit" x="-60" y="-32" width="120" height="64" />
+              <rect class="elec-bg" x="-42" y="-30" width="84" height="60" rx="4" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -60,-20 L -24,-20 L -24,-9" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -60,20 L -24,20 L -24,7" stroke-width="${sw}" />
+              <polygon class="elec-bg" points="-31,-9 -17,-9 -24,7" stroke-width="${(sw * 0.9).toFixed(2)}" />
+              <line class="elec-stroke" x1="-31" y1="7" x2="-17" y2="7" stroke-width="${(sw * 0.9).toFixed(2)}" />
+              <line class="elec-stroke" x1="-11" y1="-6" x2="4" y2="-1" stroke-width="${(sw * 0.75).toFixed(2)}" />
+              <path class="elec-stroke" d="M 0,-4.5 L 4,-1 L -1,1" stroke-width="${(sw * 0.75).toFixed(2)}" />
+              <line class="elec-stroke" x1="-11" y1="4" x2="4" y2="9" stroke-width="${(sw * 0.75).toFixed(2)}" />
+              <path class="elec-stroke" d="M 0,5.5 L 4,9 L -1,11" stroke-width="${(sw * 0.75).toFixed(2)}" />
+              <line class="elec-stroke" x1="12" y1="-13" x2="12" y2="13" stroke-width="${(sw * 1.4).toFixed(2)}" />
+              <path class="elec-stroke" d="M 12,-6 L 28,-20 L 60,-20" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M 12,6 L 28,20 L 60,20" stroke-width="${sw}" />
+              <polygon points="27,19 19,17 23,11" fill="${escXml(col)}" />
+            `;
+        }
+    },
+
+    {
         id: 'ali',
         name: 'ALI / Amplificateur Op.',
         category: 'electronique',
@@ -1748,6 +2156,243 @@ export const CATALOG = [
               ${uprightText(-25, -20, topSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
               ${uprightText(-25, 20, botSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
               ${p.showInfinity ? uprightText(4, 0, '∞', { fontSize: 16, weight: '400', roman: true }, ctx) : ''}
+            `;
+        }
+    },
+
+    {
+        id: 'trigger-schmitt',
+        name: 'Trigger de Schmitt / Hystérésis',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'trigger schmitt hysteresis comparateur bascule seuil ali aop postbac prepa',
+        defaultProps: { mode: 'buffer', style: 'triangle', invertInputs: false, label: '', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            {
+                key: 'mode', label: 'Configuration', type: 'select', options: [
+                    { value: 'buffer', label: 'Trigger non-inverseur (1 entrée)' },
+                    { value: 'inv', label: 'Trigger inverseur (1 entrée + bulle)' },
+                    { value: 'comp', label: 'Comparateur à hystérésis (+ / −)' }
+                ]
+            },
+            {
+                key: 'style', label: 'Style', type: 'select', options: [
+                    { value: 'triangle', label: 'Triangle (classique)' },
+                    { value: 'iec', label: 'Rectangle CEI' }
+                ]
+            },
+            { key: 'invertInputs', label: 'Entrée − en haut', type: 'toggle', showIf: p => p.mode === 'comp' },
+            { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: '' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: (p) => p?.mode === 'comp'
+            ? { x: -60, y: -40, width: 120, height: 80 }
+            : { x: -40, y: -28, width: 80, height: 56 },
+        getPins(p) {
+            if (p.mode === 'comp') {
+                return [
+                    { id: 'in_top', x: -60, y: -20, label: p.invertInputs ? 'Entrée −' : 'Entrée +' },
+                    { id: 'in_bot', x: -60, y: 20, label: p.invertInputs ? 'Entrée +' : 'Entrée −' },
+                    { id: 'out', x: 60, y: 0, label: 'Sortie' }
+                ];
+            }
+            return [
+                { id: 'in', x: -40, y: 0, label: 'Entrée' },
+                { id: 'out', x: 40, y: 0, label: 'Sortie' }
+            ];
+        },
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const rot = Number(ctx.rotation) || 0;
+            const fx = ctx.flipX ? -1 : 1;
+            const fy = ctx.flipY ? -1 : 1;
+            const hystSw = (sw * 0.85).toFixed(2);
+            const hysteresis = (cx, cy, sc = 1) => `
+              <g transform="translate(${cx}, ${cy}) scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)}) scale(${sc})">
+                <path class="elec-stroke" d="M -10,6 L 3,6 L 5,-6 M 10,-6 L -3,-6 L -5,6" stroke-width="${hystSw}" />
+              </g>
+            `;
+
+            if (p.mode === 'comp') {
+                const topSign = p.invertInputs ? '−' : '+';
+                const botSign = p.invertInputs ? '+' : '−';
+                if (p.style === 'iec') {
+                    return `
+                      <rect class="elec-hit" x="-60" y="-40" width="120" height="80" />
+                      <line class="elec-stroke" x1="-60" y1="-20" x2="-36" y2="-20" stroke-width="${sw}" />
+                      <line class="elec-stroke" x1="-60" y1="20" x2="-36" y2="20" stroke-width="${sw}" />
+                      <line class="elec-stroke" x1="36" y1="0" x2="60" y2="0" stroke-width="${sw}" />
+                      <rect class="elec-bg" x="-36" y="-34" width="72" height="68" stroke-width="${sw}" />
+                      ${uprightText(-24, -20, topSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
+                      ${uprightText(-24, 20, botSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
+                      ${hysteresis(8, 0, 1.05)}
+                    `;
+                }
+                return `
+                  <rect class="elec-hit" x="-60" y="-40" width="120" height="80" />
+                  <line class="elec-stroke" x1="-60" y1="-20" x2="-38" y2="-20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-60" y1="20" x2="-38" y2="20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="42" y1="0" x2="60" y2="0" stroke-width="${sw}" />
+                  <polygon class="elec-bg" points="-38,-38 -38,38 42,0" stroke-width="${sw}" />
+                  ${uprightText(-25, -20, topSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-25, 20, botSign, { fontSize: 15, weight: '400', roman: true }, ctx)}
+                  ${hysteresis(-1, 0, 0.95)}
+                `;
+            }
+
+            const isInv = p.mode === 'inv';
+            const outStart = isInv ? 30 : 22;
+            const bubble = isInv ? `<circle class="elec-bg" cx="26" cy="0" r="4" stroke-width="${sw}" />` : '';
+            if (p.style === 'iec') {
+                return `
+                  <rect class="elec-hit" x="-40" y="-28" width="80" height="56" />
+                  <line class="elec-stroke" x1="-40" y1="0" x2="-22" y2="0" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="${outStart}" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+                  <rect class="elec-bg" x="-22" y="-24" width="44" height="48" stroke-width="${sw}" />
+                  ${hysteresis(0, 0, 0.95)}
+                  ${bubble}
+                `;
+            }
+            return `
+              <rect class="elec-hit" x="-40" y="-28" width="80" height="56" />
+              <line class="elec-stroke" x1="-40" y1="0" x2="-22" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="${outStart}" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+              <polygon class="elec-bg" points="-22,-22 -22,22 22,0" stroke-width="${sw}" />
+              ${hysteresis(-8, 0, 0.78)}
+              ${bubble}
+            `;
+        }
+    },
+
+    {
+        id: 'multiplieur',
+        name: 'Multiplieur (×)',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'multiplieur produit modulation demodulation x postbac prepa',
+        defaultProps: { style: 'cercle', label: '', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            {
+                key: 'style', label: 'Style', type: 'select', options: [
+                    { value: 'cercle', label: 'Cercle (×)' },
+                    { value: 'bloc', label: 'Rectangle (×)' }
+                ]
+            },
+            { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: 'k' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: () => ({ x: -40, y: -28, width: 80, height: 56 }),
+        getPins: () => [
+            { id: 'in1', x: -40, y: -20, label: 'Entrée 1' },
+            { id: 'in2', x: -40, y: 20, label: 'Entrée 2' },
+            { id: 'out', x: 40, y: 0, label: 'Sortie' }
+        ],
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            if (p.style === 'bloc') {
+                return `
+                  <rect class="elec-hit" x="-40" y="-28" width="80" height="56" />
+                  <line class="elec-stroke" x1="-40" y1="-20" x2="-22" y2="-20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-40" y1="20" x2="-22" y2="20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="22" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+                  <rect class="elec-bg" x="-22" y="-26" width="44" height="52" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-8" y1="-8" x2="8" y2="8" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-8" y1="8" x2="8" y2="-8" stroke-width="${sw}" />
+                `;
+            }
+            return `
+              <rect class="elec-hit" x="-40" y="-28" width="80" height="56" />
+              <path class="elec-stroke" d="M -40,-20 L -20,-20 L -14,-14" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -40,20 L -20,20 L -14,14" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="20" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+              <circle class="elec-bg" cx="0" cy="0" r="20" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-8" y1="-8" x2="8" y2="8" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-8" y1="8" x2="8" y2="-8" stroke-width="${sw}" />
+            `;
+        }
+    },
+
+    {
+        id: 'sommateur',
+        name: 'Sommateur / Comparateur (bloc)',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'sommateur comparateur asservissement boucle retroaction schema bloc prepa si',
+        defaultProps: { layout: 'boucle', sign2: '−', showSigma: false, label: '', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            {
+                key: 'layout', label: 'Entrées', type: 'select', options: [
+                    { value: 'boucle', label: 'Boucle d\'asservissement (gauche + bas)' },
+                    { value: 'parallele', label: '2 entrées parallèles (gauche)' }
+                ]
+            },
+            {
+                key: 'sign2', label: 'Signe entrée 2', type: 'select', options: [
+                    { value: '−', label: 'Soustracteur (−)' },
+                    { value: '+', label: 'Additionneur (+)' }
+                ]
+            },
+            { key: 'showSigma', label: 'Symbole Σ au centre', type: 'toggle' },
+            { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: '' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: (p) => p?.layout === 'parallele'
+            ? { x: -40, y: -26, width: 80, height: 52 }
+            : { x: -40, y: -24, width: 80, height: 64 },
+        getPins(p) {
+            if (p.layout === 'parallele') {
+                return [
+                    { id: 'in1', x: -40, y: -20, label: 'Entrée 1 (+)' },
+                    { id: 'in2', x: -40, y: 20, label: `Entrée 2 (${p.sign2 || '−'})` },
+                    { id: 'out', x: 40, y: 0, label: 'Sortie' }
+                ];
+            }
+            return [
+                { id: 'in1', x: -40, y: 0, label: 'Consigne (+)' },
+                { id: 'in2', x: 0, y: 40, label: `Retour (${p.sign2 || '−'})` },
+                { id: 'out', x: 40, y: 0, label: 'Sortie' }
+            ];
+        },
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const s2 = p.sign2 === '+' ? '+' : '−';
+            const r = 18;
+            if (p.layout === 'parallele') {
+                const signs = p.showSigma ? `
+                  ${uprightText(0, 0, 'Σ', { fontSize: 16, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-27, -28, '+', { fontSize: 12, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-27, 29, s2, { fontSize: 12, weight: '400', roman: true }, ctx)}
+                ` : `
+                  ${uprightText(-8, -7, '+', { fontSize: 12, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-8, 8, s2, { fontSize: 12, weight: '400', roman: true }, ctx)}
+                `;
+                return `
+                  <rect class="elec-hit" x="-40" y="-26" width="80" height="52" />
+                  <path class="elec-stroke" d="M -40,-20 L -20,-20 L -13,-13" stroke-width="${sw}" />
+                  <path class="elec-stroke" d="M -40,20 L -20,20 L -13,13" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="${r}" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+                  <circle class="elec-bg" cx="0" cy="0" r="${r}" stroke-width="${sw}" />
+                  ${signs}
+                `;
+            }
+            const signs = p.showSigma ? `
+              ${uprightText(0, 0, 'Σ', { fontSize: 16, weight: '400', roman: true }, ctx)}
+              ${uprightText(-25, -10, '+', { fontSize: 12, weight: '400', roman: true }, ctx)}
+              ${uprightText(11, 27, s2, { fontSize: 12, weight: '400', roman: true }, ctx)}
+            ` : `
+              ${uprightText(-9, 0, '+', { fontSize: 12.5, weight: '400', roman: true }, ctx)}
+              ${uprightText(0, 9.5, s2, { fontSize: 12.5, weight: '400', roman: true }, ctx)}
+            `;
+            return `
+              <rect class="elec-hit" x="-40" y="-24" width="80" height="64" />
+              <line class="elec-stroke" x1="-40" y1="0" x2="${-r}" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="0" y1="${r}" x2="0" y2="40" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="${r}" y1="0" x2="40" y2="0" stroke-width="${sw}" />
+              <circle class="elec-bg" cx="0" cy="0" r="${r}" stroke-width="${sw}" />
+              ${signs}
             `;
         }
     },
@@ -1871,6 +2516,183 @@ export const CATALOG = [
               <rect class="elec-bg" x="-22" y="-26" width="44" height="52" stroke-width="${sw}" />
               ${uprightText(0, 0, iecSymbol, { fontSize: 16, weight: '400', roman: true }, ctx)}
               ${bubble}
+            `;
+        }
+    },
+
+    {
+        id: 'bascule',
+        name: 'Bascule (D, JK, RS, T)',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'bascule flip flop d jk rs t horloge clk numerique sequentiel sti2d postbac',
+        defaultProps: { kind: 'D', fallingEdge: false, showSetReset: false, label: '', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            {
+                key: 'kind', label: 'Type de bascule', type: 'select', options: [
+                    { value: 'D', label: 'Bascule D' },
+                    { value: 'JK', label: 'Bascule JK' },
+                    { value: 'RS', label: 'Bascule RS' },
+                    { value: 'T', label: 'Bascule T' }
+                ]
+            },
+            { key: 'fallingEdge', label: 'Front descendant (bulle CLK)', type: 'toggle', showIf: p => p.kind !== 'RS' },
+            { key: 'showSetReset', label: 'Entrées asynchrones S / R', type: 'toggle' },
+            { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: 'B_1' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: (p) => ({
+            x: -60,
+            y: p?.showSetReset ? -60 : -38,
+            width: 120,
+            height: p?.showSetReset ? 120 : 76
+        }),
+        getPins(p) {
+            const kind = p.kind || 'D';
+            const pins = [];
+            if (kind === 'JK') {
+                pins.push(
+                    { id: 'J', x: -60, y: -20, label: 'Entrée J' },
+                    { id: 'clk', x: -60, y: 0, label: 'Horloge (CLK)' },
+                    { id: 'K', x: -60, y: 20, label: 'Entrée K' }
+                );
+            } else if (kind === 'RS') {
+                pins.push(
+                    { id: 'S', x: -60, y: -20, label: 'Set (S)' },
+                    { id: 'R', x: -60, y: 20, label: 'Reset (R)' }
+                );
+            } else {
+                pins.push(
+                    { id: kind, x: -60, y: -20, label: `Entrée ${kind}` },
+                    { id: 'clk', x: -60, y: 20, label: 'Horloge (CLK)' }
+                );
+            }
+            pins.push(
+                { id: 'Q', x: 60, y: -20, label: 'Sortie Q' },
+                { id: 'Qn', x: 60, y: 20, label: 'Sortie Q̄' }
+            );
+            if (p.showSetReset) {
+                pins.push(
+                    { id: 'set', x: 0, y: -60, label: 'Set asynchrone (S)' },
+                    { id: 'reset', x: 0, y: 60, label: 'Reset asynchrone (R)' }
+                );
+            }
+            return pins;
+        },
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const kind = p.kind || 'D';
+            const hasClk = kind !== 'RS';
+            const clkY = kind === 'JK' ? 0 : 20;
+            const clkEnd = p.fallingEdge ? -48 : -40;
+            const clkSvg = hasClk ? `
+              <line class="elec-stroke" x1="-60" y1="${clkY}" x2="${clkEnd}" y2="${clkY}" stroke-width="${sw}" />
+              ${p.fallingEdge ? `<circle class="elec-bg" cx="-44" cy="${clkY}" r="4" stroke-width="${sw}" />` : ''}
+              <path class="elec-stroke" d="M -40,${clkY - 5.5} L -31,${clkY} L -40,${clkY + 5.5}" stroke-width="${(sw * 0.85).toFixed(2)}" />
+            ` : '';
+            let leftSvg = '';
+            if (kind === 'JK') {
+                leftSvg = `
+                  <line class="elec-stroke" x1="-60" y1="-20" x2="-40" y2="-20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-60" y1="20" x2="-40" y2="20" stroke-width="${sw}" />
+                  ${uprightText(-29, -20, 'J', { fontSize: 13, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-29, 20, 'K', { fontSize: 13, weight: '400', roman: true }, ctx)}
+                `;
+            } else if (kind === 'RS') {
+                leftSvg = `
+                  <line class="elec-stroke" x1="-60" y1="-20" x2="-40" y2="-20" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="-60" y1="20" x2="-40" y2="20" stroke-width="${sw}" />
+                  ${uprightText(-29, -20, 'S', { fontSize: 13, weight: '400', roman: true }, ctx)}
+                  ${uprightText(-29, 20, 'R', { fontSize: 13, weight: '400', roman: true }, ctx)}
+                `;
+            } else {
+                leftSvg = `
+                  <line class="elec-stroke" x1="-60" y1="-20" x2="-40" y2="-20" stroke-width="${sw}" />
+                  ${uprightText(-29, -20, kind, { fontSize: 13, weight: '400', roman: true }, ctx)}
+                `;
+            }
+            const srSvg = p.showSetReset ? `
+              <line class="elec-stroke" x1="0" y1="-60" x2="0" y2="-36" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="0" y1="36" x2="0" y2="60" stroke-width="${sw}" />
+              ${uprightText(0, -25, 'S', { fontSize: 11.5, weight: '400', roman: true }, ctx)}
+              ${uprightText(0, 25, 'R', { fontSize: 11.5, weight: '400', roman: true }, ctx)}
+            ` : '';
+            return `
+              <rect class="elec-hit" x="-60" y="${p.showSetReset ? -60 : -38}" width="120" height="${p.showSetReset ? 120 : 76}" />
+              <rect class="elec-bg" x="-40" y="-36" width="80" height="72" rx="2" stroke-width="${sw}" />
+              ${leftSvg}
+              ${clkSvg}
+              <line class="elec-stroke" x1="40" y1="-20" x2="60" y2="-20" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="48" y1="20" x2="60" y2="20" stroke-width="${sw}" />
+              <circle class="elec-bg" cx="44" cy="20" r="4" stroke-width="${sw}" />
+              ${uprightText(28, -20, 'Q', { fontSize: 13, weight: '400', roman: true }, ctx)}
+              ${uprightText(28, 20, 'Q̄', { fontSize: 13, weight: '400', roman: true }, ctx)}
+              ${srSvg}
+            `;
+        }
+    },
+
+    {
+        id: 'convertisseur-can-cna',
+        name: 'Convertisseur CAN / CNA',
+        category: 'electronique',
+        isDipole: false,
+        defaultLabelPos: 'top',
+        keywords: 'convertisseur can cna adc dac analogique numerique echantillonnage sti2d postbac',
+        defaultProps: { kind: 'CAN', notation: 'AN', showClock: false, label: '', labelPos: 'top', blankStudent: false },
+        propSchema: [
+            {
+                key: 'kind', label: 'Sens de conversion', type: 'select', options: [
+                    { value: 'CAN', label: 'CAN (Analogique → Numérique)' },
+                    { value: 'CNA', label: 'CNA (Numérique → Analogique)' }
+                ]
+            },
+            {
+                key: 'notation', label: 'Notation interne', type: 'select', options: [
+                    { value: 'AN', label: 'Lettres (A / N)' },
+                    { value: 'sym', label: 'Symboles (~ / #)' }
+                ]
+            },
+            { key: 'showClock', label: 'Entrée horloge (CLK)', type: 'toggle' },
+            { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: 'CAN' },
+            { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
+        ],
+        getBBox: (p) => ({
+            x: -60,
+            y: -28,
+            width: 120,
+            height: p?.showClock ? 68 : 56
+        }),
+        getPins(p) {
+            const pins = [
+                { id: 'in', x: -60, y: 0, label: p.kind === 'CNA' ? 'Entrée numérique' : 'Entrée analogique' },
+                { id: 'out', x: 60, y: 0, label: p.kind === 'CNA' ? 'Sortie analogique' : 'Sortie numérique' }
+            ];
+            if (p.showClock) {
+                pins.push({ id: 'clk', x: 0, y: 40, label: 'Horloge (CLK)' });
+            }
+            return pins;
+        },
+        render(p, uid, ctx = {}) {
+            const sw = ctx.strokeWidth || 2;
+            const isCna = p.kind === 'CNA';
+            const useSym = p.notation === 'sym';
+            const leftSym = isCna ? (useSym ? '#' : 'N') : (useSym ? '~' : 'A');
+            const rightSym = isCna ? (useSym ? '~' : 'A') : (useSym ? '#' : 'N');
+            const clkSvg = p.showClock ? `
+              <line class="elec-stroke" x1="0" y1="26" x2="0" y2="40" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -5,26 L 0,19 L 5,26" stroke-width="${(sw * 0.85).toFixed(2)}" />
+            ` : '';
+            return `
+              <rect class="elec-hit" x="-60" y="-28" width="120" height="${p.showClock ? 68 : 56}" />
+              <line class="elec-stroke" x1="-60" y1="0" x2="-40" y2="0" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="40" y1="0" x2="60" y2="0" stroke-width="${sw}" />
+              <rect class="elec-bg" x="-40" y="-26" width="80" height="52" rx="2" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="-40" y1="26" x2="40" y2="-26" stroke-width="${(sw * 0.85).toFixed(2)}" />
+              ${uprightText(-18, -10, leftSym, { fontSize: 15, weight: '400', roman: true }, ctx)}
+              ${uprightText(18, 10, rightSym, { fontSize: 15, weight: '400', roman: true }, ctx)}
+              ${clkSvg}
             `;
         }
     }

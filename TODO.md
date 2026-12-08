@@ -35,7 +35,6 @@
 # Schemas
     ajouter une icone différente pour les pws
 # électricité
-    mettre des petits ponts optionnels la ou les fils se croisent
     flip flops, hysteresis...
 
 

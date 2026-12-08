@@ -436,7 +436,7 @@ export function createInteractionsController(ctx) {
         if (!el || el.locked) return;
 
         if (hit.kind === 'component') {
-            if (el.type === 'interrupteur' || el.type === 'bouton-poussoir') {
+            if (el.type === 'interrupteur' || el.type === 'bouton-poussoir' || el.type === 'relais') {
                 store.pushHistory();
                 el.props.closed = !el.props.closed;
                 ctx.renderScene();

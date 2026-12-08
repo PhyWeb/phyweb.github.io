@@ -27,7 +27,7 @@ import { TEMPLATES, buildTemplateScene } from '../../applets/electricite/templat
 
 describe('Applet Schémas électriques — Catalogue & Symboles normalisés', () => {
     it('valide tous les symboles du catalogue, leurs catégories, bornes sur grille et rendus SVG', () => {
-        assert.ok(CATALOG.length >= 30, `Attendu >= 30 symboles, obtenu ${CATALOG.length}`);
+        assert.ok(CATALOG.length >= 45, `Attendu >= 45 symboles, obtenu ${CATALOG.length}`);
         const validCats = new Set(CATEGORIES.map(c => c.id));
         const seen = new Set();
 
@@ -51,6 +51,64 @@ describe('Applet Schémas électriques — Catalogue & Symboles normalisés', ()
 
             const svg = def.render(def.defaultProps || {}, `test_${def.id}`, { strokeWidth: 2, strokeColor: '#0f172a', rotation: 0 });
             assert.ok(typeof svg === 'string' && svg.trim().length > 0, `Rendu SVG vide pour ${def.id}`);
+            const textTags = svg.match(/<text\b[^>]*>/g) || [];
+            for (const tag of textTags) {
+                assert.ok(tag.includes('stroke="none"'), `Texte sans stroke="none" dans ${def.id} : ${tag}`);
+                assert.ok(tag.includes('font-weight="400"'), `Texte en gras non voulu dans ${def.id} : ${tag}`);
+            }
+        }
+    });
+
+    it('valide les variantes avancées (Trigger de Schmitt, Bascules, CAN/CNA, Relais, Puissance, Moteur/Disjoncteur)', () => {
+        const cases = [
+            ['trigger-schmitt', { mode: 'buffer', style: 'triangle' }, 2],
+            ['trigger-schmitt', { mode: 'inv', style: 'iec' }, 2],
+            ['trigger-schmitt', { mode: 'comp', style: 'triangle', invertInputs: true }, 3],
+            ['trigger-schmitt', { mode: 'comp', style: 'iec', invertInputs: false }, 3],
+            ['bascule', { kind: 'D', fallingEdge: true, showSetReset: false }, 4],
+            ['bascule', { kind: 'JK', fallingEdge: false, showSetReset: true }, 7],
+            ['bascule', { kind: 'RS', showSetReset: false }, 4],
+            ['bascule', { kind: 'T', fallingEdge: true, showSetReset: true }, 6],
+            ['convertisseur-can-cna', { kind: 'CAN', notation: 'AN', showClock: false }, 2],
+            ['convertisseur-can-cna', { kind: 'CNA', notation: 'sym', showClock: true }, 3],
+            ['sommateur', { layout: 'boucle', sign2: '−', showSigma: true }, 3],
+            ['sommateur', { layout: 'parallele', sign2: '+', showSigma: false }, 3],
+            ['multiplieur', { style: 'cercle' }, 3],
+            ['multiplieur', { style: 'bloc' }, 3],
+            ['relais', { closed: false }, 4],
+            ['relais', { closed: true }, 4],
+            ['moteur', { kind: 'MDC' }, 2],
+            ['moteur', { kind: 'MAC' }, 2],
+            ['moteur', { kind: 'M3' }, 2],
+            ['haut-parleur', { variant: 'sonnerie' }, 2],
+            ['interrupteur', { variant: 'disjoncteur', closed: false }, 2],
+            ['cellule-pv', { showPolarity: true }, 2],
+            ['microphone', {}, 2],
+            ['antenne', {}, 1],
+            ['quartz', {}, 2],
+            ['diode-schottky', { filled: true }, 2],
+            ['thyristor', { filled: false }, 3],
+            ['triac', { filled: true }, 3],
+            ['igbt', { showCircle: true }, 3],
+            ['optocoupleur', {}, 4]
+        ];
+
+        for (const [id, props, expectedPins] of cases) {
+            const def = getCatalogItem(id);
+            assert.ok(def, `Symbole manquant dans le catalogue : ${id}`);
+            const pins = def.getPins(props, 0);
+            assert.equal(pins.length, expectedPins, `Nombre de bornes inattendu pour ${id}`);
+            for (const pin of pins) {
+                assert.equal(Math.abs(pin.x % GRID_SIZE), 0, `Borne ${id}.${pin.id} x=${pin.x} hors grille`);
+                assert.equal(Math.abs(pin.y % GRID_SIZE), 0, `Borne ${id}.${pin.id} y=${pin.y} hors grille`);
+            }
+            const svg = def.render(props, `var_${id}`, { strokeWidth: 2, strokeColor: '#0f172a', rotation: 0 });
+            assert.ok(svg.trim().length > 0, `SVG vide pour ${id}`);
+            const textTags = svg.match(/<text\b[^>]*>/g) || [];
+            for (const tag of textTags) {
+                assert.ok(tag.includes('stroke="none"'), `Texte sans stroke="none" dans ${id}`);
+                assert.ok(tag.includes('font-weight="400"'), `Texte en gras non voulu dans ${id}`);
+            }
         }
     });
 
