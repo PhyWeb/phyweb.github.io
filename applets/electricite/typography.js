@@ -37,7 +37,7 @@ const ROMAN_WORDS = new Set([
     'V', 'A', 'mA', 'µA', 'uA', 'nA', 'kA', 'mV', 'kV', 'MV',
     'Ω', 'kΩ', 'MΩ', 'mΩ', 'F', 'mF', 'µF', 'uF', 'nF', 'pF',
     'H', 'mH', 'µH', 'uH', 'W', 'mW', 'kW', 'Hz', 'kHz', 'MHz', 'GHz',
-    's', 'ms', 'µs', 'ns', 'dB', 'rad', 'VA', 'Wh', 'kWh',
+    's', 'ms', 'µs', 'ns', 'dB', 'rad', 'VA', 'var', 'Wh', 'kWh', 'J', 'kJ', 'MJ', 'mS', 'µS', 'N', 'Pa', 'kPa',
     'COM', 'OFF', 'ON', 'DC', 'AC', 'GBF', 'GND', 'VCC', 'VDD', 'VSS',
     'IN', 'OUT', 'NO', 'NF', 'NC', 'CH1', 'CH2', 'Y1', 'Y2', 'LED', 'DEL', 'LDR', 'CTN', 'CTP', 'ALI', 'AO',
     'cos', 'sin', 'tan', 'max', 'min', 'eff', 'rms', 'eq', 'th', 'cc', 'moy', 'int', 'ext', 'tot'
@@ -76,11 +76,11 @@ export function parseMathTokens(line) {
                     continue;
                 }
             }
-            // Capture compacte : lettres/chiffres/signes courts (ex: _AB, _1, ^-, ^+, ^2)
+            // Capture compacte : lettres/chiffres/signes courts (ex: _AB, _1, ^-, ^+, ^2, ^-3, ^-t)
             let j = i + 1;
             if (next === '+' || next === '-' || next === '−') {
                 j++;
-                while (j < src.length && /[0-9]/.test(src[j])) j++;
+                while (j < src.length && /[A-Za-z0-9À-ÿα-ωΑ-Ω]/.test(src[j])) j++;
             } else {
                 while (j < src.length && /[A-Za-z0-9À-ÿα-ωΑ-Ω]/.test(src[j])) j++;
             }

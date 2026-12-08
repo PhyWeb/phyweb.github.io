@@ -330,6 +330,58 @@ describe('Applet Schémas électriques — Typographie mathématique & Store .pw
 
         assert.equal(sanitizeFilename('Circuit RC (charge)'), 'Circuit-RC-(charge)');
     });
+
+    it('préserve groupId à la découpe de fil, sanitise settings/labels dans importJSON et gère e^-t + unités SI', () => {
+        // 1. splitWireForComponent conserve groupId et nettoie les groupes orphelins
+        const store = new CircuitStore();
+        const w = store.addWireSegment(0, 0, 200, 0);
+        const l = store.addLoop(100, 80);
+        store.setSelection([{ kind: 'wire', id: w.id }, { kind: 'loop', id: l.id }]);
+        const gid = store.groupSelected();
+        assert.ok(gid);
+        store.addComponent('resistor', 100, 0);
+        assert.equal(store.scene.wires.length, 2);
+        assert.equal(store.scene.wires[0].groupId, gid);
+        assert.equal(store.scene.wires[1].groupId, gid);
+
+        // Si le dipôle remplace toute la longueur du fil (0 segment), le groupe orphelin de l est nettoyé
+        const storeExact = new CircuitStore();
+        const wExact = storeExact.addWireSegment(0, 0, 80, 0);
+        const lExact = storeExact.addLoop(40, 60);
+        storeExact.setSelection([{ kind: 'wire', id: wExact.id }, { kind: 'loop', id: lExact.id }]);
+        storeExact.groupSelected();
+        storeExact.addComponent('resistor', 40, 0);
+        assert.equal(storeExact.scene.wires.length, 0);
+        assert.equal(lExact.groupId, undefined);
+
+        // 2. Typographie : e^-t et unités SI romaines (J, N, Pa)
+        assert.deepEqual(parseMathTokens('e^-t'), [
+            { text: 'e', kind: 'normal' },
+            { text: '-t', kind: 'sup' }
+        ]);
+        const latexUnits = renderMathLineTspans('E = 10 J + 5 N', 16, { fontStyle: 'latex' });
+        assert.ok(latexUnits.includes('<tspan font-style="italic">E</tspan>'));
+        assert.ok(!latexUnits.includes('<tspan font-style="italic">J</tspan>'));
+        assert.ok(!latexUnits.includes('<tspan font-style="italic">N</tspan>'));
+
+        // 3. importJSON sanitise settings et aligne fontSize des labels sur settings.fontSize
+        const storeImp = new CircuitStore();
+        storeImp.importJSON(JSON.stringify({
+            app: 'PhyWeb-Electricite',
+            version: 1,
+            settings: { theme: 'invalide', strokeWidth: -5, fontSize: 200, fontStyle: 'bad', resistorStyle: 'zigzag' },
+            components: [],
+            wires: [],
+            labels: [{ text: 'Test', x: 10, y: 20 }]
+        }));
+        assert.equal(storeImp.scene.settings.theme, 'pedago');
+        assert.equal(storeImp.scene.settings.strokeWidth, 0.5);
+        assert.equal(storeImp.scene.settings.fontSize, 32);
+        assert.equal(storeImp.scene.settings.fontStyle, 'sans');
+        assert.equal(storeImp.scene.settings.resistorStyle, 'zigzag');
+        assert.equal(storeImp.scene.labels[0].fontSize, 32);
+        assert.equal(storeImp.scene.labels[0].align, 'left');
+    });
 });
 
 describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {

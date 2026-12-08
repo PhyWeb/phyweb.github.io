@@ -1,5 +1,5 @@
 // Panneau de propriétés à droite (Inspecteur : Scène, Multi-sélection, Composant, Fil, Tension, Maille, Légende)
-import { getCatalogItem, COMPONENT_COLOR_PRESETS } from '../catalog.js';
+import { getCatalogItem } from '../catalog.js';
 import { ELEC_SYMBOLS } from '../typography.js';
 import { normalizeAngle } from '../geometry.js';
 
@@ -236,7 +236,7 @@ export function createInspectorController(ctx) {
         const allLocked = entries.every(e => Boolean(e.el.locked));
         const isSingleGroup = store.isSingleGroupSelected();
         const hasGrouped = store.hasGroupedSelection();
-        const alignableCount = entries.filter(e => !e.el.locked && (e.kind === 'component' || e.kind === 'loop' || e.kind === 'label')).length;
+        const alignableCount = entries.filter(e => !e.el.locked).length;
         const alignDis = alignableCount < 2 ? 'disabled' : '';
         const distDis = alignableCount < 3 ? 'disabled' : '';
         inspectorTitleEl.innerHTML = `<i class="fas fa-object-group mr-1"></i> ${isSingleGroup ? 'Groupe' : 'Sélection'} (${entries.length})`;

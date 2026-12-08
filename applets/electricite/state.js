@@ -301,11 +301,13 @@ export class CircuitStore {
             color: orig.color || '',
             width: orig.width || 0,
             dashed: Boolean(orig.dashed),
+            ...(orig.groupId ? { groupId: orig.groupId } : {}),
             currentArrow: i === 0 && orig.currentArrow?.enabled
                 ? JSON.parse(JSON.stringify(orig.currentArrow))
                 : { enabled: false, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false }
         }));
         this.scene.wires.splice(idx, 1, ...replacements);
+        this._cleanupOrphanGroups();
         return true;
     }
 
@@ -562,22 +564,6 @@ export class CircuitStore {
         return this._cloneWithOffset(this.clipboard, dx, dy);
     }
 
-    moveComponentZOrder(id, direction) {
-        const arr = this.scene.components;
-        const idx = arr.findIndex(c => c.id === id);
-        if (idx === -1) return false;
-        let newIdx = idx;
-        if (direction === 'front') newIdx = arr.length - 1;
-        else if (direction === 'back') newIdx = 0;
-        else if (direction === 'forward') newIdx = Math.min(arr.length - 1, idx + 1);
-        else if (direction === 'backward') newIdx = Math.max(0, idx - 1);
-        if (newIdx === idx) return false;
-        this.pushHistory();
-        const [item] = arr.splice(idx, 1);
-        arr.splice(newIdx, 0, item);
-        return true;
-    }
-
     clearAll() {
         const hasAny = ELEMENT_KINDS.some(k => this._collectionFor(k).length > 0);
         if (!hasAny) return false;
@@ -698,6 +684,19 @@ export class CircuitStore {
                 color: typeof l.color === 'string' ? l.color : ''
             }));
 
+        const rawSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {};
+        const defSettings = createDefaultSettings();
+        const settings = {
+            theme: rawSettings.theme === 'bw' ? 'bw' : 'pedago',
+            strokeWidth: Math.max(0.5, Math.min(6, num(rawSettings.strokeWidth, defSettings.strokeWidth))),
+            fontStyle: ['sans', 'serif', 'latex'].includes(rawSettings.fontStyle) ? rawSettings.fontStyle : defSettings.fontStyle,
+            fontSize: Math.max(10, Math.min(32, num(rawSettings.fontSize, defSettings.fontSize))),
+            resistorStyle: rawSettings.resistorStyle === 'zigzag' ? 'zigzag' : 'iec',
+            inductorStyle: rawSettings.inductorStyle === 'iec' ? 'iec' : 'loops',
+            aliStyle: rawSettings.aliStyle === 'european' ? 'european' : 'triangle',
+            wireCrossings: rawSettings.wireCrossings === 'bridge' ? 'bridge' : 'none'
+        };
+
         const labels = (Array.isArray(parsed.labels) ? parsed.labels : [])
             .filter(l => l && typeof l === 'object')
             .map(l => {
@@ -709,16 +708,20 @@ export class CircuitStore {
                     text: String(l.text ?? ''),
                     x: lx,
                     y: ly,
-                    fontSize: num(l.fontSize, 16),
+                    fontSize: Math.max(8, Math.min(64, num(l.fontSize, settings.fontSize))),
+                    color: typeof l.color === 'string' ? l.color : '',
+                    bold: Boolean(l.bold),
+                    italic: Boolean(l.italic),
+                    align: l.align === 'center' || l.align === 'right' ? l.align : 'left',
+                    bgEnabled: Boolean(l.bgEnabled),
+                    bgColor: typeof l.bgColor === 'string' && l.bgColor ? l.bgColor : '#ffffff',
+                    borderEnabled: Boolean(l.borderEnabled),
+                    showLeader: Boolean(l.showLeader),
                     targetX: num(l.targetX, lx - 40),
-                    targetY: num(l.targetY, ly + 24)
+                    targetY: num(l.targetY, ly + 24),
+                    arrowHead: l.arrowHead !== false
                 };
             });
-
-        const settings = {
-            ...createDefaultSettings(),
-            ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
-        };
 
         this.pushHistory();
         this.scene = {

@@ -1,6 +1,6 @@
 # Audit provisoire — Applet Schémas électriques (`applets/electricite/`)
 
-> Document de travail provisoire listant les points restants issus de l’audit (toute la section **1** — 1.1, 1.2 et 1.3 — a été corrigée).
+> Document de travail provisoire listant les points restants issus de l’audit (les sections **1** et **2** ont été entièrement corrigées).
 
 ---
 
@@ -16,7 +16,7 @@
 
 ---
 
-## 2. Bugs fonctionnels & interactions
+## 2. Bugs fonctionnels & interactions *(terminé)*
 
 - [x] **Rognage (clipping) des étiquettes longues à l’export SVG / PNG / PDF** (`applets/electricite/catalog.js`, `applets/electricite/export.js`)
 
@@ -26,13 +26,7 @@
 
 - [x] **Édition en ligne (`openInlineTextEditor`), menu contextuel & `pointercancel`** (`applets/electricite/modules/interactions.js`, `drawer.js`, `style.css`)
 
-- [ ] **Bugs mineurs & nettoyage**
-  - `splitWireForComponent` (`applets/electricite/state.js` L288-L310) : conserver `orig.groupId` sur les segments issus de la découpe et appeler `_cleanupOrphanGroups()`.
-  - `createDrawerGhost` (`applets/electricite/modules/drawer.js` L201) : passer `resistorStyle`, `inductorStyle`, `aliStyle` au rendu du fantôme.
-  - Alignement / distribution (`applets/electricite/main.js` L254-L298 & `inspector.js` L250-L267) : soit prendre en charge `wire` et `voltage`, soit masquer/désactiver les boutons quand moins de 2 éléments alignables sont sélectionnés.
-  - Exports rapides (`applets/electricite/modules/io.js` L72-L108) : vérifier `hasSceneData()` avant Copier / PNG / SVG (comme `openExportModal`).
-  - Typographie & `importJSON` (`applets/electricite/typography.js` L36-L86, `state.js` L681-L702) : supporter des exposants/indices négatifs suivis de lettres (ex. `e^-t`) ou clarifier la syntaxe, compléter `ROMAN_WORDS` (`J`, `S`, `N`), aligner `fontSize` par défaut à `18` / `settings.fontSize` et sanitiser `settings` dans `importJSON`.
-  - Supprimer le code mort : `moveComponentZOrder` (`state.js` L545) et l’import inutilisé `COMPONENT_COLOR_PRESETS` (`inspector.js` L2).
+- [x] **Bugs mineurs & nettoyage** (`state.js`, `typography.js`, `drawer.js`, `main.js`, `inspector.js`, `io.js`)
 
 ---
 

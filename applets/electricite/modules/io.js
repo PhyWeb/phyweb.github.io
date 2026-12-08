@@ -70,6 +70,10 @@ export function createIOController(ctx) {
     }
 
     async function handleCopyPNG() {
+        if (!hasSceneData()) {
+            notify("Ajoutez au moins un élément avant d'exporter.");
+            return;
+        }
         try {
             const blob = await renderSceneToPNGBlob(store.scene, { scale: 3, transparent: editor.transparentExport });
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -81,6 +85,10 @@ export function createIOController(ctx) {
     }
 
     async function handleExportPNG() {
+        if (!hasSceneData()) {
+            notify("Ajoutez au moins un élément avant d'exporter.");
+            return;
+        }
         try {
             const blob = await renderSceneToPNGBlob(store.scene, { scale: 3, transparent: editor.transparentExport });
             const filename = `${sanitizeFilename(store.scene.title)}.png`;
@@ -93,6 +101,10 @@ export function createIOController(ctx) {
     }
 
     function handleExportSVG() {
+        if (!hasSceneData()) {
+            notify("Ajoutez au moins un élément avant d'exporter.");
+            return;
+        }
         const svg = buildStandaloneSVG(store.scene, { transparent: editor.transparentExport });
         const filename = `${sanitizeFilename(store.scene.title)}.svg`;
         downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);

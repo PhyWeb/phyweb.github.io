@@ -196,9 +196,21 @@ export function createDrawerController(ctx) {
         const pad = 10;
         const w = Math.max(48, Math.min(130, (bb.width + pad * 2) * editor.zoom));
         const h = Math.max(40, Math.min(110, (bb.height + pad * 2) * editor.zoom));
+        const settings = store.scene.settings || {};
+        const ghostCtx = {
+            strokeColor: '#0f172a',
+            strokeWidth: 2,
+            fontStyle: settings.fontStyle || 'sans',
+            resistorStyle: settings.resistorStyle || 'iec',
+            inductorStyle: settings.inductorStyle || 'loops',
+            aliStyle: settings.aliStyle || 'triangle',
+            rotation: 0,
+            flipX: false,
+            flipY: false
+        };
         const el = document.createElement('div');
         el.className = 'drawer-drag-ghost';
-        el.innerHTML = `<svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}" stroke="#0f172a" color="#0f172a">${def.render(def.defaultProps || {}, 'ghost', { strokeColor: '#0f172a', strokeWidth: 2, fontStyle: store.scene.settings?.fontStyle || 'sans' })}</svg>`;
+        el.innerHTML = `<svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}" stroke="#0f172a" color="#0f172a">${def.render(def.defaultProps || {}, 'ghost', ghostCtx)}</svg>`;
         document.body.appendChild(el);
         return el;
     }
