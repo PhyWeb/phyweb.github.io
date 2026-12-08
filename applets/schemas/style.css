@@ -134,66 +134,6 @@
     pointer-events: none;
 }
 
-.stage-delete-pill {
-    position: absolute;
-    left: 50%;
-    bottom: 10px;
-    transform: translateX(-50%) translateY(10px);
-    z-index: 15;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 18px;
-    border-radius: 999px;
-    background: rgba(254, 226, 226, 0.96);
-    color: #b91c1c;
-    border: 1.5px dashed #ef4444;
-    font-size: 0.8rem;
-    font-weight: 700;
-    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.16);
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.14s ease, transform 0.14s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.schemas-stage.is-show-delete-pill .stage-delete-pill {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
-}
-
-.stage-delete-pill.is-hot {
-    background: rgba(220, 38, 38, 0.96);
-    color: #ffffff;
-    border: 1.5px solid #991b1b;
-    transform: translateX(-50%) translateY(-2px) scale(1.06);
-    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.34);
-}
-
-.drawer-delete-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(220, 38, 38, 0.9);
-    color: #ffffff;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    font-size: 0.95rem;
-    font-weight: 700;
-    z-index: 20;
-    pointer-events: none;
-}
-
-.schemas-drawer.is-drop-delete {
-    border-top-color: #dc2626;
-}
-
-.schemas-drawer.is-drop-delete .drawer-delete-overlay {
-    display: flex;
-}
-
 /* Contrôles spécifiques chimie (SGH, CCM, accordéons) */
 .sgh-palette {
     display: grid;

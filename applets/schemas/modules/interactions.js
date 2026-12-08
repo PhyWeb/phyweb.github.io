@@ -7,6 +7,7 @@ import {
     snapRotationAngle
 } from '../snapping.js';
 import { getLabelMetrics } from '../export.js';
+import { createDeleteZoneHelper } from '../../../common/diagram/uiHelpers.js';
 
 export function createInteractionsController(ctx) {
     const { store, editor, dom, notify } = ctx;
@@ -395,45 +396,11 @@ export function createInteractionsController(ctx) {
         };
     }
 
-    function isDrawerHidden() {
-        return drawerEl.classList.contains('is-hidden');
-    }
-
-    function isOverDeleteZone(clientX, clientY) {
-        if (!isDrawerHidden()) {
-            const r = drawerEl.getBoundingClientRect();
-            return r.height > 0 && clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-        }
-        if (!stageDeleteZoneEl || !stageEl.classList.contains('is-show-delete-pill')) return false;
-        const r = stageDeleteZoneEl.getBoundingClientRect();
-        if (r.width <= 0 || r.height <= 0) return false;
-        const pad = 12;
-        const stageBottom = stageEl.getBoundingClientRect().bottom;
-        return clientX >= r.left - pad &&
-            clientX <= r.right + pad &&
-            clientY >= r.top - pad &&
-            clientY <= Math.max(r.bottom + pad, stageBottom);
-    }
-
-    function updateDeleteZoneFeedback(clientX, clientY) {
-        if (isDrawerHidden()) {
-            drawerEl.classList.remove('is-drop-delete');
-            stageEl.classList.add('is-show-delete-pill');
-            const over = isOverDeleteZone(clientX, clientY);
-            stageDeleteZoneEl?.classList.toggle('is-hot', over);
-            if (stageDeleteZoneTextEl) {
-                stageDeleteZoneTextEl.textContent = over
-                    ? 'Relâcher ici pour supprimer'
-                    : 'Glisser ici pour supprimer';
-            }
-            return over;
-        }
-        stageEl.classList.remove('is-show-delete-pill');
-        stageDeleteZoneEl?.classList.remove('is-hot');
-        const over = isOverDeleteZone(clientX, clientY);
-        drawerEl.classList.toggle('is-drop-delete', over);
-        return over;
-    }
+    const {
+        isOverDeleteZone,
+        updateDeleteZoneFeedback,
+        clearDeleteZoneFeedback
+    } = createDeleteZoneHelper({ stageEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl });
 
     // =========================================================================
     // INTERACTIONS SOURIS / POINTEUR SUR LE CANVAS SVG
@@ -899,12 +866,7 @@ export function createInteractionsController(ctx) {
         editor.snappedPort = null;
         editor.rotateFeedback = null;
         editor.scaleFeedback = null;
-        drawerEl.classList.remove('is-drop-delete');
-        stageEl.classList.remove('is-show-delete-pill');
-        stageDeleteZoneEl?.classList.remove('is-hot');
-        if (stageDeleteZoneTextEl) {
-            stageDeleteZoneTextEl.textContent = 'Glisser ici pour supprimer';
-        }
+        clearDeleteZoneFeedback();
         stageEl.classList.remove('is-panning');
         if (pointerId !== undefined) {
             try { svgEl.releasePointerCapture(pointerId); } catch (_) {}

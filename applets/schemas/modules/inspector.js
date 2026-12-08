@@ -2,6 +2,12 @@
 import { getCatalogItem, SOLID_STYLE_DEFAULT_COLORS, SGH_OPTIONS } from '../catalog.js';
 import { SGH_PICTOGRAMS } from '../sgh.js';
 import { localToWorld, normalizeAngle } from '../snapping.js';
+import {
+    bindInspectorCollapse,
+    bindSymbolPalette,
+    renderMultiSelectionHTML,
+    bindMultiSelectionControls
+} from '../../../common/diagram/uiHelpers.js';
 
 export const LABEL_SYMBOLS = [
     { ch: '₀', title: 'Indice 0' },
@@ -41,20 +47,7 @@ export const LABEL_SYMBOLS = [
 export function createInspectorController(ctx) {
     const { store, editor, dom, escHtml } = ctx;
     const { inspectorTitleEl, inspectorBodyEl, btnToggleSnap, btnToggleGrid } = dom;
-    const inspectorPanelEl = document.getElementById('inspectorPanel');
-    const btnToggleInspector = document.getElementById('btnToggleInspector');
-
-    function toggleInspectorCollapsed() {
-        if (!inspectorPanelEl) return;
-        const collapsed = inspectorPanelEl.classList.toggle('is-collapsed');
-        if (btnToggleInspector) {
-            btnToggleInspector.setAttribute('aria-expanded', String(!collapsed));
-        }
-    }
-
-    if (btnToggleInspector) {
-        btnToggleInspector.addEventListener('click', toggleInspectorCollapsed);
-    }
+    const toggleInspectorCollapsed = bindInspectorCollapse();
 
     function renderInspector() {
         const entries = store.getSelectedElements();
@@ -138,83 +131,25 @@ export function createInspectorController(ctx) {
         inspectorTitleEl.innerHTML = isSingleGroup
             ? `<i class="fas fa-object-group mr-1"></i> Groupe (${entries.length})`
             : `<i class="fas fa-object-group mr-1"></i> ${entries.length} éléments`;
-        inspectorBodyEl.innerHTML = `
-          <div class="prop-section">
-            <div class="prop-section-title">${isSingleGroup ? 'Groupe' : 'Sélection multiple'}</div>
-            <div style="font-size:0.78rem; color:var(--schemas-muted)">${parts.join(' · ')}</div>
-            <div class="btn-row">
-              <button class="mini-btn" id="btnDupMulti" title="Dupliquer la sélection (Ctrl+D)"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${allLocked ? 'is-warning' : ''}" id="btnLockMulti" title="${allLocked ? 'Déverrouiller (Ctrl+Shift+L)' : 'Verrouiller (Ctrl+Shift+L)'}"><i class="fas ${allLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${allLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelMulti" title="Supprimer la sélection (Suppr)" ${allLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
-            </div>
-            <div class="btn-row">
-              ${!isSingleGroup ? `<button class="mini-btn" id="btnGroupMulti" title="Grouper la sélection (Ctrl+G)"><i class="fas fa-object-group"></i> Grouper</button>` : ''}
-              ${hasGrouped ? `<button class="mini-btn" id="btnUngroupMulti" title="Dégrouper (Ctrl+Shift+G)"><i class="fas fa-object-ungroup"></i> Dégrouper</button>` : ''}
-            </div>
-            ${isSingleGroup ? '<div style="font-size:0.72rem; color:var(--schemas-muted)">Astuce : <kbd>Alt+clic</kbd> sélectionne un élément isolé du groupe.</div>' : ''}
-          </div>
-          ${(nItems + nLbls) >= 2 ? `
-          <div class="prop-section">
-            <div class="prop-section-title">Alignement</div>
-            <div class="btn-row">
-              <button class="mini-btn" data-align="left" title="Aligner à gauche"><i class="fas fa-align-left"></i></button>
-              <button class="mini-btn" data-align="centerX" title="Centrer horizontalement"><i class="fas fa-align-center"></i></button>
-              <button class="mini-btn" data-align="right" title="Aligner à droite"><i class="fas fa-align-right"></i></button>
-            </div>
-            <div class="btn-row">
-              <button class="mini-btn" data-align="top" title="Aligner en haut"><i class="fas fa-arrow-up-to-line"></i> Haut</button>
-              <button class="mini-btn" data-align="centerY" title="Centrer verticalement">Milieu</button>
-              <button class="mini-btn" data-align="bottom" title="Aligner en bas">Bas</button>
-            </div>
-            ${(nItems + nLbls) >= 3 ? `
-            <div class="btn-row" style="margin-top:2px">
-              <button class="mini-btn" data-distribute="horizontal" title="Espacer régulièrement horizontalement"><i class="fas fa-arrows-left-right"></i> Espacer H</button>
-              <button class="mini-btn" data-distribute="vertical" title="Espacer régulièrement verticalement"><i class="fas fa-arrows-up-down"></i> Espacer V</button>
-            </div>` : ''}
-          </div>` : ''}
-          ${nItems > 0 ? `
+        inspectorBodyEl.innerHTML = renderMultiSelectionHTML({
+            allLocked,
+            isSingleGroup,
+            hasGrouped,
+            summaryHtml: `<div style="font-size:0.78rem; color:var(--schemas-muted)">${parts.join(' · ')}</div>`,
+            showGroupHint: true,
+            showAlignSection: (nItems + nLbls) >= 2,
+            showDistribute: (nItems + nLbls) >= 3,
+            extraHtml: nItems > 0 ? `
           <div class="prop-section">
             <div class="prop-section-title">Ordre des calques</div>
             <div class="btn-row">
               <button class="mini-btn" id="btnMultiBack"><i class="fas fa-angles-down"></i> Arrière-plan</button>
               <button class="mini-btn" id="btnMultiFront"><i class="fas fa-angles-up"></i> Premier plan</button>
             </div>
-          </div>` : ''}
-        `;
+          </div>` : ''
+        });
 
-        inspectorBodyEl.querySelector('#btnDupMulti').addEventListener('click', () => {
-            store.duplicateSelected();
-            ctx.renderScene();
-            renderInspector();
-        });
-        inspectorBodyEl.querySelector('#btnLockMulti').addEventListener('click', () => {
-            store.toggleLockSelected();
-            ctx.renderScene();
-            renderInspector();
-        });
-        inspectorBodyEl.querySelector('#btnGroupMulti')?.addEventListener('click', () => {
-            if (store.groupSelected()) {
-                ctx.renderScene();
-                renderInspector();
-            }
-        });
-        inspectorBodyEl.querySelector('#btnUngroupMulti')?.addEventListener('click', () => {
-            if (store.ungroupSelected()) {
-                ctx.renderScene();
-                renderInspector();
-            }
-        });
-        inspectorBodyEl.querySelector('#btnDelMulti').addEventListener('click', () => {
-            store.deleteSelected();
-            ctx.renderScene();
-            renderInspector();
-        });
-        inspectorBodyEl.querySelectorAll('[data-align]').forEach(btn => {
-            btn.addEventListener('click', () => ctx.alignSelectedElements(btn.dataset.align));
-        });
-        inspectorBodyEl.querySelectorAll('[data-distribute]').forEach(btn => {
-            btn.addEventListener('click', () => ctx.distributeSelectedElements(btn.dataset.distribute));
-        });
+        bindMultiSelectionControls(inspectorBodyEl, { store, ctx, renderInspector });
         const btnBack = inspectorBodyEl.querySelector('#btnMultiBack');
         if (btnBack) {
             btnBack.addEventListener('click', () => {
@@ -954,21 +889,19 @@ export function createInspectorController(ctx) {
         ta.addEventListener('change', () => { taHistoryPushed = false; });
         ta.addEventListener('blur', () => { taHistoryPushed = false; });
 
-        inspectorBodyEl.querySelectorAll('.symbol-btn').forEach(btn => {
-            btn.addEventListener('mousedown', (ev) => ev.preventDefault());
-            btn.addEventListener('click', () => {
-                const sym = btn.dataset.symbol || '';
-                const start = ta.selectionStart ?? ta.value.length;
-                const end = ta.selectionEnd ?? ta.value.length;
+        bindSymbolPalette(inspectorBodyEl, () => ta, {
+            buttonSelector: '.symbol-btn',
+            dataKey: 'symbol',
+            onInsert: (inp, sym, start, end) => {
                 store.pushHistory();
                 taHistoryPushed = false;
-                ta.value = ta.value.slice(0, start) + sym + ta.value.slice(end);
-                lbl.text = ta.value;
+                inp.value = inp.value.slice(0, start) + sym + inp.value.slice(end);
+                lbl.text = inp.value;
                 ctx.renderScene();
-                ta.focus();
+                inp.focus();
                 const pos = start + sym.length;
-                ta.setSelectionRange(pos, pos);
-            });
+                inp.setSelectionRange(pos, pos);
+            }
         });
 
         const inpFs = inspectorBodyEl.querySelector('#inpFontSize');

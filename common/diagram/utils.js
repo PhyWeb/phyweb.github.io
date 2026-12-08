@@ -36,6 +36,77 @@ export function sanitizeFilename(title, fallback = 'schema-phyweb') {
 }
 
 /**
+ * Ramène un angle dans l'intervalle ]-180, 180].
+ */
+export function normalizeAngle(deg) {
+    let a = ((Number(deg) || 0) % 360 + 360) % 360;
+    if (a > 180) a -= 360;
+    if (Math.abs(a + 180) < 1e-6) a = 180;
+    return Math.abs(a) < 1e-6 ? 0 : Math.round(a * 100) / 100;
+}
+
+/**
+ * Transforme un point local (lx, ly) d'un élément (x, y, rotation, scale, flipX, flipY) vers la scène.
+ */
+export function localToWorld(item, lx, ly, { round = false } = {}) {
+    const scale = item.scale ?? 1;
+    const fx = item.flipX ? -1 : 1;
+    const fy = item.flipY ? -1 : 1;
+    const rad = ((item.rotation ?? 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const sx = lx * scale * fx;
+    const sy = ly * scale * fy;
+
+    const wx = item.x + sx * cos - sy * sin;
+    const wy = item.y + sx * sin + sy * cos;
+
+    if (!round) return { x: wx, y: wy };
+    const clean = (v) => {
+        const out = Math.abs(v - Math.round(v)) < 1e-4 ? Math.round(v) : Math.round(v * 100) / 100;
+        return Object.is(out, -0) ? 0 : out;
+    };
+    return { x: clean(wx), y: clean(wy) };
+}
+
+/**
+ * Teste l'intersection de deux boîtes englobantes { minX, minY, maxX, maxY }.
+ */
+export function rectsIntersect(a, b) {
+    return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
+}
+
+/**
+ * Calcule les décalages { dx, dy } pour aligner >= 2 boîtes englobantes selon `mode`
+ * ('left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom').
+ */
+export function computeAlignmentDeltas(entries, mode) {
+    const result = new Map();
+    if (!Array.isArray(entries) || entries.length < 2) return result;
+
+    const minX = Math.min(...entries.map(e => e.b.minX));
+    const maxX = Math.max(...entries.map(e => e.b.maxX));
+    const minY = Math.min(...entries.map(e => e.b.minY));
+    const maxY = Math.max(...entries.map(e => e.b.maxY));
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+
+    for (const { id, b } of entries) {
+        let dx = 0;
+        let dy = 0;
+        if (mode === 'left') dx = minX - b.minX;
+        else if (mode === 'centerX') dx = midX - (b.minX + b.maxX) / 2;
+        else if (mode === 'right') dx = maxX - b.maxX;
+        else if (mode === 'top') dy = minY - b.minY;
+        else if (mode === 'centerY') dy = midY - (b.minY + b.maxY) / 2;
+        else if (mode === 'bottom') dy = maxY - b.maxY;
+        result.set(id, { dx, dy });
+    }
+    return result;
+}
+
+/**
  * Calcule les décalages (dx ou dy) pour distribuer régulièrement >= 3 boîtes englobantes
  * entre les deux éléments extrêmes sur l'axe horizontal ('horizontal') ou vertical ('vertical').
  */
@@ -264,4 +335,62 @@ export function buildImagePreviewHTMLFromSVG(svg, { transparent = false } = {}) 
   <div class="frame">${svg}</div>
 </body>
 </html>`;
+}
+
+/**
+ * Fabrique les 4 fonctions d'export standards (image Blob, PNG Blob, aperçu image HTML, document A4 impression/PDF)
+ * à partir des fonctions spécifiques d'un éditeur (`buildStandaloneSVG`, `computeSceneBounds`).
+ */
+export function createSceneExportHelpers({
+    buildStandaloneSVG,
+    computeSceneBounds,
+    defaultDocTitle = 'Schéma PhyWeb',
+    defaultPadding = 32
+}) {
+    function renderSceneToImageBlob(scene, options = {}) {
+        const format = options.format || 'image/png';
+        const scale = Number(options.scale) || 3;
+        const transparent = format === 'image/jpeg' ? false : Boolean(options.transparent);
+        const padding = options.padding ?? defaultPadding;
+        const quality = options.quality ?? 0.94;
+        const blankLabels = Boolean(options.blankLabels);
+
+        const bounds = computeSceneBounds(scene, padding, { blankLabels });
+        const svgStr = buildStandaloneSVG(scene, { transparent, padding, blankLabels });
+        return renderSVGToImageBlob(svgStr, bounds, { format, scale, transparent, quality });
+    }
+
+    function renderSceneToPNGBlob(scene, options = {}) {
+        return renderSceneToImageBlob(scene, { ...options, format: 'image/png' });
+    }
+
+    function buildImagePreviewHTML(scene, options = {}) {
+        const transparent = Boolean(options.transparent);
+        const padding = options.padding ?? defaultPadding;
+        const blankLabels = Boolean(options.blankLabels);
+        const svg = buildStandaloneSVG(scene, { transparent, padding, blankLabels });
+        return buildImagePreviewHTMLFromSVG(svg, { transparent });
+    }
+
+    function buildPrintDocumentHTML(scene, options = {}) {
+        const title = String(options.title || '').trim();
+        const orientation = options.orientation === 'landscape' ? 'landscape' : 'portrait';
+        const margin = options.margin || '1.5cm';
+        const padding = options.padding ?? 24;
+        const blankLabels = Boolean(options.blankLabels);
+        const svg = buildStandaloneSVG(scene, { transparent: false, padding, blankLabels });
+        return buildPrintDocumentHTMLFromSVG(svg, {
+            title,
+            defaultTitle: defaultDocTitle,
+            margin,
+            orientation
+        });
+    }
+
+    return {
+        renderSceneToImageBlob,
+        renderSceneToPNGBlob,
+        buildImagePreviewHTML,
+        buildPrintDocumentHTML
+    };
 }

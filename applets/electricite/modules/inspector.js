@@ -2,6 +2,12 @@
 import { getCatalogItem } from '../catalog.js';
 import { ELEC_SYMBOLS } from '../typography.js';
 import { normalizeAngle } from '../geometry.js';
+import {
+    bindInspectorCollapse,
+    bindSymbolPalette,
+    renderMultiSelectionHTML,
+    bindMultiSelectionControls
+} from '../../../common/diagram/uiHelpers.js';
 
 const COLOR_SWATCHES = [
     { label: 'Par défaut (thème)', color: '' },
@@ -32,36 +38,10 @@ function renderSymbolPalette(targetSelector, disabled = false) {
     `;
 }
 
-function bindSymbolPalette(container, getInputEl) {
-    container.querySelectorAll('.sym-btn').forEach(btn => {
-        btn.addEventListener('mousedown', (e) => e.preventDefault());
-        btn.addEventListener('click', () => {
-            if (btn.disabled) return;
-            const inp = getInputEl();
-            if (!inp || inp.disabled) return;
-            const start = inp.selectionStart ?? inp.value.length;
-            const end = inp.selectionEnd ?? inp.value.length;
-            const ch = btn.dataset.sym;
-            inp.value = inp.value.slice(0, start) + ch + inp.value.slice(end);
-            inp.focus();
-            inp.setSelectionRange(start + ch.length, start + ch.length);
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-    });
-}
-
 export function createInspectorController(ctx) {
     const { store, editor, dom, escHtml } = ctx;
     const { inspectorTitleEl, inspectorBodyEl, btnToggleSnap, btnToggleGrid } = dom;
-    const inspectorPanelEl = document.getElementById('inspectorPanel');
-    const btnToggleInspector = document.getElementById('btnToggleInspector');
-
-    function toggleInspectorCollapsed() {
-        if (!inspectorPanelEl) return;
-        const collapsed = inspectorPanelEl.classList.toggle('is-collapsed');
-        btnToggleInspector?.setAttribute('aria-expanded', String(!collapsed));
-    }
-    btnToggleInspector?.addEventListener('click', toggleInspectorCollapsed);
+    const toggleInspectorCollapsed = bindInspectorCollapse();
 
     function renderInspector() {
         const entries = store.getSelectedElements();
@@ -237,48 +217,17 @@ export function createInspectorController(ctx) {
         const isSingleGroup = store.isSingleGroupSelected();
         const hasGrouped = store.hasGroupedSelection();
         const alignableCount = entries.filter(e => !e.el.locked).length;
-        const alignDis = alignableCount < 2 ? 'disabled' : '';
-        const distDis = alignableCount < 3 ? 'disabled' : '';
         inspectorTitleEl.innerHTML = `<i class="fas fa-object-group mr-1"></i> ${isSingleGroup ? 'Groupe' : 'Sélection'} (${entries.length})`;
-        inspectorBodyEl.innerHTML = `
-          <div class="prop-section">
-            <div class="prop-section-title">Actions</div>
-            <div class="btn-row">
-              <button class="mini-btn" id="btnDupMulti"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${allLocked ? 'is-warning' : ''}" id="btnLockMulti"><i class="fas ${allLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${allLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelMulti" ${allLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
-            </div>
-            <div class="btn-row">
-              ${!isSingleGroup ? `<button class="mini-btn" id="btnGroupMulti"><i class="fas fa-object-group"></i> Grouper</button>` : ''}
-              ${hasGrouped ? `<button class="mini-btn" id="btnUngroupMulti"><i class="fas fa-object-ungroup"></i> Dégrouper</button>` : ''}
-            </div>
-          </div>
-          <div class="prop-section">
-            <div class="prop-section-title">Alignement</div>
-            <div class="btn-row">
-              <button class="mini-btn" data-align="left" title="Aligner à gauche" ${alignDis}><i class="fas fa-align-left"></i></button>
-              <button class="mini-btn" data-align="centerX" title="Centrer H" ${alignDis}><i class="fas fa-align-center"></i></button>
-              <button class="mini-btn" data-align="right" title="Aligner à droite" ${alignDis}><i class="fas fa-align-right"></i></button>
-            </div>
-            <div class="btn-row">
-              <button class="mini-btn" data-align="top" ${alignDis}>Haut</button>
-              <button class="mini-btn" data-align="centerY" ${alignDis}>Milieu</button>
-              <button class="mini-btn" data-align="bottom" ${alignDis}>Bas</button>
-            </div>
-            ${entries.length >= 3 ? `
-            <div class="btn-row">
-              <button class="mini-btn" data-distribute="horizontal" ${distDis}><i class="fas fa-arrows-left-right"></i> Espacer H</button>
-              <button class="mini-btn" data-distribute="vertical" ${distDis}><i class="fas fa-arrows-up-down"></i> Espacer V</button>
-            </div>` : ''}
-          </div>
-        `;
-        inspectorBodyEl.querySelector('#btnDupMulti')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockMulti')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelMulti')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnGroupMulti')?.addEventListener('click', () => { if (store.groupSelected()) { ctx.renderScene(); renderInspector(); } });
-        inspectorBodyEl.querySelector('#btnUngroupMulti')?.addEventListener('click', () => { if (store.ungroupSelected()) { ctx.renderScene(); renderInspector(); } });
-        inspectorBodyEl.querySelectorAll('[data-align]').forEach(b => b.addEventListener('click', () => ctx.alignSelectedElements(b.dataset.align)));
-        inspectorBodyEl.querySelectorAll('[data-distribute]').forEach(b => b.addEventListener('click', () => ctx.distributeSelectedElements(b.dataset.distribute)));
+        inspectorBodyEl.innerHTML = renderMultiSelectionHTML({
+            allLocked,
+            isSingleGroup,
+            hasGrouped,
+            showAlignSection: true,
+            alignDisabled: alignableCount < 2,
+            showDistribute: entries.length >= 3,
+            distributeDisabled: alignableCount < 3
+        });
+        bindMultiSelectionControls(inspectorBodyEl, { store, ctx, renderInspector });
     }
 
     function renderComponentInspector(comp) {

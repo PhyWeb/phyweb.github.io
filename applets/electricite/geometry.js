@@ -5,9 +5,13 @@
 // - Détection automatique des nœuds de dérivation (jonctions en T / croix) et croisements (ponts optionnels)
 // - Découpe automatique d'un fil quand on pose un dipôle aligné dessus
 
-import { computeDistributionDeltas } from '../../common/diagram/utils.js';
+import {
+    computeDistributionDeltas,
+    normalizeAngle,
+    localToWorld as baseLocalToWorld
+} from '../../common/diagram/utils.js';
 
-export { computeDistributionDeltas };
+export { computeDistributionDeltas, normalizeAngle };
 export const GRID_SIZE = 20;
 export const DIPOLE_HALF_SPAN = 40; // 2 × G -> longueur totale 80 px = 4G
 export const SQRT2 = Math.SQRT2;
@@ -37,16 +41,6 @@ export function computeSmartLabelPlacement(ox, oy, fontSize = 18, { sideGap = 9,
         ? vertGap + fs * 0.48   // Au-dessus : marge pour les indices (ex. u_R)
         : vertGap + fs * 0.52;  // En dessous : marge pour les majuscules
     return { anchor: 'middle', dist };
-}
-
-/**
- * Ramène un angle dans l'intervalle ]-180, 180].
- */
-export function normalizeAngle(deg) {
-    let a = ((Number(deg) || 0) % 360 + 360) % 360;
-    if (a > 180) a -= 360;
-    if (Math.abs(a + 180) < 1e-6) a = 180;
-    return Math.abs(a) < 1e-6 ? 0 : Math.round(a * 100) / 100;
 }
 
 /**
@@ -85,25 +79,7 @@ export function snapPointToGrid(x, y, gridSize = GRID_SIZE) {
  * Transforme un point local (lx, ly) d'un composant vers les coordonnées scène (wx, wy).
  */
 export function localToWorld(item, lx, ly) {
-    const scale = item.scale ?? 1;
-    const fx = item.flipX ? -1 : 1;
-    const fy = item.flipY ? -1 : 1;
-    const rad = ((item.rotation ?? 0) * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-
-    const sx = lx * scale * fx;
-    const sy = ly * scale * fy;
-
-    const wx = item.x + sx * cos - sy * sin;
-    const wy = item.y + sx * sin + sy * cos;
-
-    // Nettoyer les micro-erreurs flottantes (ex: 39.999999999 -> 40, -0 -> 0)
-    const clean = (v) => {
-        const out = Math.abs(v - Math.round(v)) < 1e-4 ? Math.round(v) : Math.round(v * 100) / 100;
-        return Object.is(out, -0) ? 0 : out;
-    };
-    return { x: clean(wx), y: clean(wy) };
+    return baseLocalToWorld(item, lx, ly, { round: true });
 }
 
 /**

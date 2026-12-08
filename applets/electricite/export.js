@@ -22,11 +22,7 @@ import {
     renderMathLineTspans,
     estimateMathLineWidth
 } from './typography.js';
-import {
-    renderSVGToImageBlob,
-    buildPrintDocumentHTMLFromSVG,
-    buildImagePreviewHTMLFromSVG
-} from '../../common/diagram/utils.js';
+import { createSceneExportHelpers } from '../../common/diagram/utils.js';
 
 /**
  * Résout la palette de couleurs et conventions actives d'après `scene.settings`.
@@ -527,44 +523,16 @@ export function buildStandaloneSVG(scene, options = {}) {
 </svg>`;
 }
 
-export function renderSceneToImageBlob(scene, options = {}) {
-    const format = options.format || 'image/png';
-    const scale = Number(options.scale) || 3;
-    const transparent = format === 'image/jpeg' ? false : Boolean(options.transparent);
-    const padding = options.padding ?? 32;
-    const blankLabels = Boolean(options.blankLabels);
+const _exportHelpers = createSceneExportHelpers({
+    buildStandaloneSVG,
+    computeSceneBounds,
+    defaultDocTitle: 'Schéma électrique PhyWeb',
+    defaultPadding: 32
+});
 
-    const bounds = computeSceneBounds(scene, padding, { blankLabels });
-    const svgStr = buildStandaloneSVG(scene, { transparent, padding, blankLabels });
-    return renderSVGToImageBlob(svgStr, bounds, { format, scale, transparent, quality: 0.94 });
-}
-
-export function renderSceneToPNGBlob(scene, options = {}) {
-    return renderSceneToImageBlob(scene, { ...options, format: 'image/png' });
-}
-
-export function buildImagePreviewHTML(scene, options = {}) {
-    const svg = buildStandaloneSVG(scene, {
-        transparent: Boolean(options.transparent),
-        padding: options.padding ?? 32,
-        blankLabels: Boolean(options.blankLabels)
-    });
-    return buildImagePreviewHTMLFromSVG(svg, { transparent: Boolean(options.transparent) });
-}
-
-export function buildPrintDocumentHTML(scene, options = {}) {
-    const title = String(options.title || '').trim();
-    const orientation = options.orientation === 'landscape' ? 'landscape' : 'portrait';
-    const margin = options.margin || '1.5cm';
-    const svg = buildStandaloneSVG(scene, {
-        transparent: false,
-        padding: options.padding ?? 24,
-        blankLabels: Boolean(options.blankLabels)
-    });
-    return buildPrintDocumentHTMLFromSVG(svg, {
-        title,
-        defaultTitle: 'Schéma électrique PhyWeb',
-        margin,
-        orientation
-    });
-}
+export const {
+    renderSceneToImageBlob,
+    renderSceneToPNGBlob,
+    buildImagePreviewHTML,
+    buildPrintDocumentHTML
+} = _exportHelpers;

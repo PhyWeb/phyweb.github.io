@@ -1,5 +1,7 @@
 // Contrôleur principal de l'applet Schémas électriques (PhyWeb)
 import { initApplets, showToast } from '../../common/common.js';
+import { escHtml, rectsIntersect, computeAlignmentDeltas } from '../../common/diagram/utils.js';
+import { createViewportController, bindShortcutsModal } from '../../common/diagram/viewport.js';
 import { SVG_CIRCUIT_STYLES, getCatalogItem } from './catalog.js';
 import {
     GRID_SIZE,
@@ -32,14 +34,6 @@ import { createExportModalController } from './modules/exportModal.js';
 import { createTemplatesModalController } from './modules/templatesModal.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function escHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
 
 const notify = (msg) => {
     if (typeof showToast === 'function') showToast(msg);
@@ -122,62 +116,31 @@ if (!document.getElementById('elec-drawer-svg-styles')) {
 // =========================================================================
 // VIEWPORT & COORDONNÉES
 // =========================================================================
-function clientToScene(clientX, clientY) {
-    const rect = svgEl.getBoundingClientRect();
-    return {
-        x: (clientX - rect.left - editor.panX) / editor.zoom,
-        y: (clientY - rect.top - editor.panY) / editor.zoom
-    };
-}
-
-function getViewportCenterScene() {
-    const rect = svgEl.getBoundingClientRect();
-    return {
-        x: (rect.width / 2 - editor.panX) / editor.zoom,
-        y: (rect.height / 2 - editor.panY) / editor.zoom
-    };
-}
-
-function applyViewportTransform() {
-    viewportGroup.setAttribute('transform', `translate(${editor.panX.toFixed(1)}, ${editor.panY.toFixed(1)}) scale(${editor.zoom.toFixed(4)})`);
-    gridRect.style.display = editor.showGrid ? 'block' : 'none';
-    zoomBadgeEl.textContent = `${Math.round(editor.zoom * 100)}%`;
-}
-
-function centerInitialView() {
-    const rect = svgEl.getBoundingClientRect();
-    editor.zoom = 1.15;
-    editor.panX = rect.width / 2;
-    editor.panY = rect.height / 2;
-    applyViewportTransform();
-}
-
-function zoomAt(factor, clientX, clientY) {
-    const rect = svgEl.getBoundingClientRect();
-    const mx = clientX - rect.left;
-    const my = clientY - rect.top;
-    const newZoom = Math.max(0.3, Math.min(4, editor.zoom * factor));
-    const ratio = newZoom / editor.zoom;
-    editor.panX = mx - (mx - editor.panX) * ratio;
-    editor.panY = my - (my - editor.panY) * ratio;
-    editor.zoom = newZoom;
-    applyViewportTransform();
-}
-
-function fitViewToScene() {
-    const rect = svgEl.getBoundingClientRect();
-    if (!io.hasSceneData()) {
-        centerInitialView();
-        return;
-    }
-    const b = computeSceneBounds(store.scene, 48);
-    const scaleX = rect.width / Math.max(1, b.width);
-    const scaleY = rect.height / Math.max(1, b.height);
-    editor.zoom = Math.max(0.35, Math.min(2.0, Math.min(scaleX, scaleY)));
-    editor.panX = rect.width / 2 - (b.x + b.width / 2) * editor.zoom;
-    editor.panY = rect.height / 2 - (b.y + b.height / 2) * editor.zoom;
-    applyViewportTransform();
-}
+const viewport = createViewportController({
+    editor,
+    svgEl,
+    viewportGroup,
+    gridRect,
+    zoomBadgeEl,
+    getScene: () => store.scene,
+    hasSceneData: () => io.hasSceneData(),
+    computeSceneBounds,
+    initialZoom: 1.15,
+    initialPanYRatio: 0.5,
+    minZoom: 0.3,
+    maxZoom: 4,
+    fitPadding: 48,
+    fitMinZoom: 0.35,
+    fitMaxZoom: 2.0
+});
+const {
+    clientToScene,
+    getViewportCenterScene,
+    applyViewportTransform,
+    centerInitialView,
+    zoomAt,
+    fitViewToScene
+} = viewport;
 
 // =========================================================================
 // BOÎTES ENGLOBANTES, SÉLECTION PAR CADRE, ALIGNEMENT & ROTATIONS
@@ -228,10 +191,6 @@ function getElementWorldBounds(kind, el) {
     return null;
 }
 
-function rectsIntersect(a, b) {
-    return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
-}
-
 function findElementsInRect(x1, y1, x2, y2) {
     const rect = {
         minX: Math.min(x1, x2), minY: Math.min(y1, y2),
@@ -257,32 +216,21 @@ function alignSelectedElements(mode) {
     const entries = store.getSelectedElements().filter(e => !e.el.locked);
     if (entries.length < 2) return;
     const withBounds = entries.map(e => ({ ...e, b: getElementWorldBounds(e.kind, e.el) })).filter(e => e.b);
-    if (withBounds.length < 2) return;
+    const deltas = computeAlignmentDeltas(withBounds, mode);
+    if (deltas.size === 0) return;
     store.pushHistory();
-    const minX = Math.min(...withBounds.map(e => e.b.minX));
-    const maxX = Math.max(...withBounds.map(e => e.b.maxX));
-    const minY = Math.min(...withBounds.map(e => e.b.minY));
-    const maxY = Math.max(...withBounds.map(e => e.b.maxY));
-    const midX = (minX + maxX) / 2;
-    const midY = (minY + maxY) / 2;
-
-    for (const { kind, el, b } of withBounds) {
-        let dx = 0, dy = 0;
-        if (mode === 'left') dx = minX - b.minX;
-        else if (mode === 'centerX') dx = midX - (b.minX + b.maxX) / 2;
-        else if (mode === 'right') dx = maxX - b.maxX;
-        else if (mode === 'top') dy = minY - b.minY;
-        else if (mode === 'centerY') dy = midY - (b.minY + b.maxY) / 2;
-        else if (mode === 'bottom') dy = maxY - b.maxY;
+    for (const { id, kind, el } of withBounds) {
+        const d = deltas.get(id);
+        if (!d) continue;
         if (kind === 'wire' || kind === 'voltage') {
-            el.x1 = Math.round(el.x1 + dx);
-            el.y1 = Math.round(el.y1 + dy);
-            el.x2 = Math.round(el.x2 + dx);
-            el.y2 = Math.round(el.y2 + dy);
+            el.x1 = Math.round(el.x1 + d.dx);
+            el.y1 = Math.round(el.y1 + d.dy);
+            el.x2 = Math.round(el.x2 + d.dx);
+            el.y2 = Math.round(el.y2 + d.dy);
         } else {
-            el.x = Math.round(el.x + dx);
-            el.y = Math.round(el.y + dy);
-            if (kind === 'label') { el.targetX = Math.round(el.targetX + dx); el.targetY = Math.round(el.targetY + dy); }
+            el.x = Math.round(el.x + d.dx);
+            el.y = Math.round(el.y + d.dy);
+            if (kind === 'label') { el.targetX = Math.round(el.targetX + d.dx); el.targetY = Math.round(el.targetY + d.dy); }
         }
     }
     renderScene();
@@ -582,33 +530,8 @@ ctx.openExportModal = exportModal.openExportModal;
 const templatesModal = createTemplatesModalController(ctx);
 ctx.openTemplatesModal = templatesModal.openTemplatesModal;
 
-// Modale Raccourcis & astuces (?)
-const shortcutsModalEl = document.getElementById('shortcuts-modal');
-const closeShortcutsModal = () => {
-    if (!shortcutsModalEl) return;
-    if (ctx.modalManager) ctx.modalManager.closeModal(shortcutsModalEl);
-    else shortcutsModalEl.classList.remove('is-active');
-};
-const openShortcutsModal = () => {
-    if (!shortcutsModalEl) return;
-    ctx.closeOverlays?.();
-    if (ctx.modalManager) ctx.modalManager.openModal(shortcutsModalEl);
-    else shortcutsModalEl.classList.add('is-active');
-};
-ctx.openShortcutsModal = openShortcutsModal;
-if (shortcutsModalEl) {
-    document.getElementById('shortcuts-close-btn')?.addEventListener('click', closeShortcutsModal);
-    if (!ctx.modalManager) {
-        shortcutsModalEl.querySelector('.modal-background')?.addEventListener('click', closeShortcutsModal);
-        document.getElementById('shortcuts-close-x')?.addEventListener('click', closeShortcutsModal);
-        window.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Escape' && shortcutsModalEl.classList.contains('is-active')) {
-                ev.preventDefault();
-                closeShortcutsModal();
-            }
-        });
-    }
-}
+// Modale Raccourcis & astuces (F1 / ?)
+ctx.openShortcutsModal = bindShortcutsModal(ctx).openShortcutsModal;
 
 const interactions = createInteractionsController(ctx);
 ctx.closeOverlays = () => {
@@ -641,15 +564,7 @@ btnToggleGrid.addEventListener('click', () => {
     if (!store.selection) inspector.renderInspector();
 });
 
-document.getElementById('btnZoomIn').addEventListener('click', () => {
-    const r = svgEl.getBoundingClientRect();
-    zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2);
-});
-document.getElementById('btnZoomOut').addEventListener('click', () => {
-    const r = svgEl.getBoundingClientRect();
-    zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2);
-});
-document.getElementById('btnZoomFit').addEventListener('click', fitViewToScene);
+viewport.bindZoomButtons();
 
 document.getElementById('btnQuickCopy').addEventListener('click', io.handleCopyPNG);
 document.getElementById('btnQuickPNG').addEventListener('click', io.handleExportPNG);

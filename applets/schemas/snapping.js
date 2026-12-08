@@ -1,8 +1,8 @@
 // Moteur de transformations géométriques, aimantation positionnelle/angulaire et tracé naturel des connecteurs
 import { getCatalogItem } from './catalog.js';
-import { computeDistributionDeltas } from '../../common/diagram/utils.js';
+import { computeDistributionDeltas, normalizeAngle, localToWorld } from '../../common/diagram/utils.js';
 
-export { computeDistributionDeltas };
+export { computeDistributionDeltas, normalizeAngle, localToWorld };
 
 // Paires de types d'ancres compatibles entre un objet déplacé et un objet fixe
 const COMPATIBLE_ANCHOR_PAIRS = new Map([
@@ -39,15 +39,6 @@ export const SNAP_ROTATION_ANGLES = [
 ];
 
 /**
- * Ramène un angle dans l'intervalle ]-180, 180].
- */
-export function normalizeAngle(deg) {
-    let a = ((Number(deg) || 0) % 360 + 360) % 360;
-    if (a > 180) a -= 360;
-    return Math.abs(a) < 1e-9 ? 0 : Math.round(a * 100) / 100;
-}
-
-/**
  * Convertit un angle (0° = haut, sens horaire) en vecteur unitaire SVG.
  */
 export function angleToUnitVector(angleDeg) {
@@ -76,25 +67,6 @@ export function snapRotationAngle(rawAngle, snapEnabled = true, threshold = 5) {
         return { angle: best === -180 ? 180 : best, snapped: true };
     }
     return { angle: Math.round(norm), snapped: false };
-}
-
-/**
- * Transforme un point local (lx, ly) d'un objet vers les coordonnées scène (wx, wy).
- */
-export function localToWorld(item, lx, ly) {
-    const scale = item.scale ?? 1;
-    const fx = item.flipX ? -1 : 1;
-    const rad = ((item.rotation ?? 0) * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-
-    const sx = lx * scale * fx;
-    const sy = ly * scale;
-
-    return {
-        x: item.x + sx * cos - sy * sin,
-        y: item.y + sx * sin + sy * cos
-    };
 }
 
 /**

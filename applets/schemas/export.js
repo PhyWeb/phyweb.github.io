@@ -3,19 +3,7 @@ import { getCatalogItem, SVG_SHARED_STYLES } from './catalog.js';
 import { SGH_PICTOGRAMS } from './sgh.js';
 import { localToWorld, computeConnectorGeometry } from './snapping.js';
 import { resolveConnectorEndpoints } from './state.js';
-import {
-    renderSVGToImageBlob,
-    buildPrintDocumentHTMLFromSVG,
-    buildImagePreviewHTMLFromSVG
-} from '../../common/diagram/utils.js';
-
-function esc(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
+import { escHtml as esc, createSceneExportHelpers } from '../../common/diagram/utils.js';
 
 /**
  * Calcule la boîte englobante globale de tous les éléments de la scène.
@@ -450,52 +438,16 @@ export function buildStandaloneSVG(scene, options = {}) {
 </svg>`;
 }
 
-/**
- * Rasterise le SVG autonome en Blob image (PNG ou JPEG) via un canvas hors écran.
- */
-export function renderSceneToImageBlob(scene, options = {}) {
-    const {
-        format = 'image/png',
-        scale = 3,
-        transparent = false,
-        padding = 36,
-        quality = 0.94,
-        blankLabels = false
-    } = options;
-    const isJpeg = format === 'image/jpeg';
-    const effectiveTransparent = !isJpeg && Boolean(transparent);
-    const svgString = buildStandaloneSVG(scene, { transparent: effectiveTransparent, padding, blankLabels });
-    const bounds = computeSceneBounds(scene, padding, { blankLabels });
-    return renderSVGToImageBlob(svgString, bounds, { format, scale, transparent: effectiveTransparent, quality });
-}
+const _exportHelpers = createSceneExportHelpers({
+    buildStandaloneSVG,
+    computeSceneBounds,
+    defaultDocTitle: 'Schéma PhyWeb',
+    defaultPadding: 36
+});
 
-/**
- * Rasterise le SVG autonome en PNG HD (Blob) via un canvas hors écran.
- */
-export function renderSceneToPNGBlob(scene, options = {}) {
-    return renderSceneToImageBlob(scene, { ...options, format: 'image/png' });
-}
-
-/**
- * Génère une page HTML autonome prête pour l'aperçu et l'impression / export PDF A4.
- */
-export function buildPrintDocumentHTML(scene, options = {}) {
-    const {
-        title = '',
-        margin = '1.5cm',
-        orientation = 'portrait',
-        padding = 24,
-        blankLabels = false
-    } = options;
-    const svg = buildStandaloneSVG(scene, { transparent: false, padding, blankLabels });
-    return buildPrintDocumentHTMLFromSVG(svg, { title, defaultTitle: 'Schéma PhyWeb', margin, orientation });
-}
-
-/**
- * Génère une page HTML d'aperçu centré pour l'export image (PNG / JPEG / SVG).
- */
-export function buildImagePreviewHTML(scene, options = {}) {
-    const { transparent = false, padding = 36, blankLabels = false } = options;
-    const svg = buildStandaloneSVG(scene, { transparent, padding, blankLabels });
-    return buildImagePreviewHTMLFromSVG(svg, { transparent });
-}
+export const {
+    renderSceneToImageBlob,
+    renderSceneToPNGBlob,
+    buildPrintDocumentHTML,
+    buildImagePreviewHTML
+} = _exportHelpers;

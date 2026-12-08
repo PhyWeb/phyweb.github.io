@@ -7,6 +7,7 @@ import {
     findNearestSnapTarget,
     buildWirePreviewPoints
 } from '../geometry.js';
+import { createDeleteZoneHelper } from '../../../common/diagram/uiHelpers.js';
 
 export function resolveComponentInlineProp(el) {
     if (!el || !el.type) return { prop: 'label', dy: -26 };
@@ -32,48 +33,11 @@ export function createInteractionsController(ctx) {
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
     }
 
-    function isDrawerHidden() {
-        return Boolean(drawerEl && drawerEl.classList.contains('is-hidden'));
-    }
-
-    function isOverDeleteZone(clientX, clientY) {
-        if (!isDrawerHidden() && drawerEl) {
-            const dr = drawerEl.getBoundingClientRect();
-            return clientX >= dr.left && clientX <= dr.right && clientY >= dr.top && clientY <= dr.bottom;
-        }
-        if (stageDeleteZoneEl) {
-            const pr = stageDeleteZoneEl.getBoundingClientRect();
-            return clientX >= pr.left && clientX <= pr.right && clientY >= pr.top && clientY <= pr.bottom;
-        }
-        return false;
-    }
-
-    function updateDeleteZoneFeedback(clientX, clientY) {
-        const over = isOverDeleteZone(clientX, clientY);
-        if (!isDrawerHidden()) {
-            drawerEl?.classList.toggle('is-drop-delete', over);
-            stageEl.classList.remove('is-show-delete-pill');
-            stageDeleteZoneEl?.classList.remove('is-hot');
-        } else {
-            drawerEl?.classList.remove('is-drop-delete');
-            stageEl.classList.add('is-show-delete-pill');
-            stageDeleteZoneEl?.classList.toggle('is-hot', over);
-            if (stageDeleteZoneTextEl) {
-                stageDeleteZoneTextEl.textContent = over
-                    ? 'Relâcher ici pour supprimer'
-                    : 'Glisser ici pour supprimer';
-            }
-        }
-    }
-
-    function clearDeleteZoneFeedback() {
-        drawerEl?.classList.remove('is-drop-delete');
-        stageEl.classList.remove('is-show-delete-pill');
-        stageDeleteZoneEl?.classList.remove('is-hot');
-        if (stageDeleteZoneTextEl) {
-            stageDeleteZoneTextEl.textContent = 'Glisser ici pour supprimer';
-        }
-    }
+    const {
+        isOverDeleteZone,
+        updateDeleteZoneFeedback,
+        clearDeleteZoneFeedback
+    } = createDeleteZoneHelper({ stageEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl });
 
     function closeContextMenu() {
         if (contextMenuEl) {
