@@ -14,6 +14,32 @@ export const SQRT2 = Math.SQRT2;
 const EPS = 0.75;
 
 /**
+ * Calcule l'ancrage (`start` | `middle` | `end`) et la distance perpendiculaire optimaux
+ * d'une étiquette placée dans la direction unitaire monde (ox, oy) par rapport à une flèche ou un fil.
+ * Évite tout chevauchement sur les flèches verticales ou diagonales quelle que soit la longueur du texte.
+ */
+export function computeSmartLabelPlacement(ox, oy, fontSize = 18, { sideGap = 9, vertGap = 7 } = {}) {
+    const fs = Number(fontSize) || 18;
+    const len = Math.hypot(ox, oy) || 1;
+    const ux = ox / len;
+    const uy = oy / len;
+
+    if (Math.abs(ux) > 0.35) {
+        // Étiquette à gauche ou à droite (flèche/fil vertical ou diagonal) :
+        // on ancre le bord du texte du côté de la flèche -> écart constant quelle que soit la largeur du texte.
+        const anchor = ux < 0 ? 'end' : 'start';
+        const dist = sideGap + Math.abs(uy) * (fs * 0.35);
+        return { anchor, dist };
+    }
+
+    // Étiquette au-dessus ou en dessous (flèche/fil horizontal)
+    const dist = uy < 0
+        ? vertGap + fs * 0.48   // Au-dessus : marge pour les indices (ex. u_R)
+        : vertGap + fs * 0.52;  // En dessous : marge pour les majuscules
+    return { anchor: 'middle', dist };
+}
+
+/**
  * Ramène un angle dans l'intervalle ]-180, 180].
  */
 export function normalizeAngle(deg) {

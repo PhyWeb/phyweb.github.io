@@ -12,7 +12,8 @@ import {
     computeAutoJunctions,
     computeWireCrossings,
     buildWirePathD,
-    findWireSplitForComponent
+    findWireSplitForComponent,
+    computeSmartLabelPlacement
 } from '../../applets/electricite/geometry.js';
 import { parseMathTokens, renderMathLineTspans, stripMathMarkup } from '../../applets/electricite/typography.js';
 import { CircuitStore, sanitizeFilename } from '../../applets/electricite/state.js';
@@ -240,6 +241,11 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
 
             const svg = buildStandaloneSVG(scene, { transparent: false });
             assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+            const textTags = svg.match(/<text\b[^>]*>/g) || [];
+            for (const tag of textTags) {
+                assert.ok(tag.includes('stroke="none"'), `Texte sans stroke="none" dans ${tpl.id} : ${tag}`);
+                assert.ok(tag.includes('font-weight="400"'), `Texte en gras non voulu dans ${tpl.id} : ${tag}`);
+            }
             const svgBlank = buildStandaloneSVG(scene, { blankLabels: true });
             assert.ok(svgBlank.includes('viewBox='));
         }
@@ -252,5 +258,29 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
         assert.ok(printHtml.includes('A4 landscape') && printHtml.includes('Redressement'));
         const prevHtml = buildImagePreviewHTML(graetz, { transparent: true });
         assert.ok(prevHtml.includes('<svg '));
+
+        // Ancrage intelligent des étiquettes sur flèches verticales (évite tout chevauchement avec la flèche)
+        assert.equal(computeSmartLabelPlacement(-1, 0, 18).anchor, 'end');
+        assert.equal(computeSmartLabelPlacement(1, 0, 18).anchor, 'start');
+        assert.equal(computeSmartLabelPlacement(0, -1, 18).anchor, 'middle');
+        const rcSvg = buildStandaloneSVG(buildTemplateScene('circuit-rc'));
+        assert.ok(rcSvg.includes('text-anchor="end"'), 'u_C(t) à gauche de la flèche verticale doit être ancré à droite (end)');
+
+        // Flèche de tension du même côté que le label -> décalage automatique vers l'extérieur (pas de superposition)
+        const sOverlap = new CircuitStore();
+        sOverlap.addComponent('resistor', 0, 0, {
+            props: { label: 'R', labelPos: 'top', showVoltage: true, voltageLabel: 'u_R(t)', voltageSide: 'top' }
+        });
+        const svgSame = buildStandaloneSVG(sOverlap.scene);
+        const sOpp = new CircuitStore();
+        sOpp.addComponent('resistor', 0, 0, {
+            props: { label: 'R', labelPos: 'bottom', showVoltage: true, voltageLabel: 'u_R(t)', voltageSide: 'top' }
+        });
+        const svgOpp = buildStandaloneSVG(sOpp.scene);
+        const extractArrowY = (s) => {
+            const m = s.match(/class="attached-voltage"[^>]*>\s*<line[^>]*y1="(-?\d+(?:\.\d+)?)"/);
+            return m ? Number(m[1]) : 0;
+        };
+        assert.ok(Math.abs(extractArrowY(svgSame)) > Math.abs(extractArrowY(svgOpp)) + 15, 'La flèche de tension doit s’écarter automatiquement du label quand ils sont du même côté');
     });
 });

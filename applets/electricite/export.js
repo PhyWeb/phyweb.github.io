@@ -11,7 +11,8 @@ import {
     localToWorld,
     computeAutoJunctions,
     computeWireCrossings,
-    buildWirePathD
+    buildWirePathD,
+    computeSmartLabelPlacement
 } from './geometry.js';
 import {
     escXml,
@@ -122,9 +123,11 @@ export function renderWireSVG(wire, scene, crossings = [], options = {}) {
             }
             const fs = theme.fontSize;
             const sideMult = ca.side === 'bottom' ? -1 : 1;
-            const offset = Math.max(15, fs * 0.95) * sideMult;
-            const lx = mx + nx * offset;
-            const ly = my + ny * offset;
+            const ox = nx * sideMult;
+            const oy = ny * sideMult;
+            const placement = computeSmartLabelPlacement(ox, oy, fs, { sideGap: 10, vertGap: 8 });
+            const lx = mx + ox * placement.dist;
+            const ly = my + oy * placement.dist;
 
             const arrowShape = isElectron
                 ? `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${dirAngle.toFixed(1)})">
@@ -136,7 +139,7 @@ export function renderWireSVG(wire, scene, crossings = [], options = {}) {
 
             const rawLabel = options.blankLabels ? '……' : String(ca.label ?? (isElectron ? 'e^-' : 'I')).trim();
             const labelSvg = rawLabel
-                ? `<text x="${lx.toFixed(1)}" y="${(ly + fs * 0.35).toFixed(1)}" text-anchor="middle" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(arrowCol)}">${renderMathLineTspans(rawLabel, fs, { fontStyle: theme.fontStyle })}</text>`
+                ? `<text class="elec-text" x="${lx.toFixed(1)}" y="${(ly + fs * 0.35).toFixed(1)}" text-anchor="${placement.anchor}" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(arrowCol)}" stroke="none">${renderMathLineTspans(rawLabel, fs, { fontStyle: theme.fontStyle })}</text>`
                 : '';
 
             arrowSvg = `${arrowShape}${labelSvg}`;
@@ -188,15 +191,17 @@ export function computeVoltageArrowGeometry(v, fontSize = 18) {
     const tipAngle = (Math.atan2(ty, tx) * 180) / Math.PI;
 
     const sideMult = v.labelSide === 'left' ? -1 : 1;
-    const labelOffset = Math.max(15, fontSize * 1.05) * sideMult;
-    const lx = mx + nx * labelOffset;
-    const ly = my + ny * labelOffset;
+    const ox = nx * sideMult;
+    const oy = ny * sideMult;
+    const placement = computeSmartLabelPlacement(ox, oy, fontSize, { sideGap: 9, vertGap: 7 });
+    const lx = mx + ox * placement.dist;
+    const ly = my + oy * placement.dist;
 
     const d = Math.abs(curve) < 0.5
         ? `M ${sx.toFixed(1)},${sy.toFixed(1)} L ${ex.toFixed(1)},${ey.toFixed(1)}`
         : `M ${sx.toFixed(1)},${sy.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
 
-    return { sx, sy, ex, ey, cx, cy, mx, my, lx, ly, tipAngle, d };
+    return { sx, sy, ex, ey, cx, cy, mx, my, lx, ly, labelAnchor: placement.anchor, tipAngle, d };
 }
 
 /**
@@ -217,7 +222,7 @@ export function renderVoltageArrowSVG(v, scene, options = {}) {
     `;
 
     const labelSvg = labelText
-        ? `<text x="${g.lx.toFixed(1)}" y="${(g.ly + fs * 0.35).toFixed(1)}" text-anchor="middle" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(col)}">${renderMathLineTspans(labelText, fs, { fontStyle: theme.fontStyle })}</text>`
+        ? `<text class="elec-text" x="${g.lx.toFixed(1)}" y="${(g.ly + fs * 0.35).toFixed(1)}" text-anchor="${g.labelAnchor}" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(col)}" stroke="none">${renderMathLineTspans(labelText, fs, { fontStyle: theme.fontStyle })}</text>`
         : '';
 
     return `
@@ -251,7 +256,7 @@ export function renderLoopArrowSVG(loop, scene, options = {}) {
     const lbl = options.blankLabels ? '' : String(loop.label ?? '').trim();
     const lFs = Math.max(12, theme.fontSize - 1.5);
     const lblSvg = lbl
-        ? `<text x="${loop.x.toFixed(1)}" y="${(loop.y + lFs * 0.35).toFixed(1)}" text-anchor="middle" font-family="${getFontFamily(theme.fontStyle)}" font-size="${lFs}" font-weight="400" fill="${escXml(col)}">${renderMathLineTspans(lbl, lFs, { fontStyle: theme.fontStyle })}</text>`
+        ? `<text class="elec-text" x="${loop.x.toFixed(1)}" y="${(loop.y + lFs * 0.35).toFixed(1)}" text-anchor="middle" font-family="${getFontFamily(theme.fontStyle)}" font-size="${lFs}" font-weight="400" fill="${escXml(col)}" stroke="none">${renderMathLineTspans(lbl, lFs, { fontStyle: theme.fontStyle })}</text>`
         : '';
 
     return `
@@ -336,7 +341,7 @@ export function renderLabelSVG(lbl, scene, options = {}) {
         const inner = options.blankLabels
             ? escXml(line)
             : renderMathLineTspans(line, m.fs, { fontStyle: theme.fontStyle, forceNormalStyle: Boolean(lbl.italic) });
-        return `<text x="${lbl.x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${m.textAnchor}" font-family="${fontFamily}" font-size="${m.fs}" font-weight="${lbl.bold ? '600' : '400'}" font-style="${lbl.italic ? 'italic' : 'normal'}" fill="${escXml(col)}">${inner}</text>`;
+        return `<text class="elec-text" x="${lbl.x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${m.textAnchor}" font-family="${fontFamily}" font-size="${m.fs}" font-weight="${lbl.bold ? '600' : '400'}" font-style="${lbl.italic ? 'italic' : 'normal'}" fill="${escXml(col)}" stroke="none">${inner}</text>`;
     }).join('');
 
     const hitRect = options.interactive
@@ -365,7 +370,8 @@ export function computeSceneBounds(scene, padding = 36, options = {}) {
         const def = getCatalogItem(comp.type);
         if (!def) continue;
         const bb = def.getBBox(comp.props || {}, comp.rotation ?? 0);
-        const padExtra = comp.props?.showVoltage ? fsMargin + 14 : fsMargin;
+        const hasLabel = Boolean((comp.props?.label || comp.props?.value) && comp.props?.labelPos !== 'none');
+        const padExtra = comp.props?.showVoltage ? fsMargin + (hasLabel ? 42 : 16) : fsMargin;
         const corners = [
             localToWorld(comp, bb.x - padExtra, bb.y - padExtra),
             localToWorld(comp, bb.x + bb.width + padExtra, bb.y - padExtra),
@@ -383,8 +389,11 @@ export function computeSceneBounds(scene, padding = 36, options = {}) {
 
     for (const v of scene.voltages || []) {
         const g = computeVoltageArrowGeometry(v, theme.fontSize);
-        expand(Math.min(v.x1, v.x2, g.cx, g.lx) - fsMargin - 6, Math.min(v.y1, v.y2, g.cy, g.ly) - fsMargin);
-        expand(Math.max(v.x1, v.x2, g.cx, g.lx) + fsMargin + 6, Math.max(v.y1, v.y2, g.cy, g.ly) + fsMargin);
+        const lblW = v.label ? estimateMathLineWidth(v.label, theme.fontSize, false) + 6 : 0;
+        const leftExt = g.labelAnchor === 'end' ? lblW : (g.labelAnchor === 'middle' ? lblW / 2 : 0);
+        const rightExt = g.labelAnchor === 'start' ? lblW : (g.labelAnchor === 'middle' ? lblW / 2 : 0);
+        expand(Math.min(v.x1, v.x2, g.cx, g.lx - leftExt) - 10, Math.min(v.y1, v.y2, g.cy, g.ly - theme.fontSize) - 8);
+        expand(Math.max(v.x1, v.x2, g.cx, g.lx + rightExt) + 10, Math.max(v.y1, v.y2, g.cy, g.ly + theme.fontSize) + 8);
     }
 
     for (const loop of scene.loops || []) {

@@ -3,8 +3,8 @@
 // et s'étendent automatiquement à 80√2 px aux angles ±45° / ±135° pour que leurs bornes restent
 // exactement sur les nœuds de la grille (idéal pour les ponts de diodes et ponts de Wheatstone).
 
-import { getDipoleHalfSpan } from './geometry.js';
-import { escXml, getFontFamily, renderMathLineTspans } from './typography.js';
+import { getDipoleHalfSpan, isDiagonal45, computeSmartLabelPlacement } from './geometry.js';
+import { escXml, getFontFamily, renderMathLineTspans, estimateMathLineWidth } from './typography.js';
 
 export const CATEGORIES = [
     { id: 'all', label: 'Tous', icon: 'fa-border-all' },
@@ -30,6 +30,7 @@ export const SVG_CIRCUIT_STYLES = `
   .elec-fill { stroke-linecap: round; stroke-linejoin: round; }
   .elec-bg { fill: #ffffff; stroke-linecap: round; stroke-linejoin: round; }
   .elec-hit { fill: transparent; stroke: none; pointer-events: all; }
+  .elec-text, text { stroke: none; }
 `;
 
 /**
@@ -54,7 +55,7 @@ function uprightText(lx, ly, content, opts = {}, ctx = {}) {
         : escXml(content);
 
     const counterTransform = `translate(${lx.toFixed(1)}, ${ly.toFixed(1)}) scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)})`;
-    return `<g transform="${counterTransform}"><text x="0" y="${(fs * 0.35).toFixed(1)}" text-anchor="${anchor}" font-family="${fontFamily}" font-size="${fs}" font-weight="${weight}" fill="${escXml(fill)}">${inner}</text></g>`;
+    return `<g transform="${counterTransform}"><text class="elec-text" x="0" y="${(fs * 0.35).toFixed(1)}" text-anchor="${anchor}" font-family="${fontFamily}" font-size="${fs}" font-weight="${weight}" fill="${escXml(fill)}" stroke="none">${inner}</text></g>`;
 }
 
 /**
@@ -114,16 +115,126 @@ function defaultDipoleBBox(p, rotation = 0, halfH = 22) {
     return { x: -hs, y: -halfH, width: hs * 2, height: halfH * 2 };
 }
 
+function getAttachedVoltageWorldNormal(comp) {
+    const p = comp.props || {};
+    const sideSign = p.voltageSide === 'top' ? -1 : 1;
+    const rad = ((Number(comp.rotation) || 0) * Math.PI) / 180;
+    const fy = comp.flipY ? -1 : 1;
+    const nyLocal = sideSign * fy;
+    return {
+        sideSign,
+        ox: -nyLocal * Math.sin(rad),
+        oy: nyLocal * Math.cos(rad)
+    };
+}
+
+function resolveComponentLabelInfo(comp, def, ctx = {}) {
+    const p = comp.props || {};
+    if (p.labelPos === 'none') return { pos: 'none', lines: [] };
+    const label = String(p.label ?? '').trim();
+    const value = String(p.value ?? '').trim();
+    if (!label && !value) return { pos: 'none', lines: [] };
+
+    const blankLabels = Boolean(ctx.blankLabels);
+    const text1 = blankLabels ? '……' : label;
+    const text2 = blankLabels ? '' : value;
+    const lines = [text1, text2].filter(Boolean);
+    if (lines.length === 0) return { pos: 'none', lines: [] };
+
+    const rot = ((Math.round(comp.rotation ?? 0) % 360) + 360) % 360;
+    let pos = p.labelPos || 'auto';
+    if (pos === 'auto') {
+        if (def.defaultLabelPos) {
+            pos = def.defaultLabelPos;
+        } else if (p.showVoltage) {
+            // En mode auto, placer naturellement le nom du côté opposé à la flèche de tension
+            const { ox, oy } = getAttachedVoltageWorldNormal(comp);
+            if (Math.abs(ox) > Math.abs(oy)) pos = ox > 0 ? 'left' : 'right';
+            else pos = oy > 0 ? 'top' : 'bottom';
+        } else if (rot === 90 || rot === 270) {
+            pos = 'right';
+        } else {
+            pos = 'top';
+        }
+    }
+    return { pos, lines };
+}
+
+function computeComponentLabelLayout(comp, def, ctx = {}) {
+    const p = comp.props || {};
+    const { pos, lines } = resolveComponentLabelInfo(comp, def, ctx);
+    if (pos === 'none' || lines.length === 0) return null;
+
+    const fs = Number(ctx.fontSize) || 18;
+    const fs2 = Math.max(11, fs - 2);
+    const lineH = Math.round(fs * 1.08);
+    const rot = ((Math.round(comp.rotation ?? 0) % 360) + 360) % 360;
+    const bb = def.getBBox(p, comp.rotation ?? 0);
+    const isVert = rot === 90 || rot === 270;
+    const isDiag = isDiagonal45(rot);
+
+    const edgeV = isVert ? Math.abs(bb.x) : Math.abs(bb.y);
+    const edgeH = isVert
+        ? Math.abs(bb.y) + 10
+        : (isDiag ? Math.max(22, Math.round(Math.abs(bb.y) * Math.SQRT2) + 6) : Math.max(24, Math.abs(bb.x) + 10));
+
+    const sizes = lines.map((_, idx) => (idx === 1 ? fs2 : fs));
+    const lastSize = sizes[sizes.length - 1];
+    let dx = 0;
+    let anchor = 'middle';
+    let yOffsets = [];
+    let outerEdge = 0;
+
+    if (pos === 'top') {
+        // Ancre la ligne du bas au-dessus du symbole (marge pour les descendantes g, j, p, q, y)
+        // et empile les lignes supplémentaires vers le haut.
+        const bottomBaseline = -(edgeV + Math.round(lastSize * 0.28) + 2);
+        yOffsets = lines.map((_, idx) => bottomBaseline - (lines.length - 1 - idx) * lineH);
+        outerEdge = Math.abs(yOffsets[0]) + Math.round(fs * 0.75);
+        anchor = 'middle';
+    } else if (pos === 'bottom') {
+        // Ancre la ligne du haut sous le symbole et empile les lignes suivantes vers le bas.
+        const topBaseline = edgeV + Math.round(fs * 0.78) + 3;
+        yOffsets = lines.map((_, idx) => topBaseline + idx * lineH);
+        outerEdge = yOffsets[yOffsets.length - 1] + Math.round(lastSize * 0.26);
+        anchor = 'middle';
+    } else if (pos === 'left' || pos === 'right') {
+        dx = pos === 'left' ? -edgeH : edgeH;
+        anchor = pos === 'left' ? 'end' : 'start';
+        const firstY = -((lines.length - 1) * lineH) / 2 + fs * 0.35;
+        yOffsets = lines.map((_, idx) => firstY + idx * lineH);
+        const maxW = Math.max(...lines.map((ln, idx) => estimateMathLineWidth(ln, sizes[idx], false)));
+        outerEdge = edgeH + Math.round(maxW);
+    }
+
+    return { pos, lines, sizes, dx, yOffsets, anchor, outerEdge };
+}
+
 /**
  * Rend une flèche de tension attachée à un dipôle dans son repère local.
- * Appelée automatiquement par le moteur de rendu (export.js / main.js).
+ * Si le nom/valeur du composant se trouve du même côté, place la flèche juste
+ * au-delà du bord extérieur exact du texte (sans chevauchement ni écart excessif).
  */
 export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
     const p = comp.props || {};
     if (!p.showVoltage) return '';
     const hs = getDipoleHalfSpan(comp.rotation ?? 0);
-    const bodyHalfH = def.voltageOffset ?? 28;
-    const sideSign = p.voltageSide === 'top' ? -1 : 1;
+    const fs = Number(ctx.fontSize) || 18;
+    const { sideSign, ox: worldOx, oy: worldOy } = getAttachedVoltageWorldNormal(comp);
+
+    let bodyHalfH = def.voltageOffset ?? 28;
+    const layout = computeComponentLabelLayout(comp, def, ctx);
+    if (layout) {
+        const sameSide =
+            (layout.pos === 'top' && worldOy < -0.35) ||
+            (layout.pos === 'bottom' && worldOy > 0.35) ||
+            (layout.pos === 'left' && worldOx < -0.35) ||
+            (layout.pos === 'right' && worldOx > 0.35);
+        if (sameSide) {
+            bodyHalfH = Math.max(bodyHalfH, layout.outerEdge + 11);
+        }
+    }
+
     const y = sideSign * bodyHalfH;
     const xSpan = Math.min(34, hs - 8);
     const x1 = p.voltageReverse ? xSpan : -xSpan;
@@ -134,10 +245,11 @@ export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
     const tipX = x2;
     const head = `M ${(tipX - headDir * 8).toFixed(1)},${(y - 3.6).toFixed(1)} L ${tipX.toFixed(1)},${y.toFixed(1)} L ${(tipX - headDir * 8).toFixed(1)},${(y + 3.6).toFixed(1)}`;
     const vText = ctx.blankLabels ? '……' : String(p.voltageLabel || '').trim();
-    const vFs = Math.max(12, (Number(ctx.fontSize) || 18) - 0.5);
-    const labelY = y + sideSign * Math.max(14, vFs * 0.9);
+    const vFs = Math.max(12, fs - 0.5);
+    const placement = computeSmartLabelPlacement(worldOx, worldOy, vFs, { sideGap: 9, vertGap: 7 });
+    const labelY = y + sideSign * placement.dist;
     const labelSvg = vText
-        ? uprightText(0, labelY, vText, { fontSize: vFs, fill: col, weight: '400' }, ctx)
+        ? uprightText(0, labelY, vText, { fontSize: vFs, fill: col, weight: '400', anchor: placement.anchor }, ctx)
         : '';
     return `
       <g class="attached-voltage" stroke="${escXml(col)}">
@@ -149,73 +261,22 @@ export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
 }
 
 /**
- * Rend le nom/valeur d'un composant dans le repère monde (toujours droit, sans chevaucher la flèche de tension).
+ * Rend le nom/valeur d'un composant dans le repère monde (toujours droit, sans chevaucher le symbole).
  */
 export function renderComponentLabelSVG(comp, def, ctx = {}) {
-    const p = comp.props || {};
-    if (p.labelPos === 'none') return '';
-    const label = String(p.label ?? '').trim();
-    const value = String(p.value ?? '').trim();
-    if (!label && !value) return '';
-
-    const blankLabels = Boolean(ctx.blankLabels);
-    const text1 = blankLabels ? '……' : label;
-    const text2 = blankLabels ? '' : value;
-    const lines = [text1, text2].filter(Boolean);
-    if (lines.length === 0) return '';
-
-    const fs = Number(ctx.fontSize) || 18;
-    const lineH = fs * 1.14;
-    const rot = ((Math.round(comp.rotation ?? 0) % 360) + 360) % 360;
-    const bb = def.getBBox(p, comp.rotation ?? 0);
-    const baseOffsetY = Math.max(22, Math.abs(bb.y) + fs * 0.72);
-    const baseOffsetX = Math.max(24, Math.abs(bb.x) + 10);
-
-    // Choix intelligent de la position en coordonnées monde autour du centre du composant
-    let pos = p.labelPos || 'auto';
-    if (pos === 'auto') {
-        if (def.defaultLabelPos) {
-            pos = def.defaultLabelPos;
-        } else if (rot === 90 || rot === 270) {
-            pos = (p.showVoltage && p.voltageSide === 'top') ? 'left' : 'right';
-        } else {
-            pos = (p.showVoltage && p.voltageSide === 'top') ? 'bottom' : 'top';
-        }
-    }
-
-    let dx = 0;
-    let dy = 0;
-    let anchor = 'middle';
-    const isVert = rot === 90 || rot === 270;
-    const distV = isVert ? (Math.max(22, Math.abs(bb.x) + fs * 0.72)) : baseOffsetY;
-    const distH = isVert ? (Math.max(22, Math.abs(bb.y) + 12)) : baseOffsetX;
-
-    if (pos === 'top') {
-        dy = -distV;
-        anchor = 'middle';
-    } else if (pos === 'bottom') {
-        dy = distV + (lines.length > 1 ? 4 : 0);
-        anchor = 'middle';
-    } else if (pos === 'left') {
-        dx = -distH;
-        anchor = 'end';
-    } else if (pos === 'right') {
-        dx = distH;
-        anchor = 'start';
-    }
+    const layout = computeComponentLabelLayout(comp, def, ctx);
+    if (!layout) return '';
 
     const fontFamily = getFontFamily(ctx.fontStyle || 'sans');
     const col = ctx.labelColor || ctx.strokeColor || '#0f172a';
     const scale = comp.scale ?? 1;
-    const wx = comp.x + dx * scale;
-    const wy = comp.y + dy * scale;
+    const wx = comp.x + layout.dx * scale;
 
-    const firstY = wy - ((lines.length - 1) * lineH) / 2 + fs * 0.35;
-    const tspans = lines.map((ln, idx) => {
-        const y = firstY + idx * lineH;
-        const size = idx === 1 ? Math.max(11, fs - 2) : fs;
+    const tspans = layout.lines.map((ln, idx) => {
+        const wy = comp.y + layout.yOffsets[idx] * scale;
+        const size = layout.sizes[idx];
         const inner = renderMathLineTspans(ln, size, { fontStyle: ctx.fontStyle || 'sans' });
-        return `<text x="${wx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="${fontFamily}" font-size="${size}" font-weight="400" fill="${escXml(col)}">${inner}</text>`;
+        return `<text class="elec-text" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" text-anchor="${layout.anchor}" font-family="${fontFamily}" font-size="${size}" font-weight="400" fill="${escXml(col)}" stroke="none">${inner}</text>`;
     }).join('');
 
     return `<g class="comp-label">${tspans}</g>`;
