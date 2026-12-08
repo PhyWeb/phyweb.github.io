@@ -1269,13 +1269,12 @@ export const CATALOG = [
         category: 'passifs',
         isDipole: false,
         defaultLabelPos: 'top',
-        keywords: 'microphone micro capteur son acoustique audio electret capsule ondes',
+        keywords: 'microphone micro capteur son acoustique audio electret capsule',
         defaultProps: { variant: 'iec', label: 'Mic', value: '', labelPos: 'top', blankStudent: false },
         propSchema: [
             {
                 key: 'variant', label: 'Représentation', type: 'select', options: [
                     { value: 'iec', label: 'Normalisé (CEI 60617)' },
-                    { value: 'ondes', label: 'Normalisé + ondes sonores' },
                     { value: 'studio', label: 'Micro figuratif (capsule)' },
                     { value: 'electret', label: 'Électret / condensateur (CEI)' }
                 ]
@@ -1304,18 +1303,6 @@ export const CATALOG = [
                   <line class="elec-stroke" x1="15" y1="-8.6" x2="15" y2="8.6" stroke-width="${thin}" />
                   <line class="elec-stroke" x1="10" y1="-4" x2="19.1" y2="-4" stroke-width="${thin}" />
                   <line class="elec-stroke" x1="10" y1="4" x2="19.1" y2="4" stroke-width="${thin}" />
-                `;
-            }
-
-            if (variant === 'ondes') {
-                return `
-                  <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
-                  <path class="elec-stroke" d="M -20,-20 L -15,-20 L -15,-7 L -10.7,-7" stroke-width="${sw}" />
-                  <path class="elec-stroke" d="M -20,20 L -15,20 L -15,7 L -10.7,7" stroke-width="${sw}" />
-                  <circle class="elec-bg" cx="-1" cy="0" r="12" stroke-width="${sw}" />
-                  <line class="elec-stroke" x1="11" y1="-14" x2="11" y2="14" stroke-width="${sw}" />
-                  <path class="elec-stroke" d="M 17,-7 A 9,9 0 0,0 17,7" stroke-width="${thin}" />
-                  <path class="elec-stroke" d="M 21,-11 A 14,14 0 0,0 21,11" stroke-width="${thin}" />
                 `;
             }
 

@@ -87,7 +87,6 @@ describe('Applet Schémas électriques — Catalogue & Symboles normalisés', ()
             ['interrupteur', { variant: 'disjoncteur', closed: false }, 2],
             ['cellule-pv', { showPolarity: true }, 2],
             ['microphone', { variant: 'iec' }, 2],
-            ['microphone', { variant: 'ondes' }, 2],
             ['microphone', { variant: 'studio' }, 2],
             ['microphone', { variant: 'electret' }, 2],
             ['antenne', {}, 1],
@@ -120,8 +119,6 @@ describe('Applet Schémas électriques — Catalogue & Symboles normalisés', ()
         const mic = getCatalogItem('microphone');
         const micIec = mic.render({ variant: 'iec' }, 'm1', { strokeWidth: 2 });
         assert.ok(micIec.includes('cx="2" cy="0" r="14"') && micIec.includes('x1="16" y1="-16" x2="16" y2="16"'), 'La barre CEI du microphone doit être tangente au cercle (x=16)');
-        const micOndes = mic.render({ variant: 'ondes' }, 'm2', { strokeWidth: 2 });
-        assert.ok(micOndes.includes('A 9,9') && micOndes.includes('A 14,14'), 'La variante ondes doit tracer les arcs acoustiques');
         const micStudio = mic.render({ variant: 'studio' }, 'm3', { strokeWidth: 2 });
         assert.ok(micStudio.includes('<polygon') && micStudio.includes('cx="10" cy="0" r="10"'), 'La variante studio doit tracer le manche et la capsule');
     });
