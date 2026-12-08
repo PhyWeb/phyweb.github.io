@@ -8,6 +8,16 @@ import {
     buildWirePreviewPoints
 } from '../geometry.js';
 
+export function resolveComponentInlineProp(el) {
+    if (!el || !el.type) return { prop: 'label', dy: -26 };
+    if (el.type === 'oscilloscope') return { prop: 'channel', dy: -30 };
+    if (el.type === 'quadripole') return { prop: 'innerText', dy: 0 };
+    if (el.type === 'dipole-generique' && !String(el.props?.label || '').trim()) {
+        return { prop: 'innerText', dy: 0 };
+    }
+    return { prop: 'label', dy: -26 };
+}
+
 export function createInteractionsController(ctx) {
     const { store, editor, dom, escHtml, notify } = ctx;
     const { stageEl, svgEl } = dom;
@@ -29,6 +39,18 @@ export function createInteractionsController(ctx) {
         }
     }
 
+    document.addEventListener('pointerdown', (e) => {
+        if (contextMenuEl && !contextMenuEl.contains(e.target)) {
+            closeContextMenu();
+        }
+    });
+    window.addEventListener('blur', () => {
+        closeContextMenu();
+        editor.spaceDown = false;
+        stageEl.classList.remove('is-panning');
+    });
+    window.addEventListener('resize', closeContextMenu);
+
     function closeInlineEditor() {
         if (inlineEditorEl) {
             inlineEditorEl.remove();
@@ -41,10 +63,15 @@ export function createInteractionsController(ctx) {
         if (!el || el.locked) return;
         const rect = svgEl.getBoundingClientRect();
         let sx = 0, sy = 0, currentText = '';
+        let compInlineProp = 'label';
         if (kind === 'label') {
             sx = el.x; sy = el.y; currentText = el.text || '';
         } else if (kind === 'component') {
-            sx = el.x; sy = el.y - 26; currentText = el.props?.label || '';
+            const target = resolveComponentInlineProp(el);
+            compInlineProp = target.prop;
+            sx = el.x;
+            sy = el.y + target.dy;
+            currentText = el.props?.[compInlineProp] ?? '';
         } else if (kind === 'voltage') {
             sx = (el.x1 + el.x2) / 2; sy = (el.y1 + el.y2) / 2; currentText = el.label || '';
         } else if (kind === 'wire') {
@@ -56,12 +83,18 @@ export function createInteractionsController(ctx) {
         const clientX = rect.left + editor.panX + sx * editor.zoom;
         const clientY = rect.top + editor.panY + sy * editor.zoom;
 
-        const inp = document.createElement('input');
-        inp.type = 'text';
+        const isMultiline = kind === 'label';
+        const inp = document.createElement(isMultiline ? 'textarea' : 'input');
+        if (!isMultiline) {
+            inp.type = 'text';
+        } else {
+            const lineCount = String(currentText).split('\n').length;
+            inp.rows = Math.max(1, Math.min(5, lineCount));
+        }
         inp.className = 'inline-text-editor';
         inp.value = currentText;
         inp.style.left = `${Math.max(12, Math.min(window.innerWidth - 180, clientX - 60))}px`;
-        inp.style.top = `${Math.max(12, Math.min(window.innerHeight - 48, clientY - 16))}px`;
+        inp.style.top = `${Math.max(12, Math.min(window.innerHeight - (isMultiline ? 76 : 48), clientY - 16))}px`;
         document.body.appendChild(inp);
         inlineEditorEl = inp;
         inp.focus();
@@ -76,7 +109,12 @@ export function createInteractionsController(ctx) {
             if (val !== currentText) {
                 store.pushHistory();
                 if (kind === 'label') el.text = val;
-                else if (kind === 'component') el.props.label = val;
+                else if (kind === 'component') {
+                    el.props[compInlineProp] = val;
+                    if (compInlineProp === 'label' && val.trim() && el.props.labelPos === 'none') {
+                        el.props.labelPos = 'auto';
+                    }
+                }
                 else if (kind === 'voltage') el.label = val;
                 else if (kind === 'wire') {
                     if (!el.currentArrow) el.currentArrow = { enabled: true, label: val, reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false };
@@ -88,8 +126,13 @@ export function createInteractionsController(ctx) {
         };
 
         inp.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-            else if (ev.key === 'Escape') { committed = true; closeInlineEditor(); }
+            if (ev.key === 'Enter' && (!isMultiline || !ev.shiftKey)) {
+                ev.preventDefault();
+                commit();
+            } else if (ev.key === 'Escape') {
+                committed = true;
+                closeInlineEditor();
+            }
         });
         inp.addEventListener('blur', commit);
     }
@@ -168,7 +211,7 @@ export function createInteractionsController(ctx) {
             items.push({ label: 'Tracer un fil (W)', icon: 'fa-minus', fn: () => ctx.setTool('wire') });
             items.push({ label: 'Flèche de tension (U)', icon: 'fa-arrow-up-long', fn: () => ctx.setTool('voltage') });
             items.push({ label: 'Flèche de maille (O)', icon: 'fa-rotate-right', fn: () => ctx.setTool('loop') });
-            items.push({ label: 'Ajouter une légende (L)', icon: 'fa-font', fn: () => { const lbl = store.addLabel(scenePt.x, scenePt.y, 'Texte'); ctx.renderScene(); ctx.renderInspector(); openInlineTextEditor('label', lbl); } });
+            items.push({ label: 'Ajouter une légende (L)', icon: 'fa-font', fn: () => { const lbl = store.addLabel(scenePt.x, scenePt.y, 'Texte'); ctx.renderScene(); ctx.renderInspector(); requestAnimationFrame(() => openInlineTextEditor('label', lbl)); } });
             items.push({ divider: true });
             items.push({ label: 'Adapter la vue (0)', icon: 'fa-expand', fn: () => ctx.fitViewToScene() });
         }
@@ -302,6 +345,7 @@ export function createInteractionsController(ctx) {
 
         // OUTIL FLÈCHE DE TENSION LIBRE (U)
         if (editor.tool === 'voltage') {
+            e.preventDefault();
             const p = editor.snapEnabled && !e.altKey ? snapPointToGrid(pt.x, pt.y, GRID_SIZE) : { x: Math.round(pt.x), y: Math.round(pt.y) };
             if (!editor.pendingVoltage) {
                 editor.pendingVoltage = { start: p, cursor: p };
@@ -313,7 +357,7 @@ export function createInteractionsController(ctx) {
                     ctx.setTool('select');
                     ctx.renderScene();
                     ctx.renderInspector();
-                    openInlineTextEditor('voltage', v);
+                    requestAnimationFrame(() => openInlineTextEditor('voltage', v));
                 } else {
                     ctx.renderOverlay();
                 }
@@ -356,11 +400,12 @@ export function createInteractionsController(ctx) {
 
         // OUTIL LÉGENDE (L)
         if (editor.tool === 'label') {
+            e.preventDefault();
             const lbl = store.addLabel(pt.x, pt.y, 'U = 6 V');
             ctx.setTool('select');
             ctx.renderScene();
             ctx.renderInspector();
-            openInlineTextEditor('label', lbl);
+            requestAnimationFrame(() => openInlineTextEditor('label', lbl));
             return;
         }
 
@@ -628,6 +673,26 @@ export function createInteractionsController(ctx) {
             if (store.splitWireForComponent(d.items[0].el, { skipHistory: true })) {
                 ctx.renderScene();
             }
+        }
+    });
+
+    window.addEventListener('pointercancel', () => {
+        if (rightClickStart) {
+            rightClickStart = null;
+            stageEl.classList.remove('is-panning');
+        }
+        if (editor.drag) {
+            const d = editor.drag;
+            editor.drag = null;
+            stageEl.classList.remove('is-panning');
+            if (d.kind === 'handle' && d.pushed && (d.elKind === 'wire' || d.elKind === 'voltage')) {
+                if (store.pruneDegenerateElement(d.elKind, d.el.id)) {
+                    ctx.renderScene();
+                    ctx.renderInspector();
+                    return;
+                }
+            }
+            ctx.renderOverlay();
         }
     });
 

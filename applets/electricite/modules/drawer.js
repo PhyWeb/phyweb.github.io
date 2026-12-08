@@ -222,6 +222,17 @@ export function createDrawerController(ctx) {
         }
     });
 
+    function cancelDrawerDrag() {
+        if (!drawerDrag) return;
+        const drag = drawerDrag;
+        drawerDrag = null;
+        if (drag.ghost) drag.ghost.remove();
+        if (drag.started) {
+            suppressDrawerClick = true;
+            setTimeout(() => { suppressDrawerClick = false; }, 0);
+        }
+    }
+
     window.addEventListener('pointerup', (e) => {
         if (!drawerDrag) return;
         const drag = drawerDrag;
@@ -239,6 +250,8 @@ export function createDrawerController(ctx) {
             ctx.renderInspector();
         }
     });
+
+    window.addEventListener('pointercancel', cancelDrawerDrag);
 
     const btnClearSearch = document.getElementById('btnClearSearch');
     const syncClearBtn = () => {
@@ -294,6 +307,12 @@ export function createDrawerController(ctx) {
             } else {
                 saveDrawerPrefs();
             }
+        });
+        window.addEventListener('pointercancel', () => {
+            if (!resizeDrag) return;
+            resizeDrag = null;
+            drawerEl.classList.remove('is-resizing');
+            applyDrawerUI();
         });
         resizeHandleEl.addEventListener('dblclick', toggleDrawerExpanded);
     }

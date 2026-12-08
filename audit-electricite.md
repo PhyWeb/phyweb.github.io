@@ -24,12 +24,7 @@
 
 - [x] **Contournement du verrouillage (`locked`)** (`applets/electricite/modules/inspector.js`, `interactions.js`, `common/diagram/editor.css`)
 
-- [ ] **Édition en ligne (`openInlineTextEditor`) & menu contextuel** (`applets/electricite/modules/interactions.js` L39-L95, L293-L354)
-  - Ajouter `e.preventDefault()` + `requestAnimationFrame(...)` lors de la création de légende (`L`) ou tension (`U`) pour éviter un `blur` immédiat (comme dans `applets/schemas/modules/interactions.js` L508-L513).
-  - Double-clic sur `oscilloscope` / `quadripole` : éditer `props.channel` / `props.innerText` plutôt que `props.label` (masqué par défaut).
-  - Légendes multi-lignes : utiliser un `<textarea>` (ou préserver `\n`) dans l’éditeur inline au lieu d’un `<input type="text">` mono-ligne qui supprime les sauts de ligne.
-  - Fermer le menu contextuel sur `document.pointerdown`, `window.blur` et `window.resize` (pas uniquement sur `svgEl.pointerdown`).
-  - Gérer `pointercancel` dans `interactions.js` et `drawer.js` pour éviter un drag ou fantôme bloqué.
+- [x] **Édition en ligne (`openInlineTextEditor`), menu contextuel & `pointercancel`** (`applets/electricite/modules/interactions.js`, `drawer.js`, `style.css`)
 
 - [ ] **Bugs mineurs & nettoyage**
   - `splitWireForComponent` (`applets/electricite/state.js` L288-L310) : conserver `orig.groupId` sur les segments issus de la découpe et appeler `_cleanupOrphanGroups()`.

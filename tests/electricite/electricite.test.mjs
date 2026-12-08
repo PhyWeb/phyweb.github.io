@@ -26,6 +26,7 @@ import {
 } from '../../applets/electricite/export.js';
 import { TEMPLATES, buildTemplateScene } from '../../applets/electricite/templates.js';
 import { createInspectorController } from '../../applets/electricite/modules/inspector.js';
+import { createInteractionsController, resolveComponentInlineProp } from '../../applets/electricite/modules/interactions.js';
 
 describe('Applet Schémas électriques — Catalogue & Symboles normalisés', () => {
     it('valide tous les symboles du catalogue, leurs catégories, bornes sur grille et rendus SVG', () => {
@@ -564,6 +565,143 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             checkAllEditableControlsDisabled('label', lbl);
         } finally {
             global.document = origDoc;
+        }
+    });
+
+    it('gère l’édition inline (multi-lignes, oscilloscope/quadripôle), la fermeture globale du menu contextuel et pointercancel', () => {
+        // 1. Propriété ciblée par double-clic selon le type de composant
+        assert.equal(resolveComponentInlineProp({ type: 'oscilloscope', props: { channel: 'Y_1', label: '' } }).prop, 'channel');
+        assert.equal(resolveComponentInlineProp({ type: 'quadripole', props: { innerText: 'Filtre', label: '' } }).prop, 'innerText');
+        assert.equal(resolveComponentInlineProp({ type: 'dipole-generique', props: { innerText: 'D', label: '' } }).prop, 'innerText');
+        assert.equal(resolveComponentInlineProp({ type: 'dipole-generique', props: { innerText: 'D', label: 'Z_1' } }).prop, 'label');
+        assert.equal(resolveComponentInlineProp({ type: 'resistor', props: { label: 'R' } }).prop, 'label');
+
+        // 2. Test comportemental avec DOM minimal (textarea multi-lignes, dblclick oscilloscope, fermeture menu, pointercancel)
+        const origDoc = global.document;
+        const origWin = global.window;
+        const docListeners = new Map();
+        const winListeners = new Map();
+        const createdEls = [];
+
+        const makeEl = (tag = 'div') => {
+            const listeners = new Map();
+            const el = {
+                tagName: tag.toUpperCase(),
+                style: {},
+                className: '',
+                value: '',
+                removed: false,
+                offsetWidth: 160,
+                offsetHeight: 120,
+                classList: {
+                    set: new Set(),
+                    add(c) { this.set.add(c); },
+                    remove(c) { this.set.delete(c); },
+                    contains(c) { return this.set.has(c); }
+                },
+                addEventListener(type, fn) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(fn);
+                },
+                dispatch(type, ev = {}) {
+                    for (const fn of listeners.get(type) || []) fn(ev);
+                },
+                getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+                querySelectorAll: () => [],
+                contains: (t) => t === el,
+                focus: () => {},
+                select: () => {},
+                appendChild: (c) => c,
+                remove() { this.removed = true; }
+            };
+            return el;
+        };
+
+        const svgEl = makeEl('svg');
+        const stageEl = makeEl('main');
+        const bodyEl = makeEl('body');
+
+        global.document = {
+            body: bodyEl,
+            createElement(tag) {
+                const el = makeEl(tag);
+                createdEls.push(el);
+                return el;
+            },
+            querySelector: () => null,
+            addEventListener(type, fn) {
+                if (!docListeners.has(type)) docListeners.set(type, []);
+                docListeners.get(type).push(fn);
+            }
+        };
+        global.window = {
+            innerWidth: 1200,
+            innerHeight: 800,
+            addEventListener(type, fn) {
+                if (!winListeners.has(type)) winListeners.set(type, []);
+                winListeners.get(type).push(fn);
+            }
+        };
+
+        try {
+            const store = new CircuitStore();
+            const editor = { tool: 'select', snapEnabled: true, zoom: 1, panX: 0, panY: 0, drag: null, spaceDown: false };
+            createInteractionsController({
+                store,
+                editor,
+                dom: { stageEl, svgEl },
+                escHtml: (s) => String(s ?? ''),
+                notify: () => {},
+                clientToScene: (x, y) => ({ x, y }),
+                renderScene: () => {},
+                renderOverlay: () => {},
+                renderInspector: () => {},
+                setTool: () => {},
+                fitViewToScene: () => {},
+                rotateSelectedBy: () => {},
+                flipSelected: () => {}
+            });
+
+            // Double-clic sur légende multi-lignes -> ouvre un TEXTAREA et préserve \n
+            const lbl = store.addLabel(100, 100, 'Ligne 1\nLigne 2');
+            svgEl.dispatch('dblclick', {
+                target: { closest: (sel) => (sel === '[data-kind][data-id]' ? { dataset: { kind: 'label', id: lbl.id } } : null) }
+            });
+            const editorEl = createdEls[createdEls.length - 1];
+            assert.equal(editorEl.tagName, 'TEXTAREA');
+            assert.equal(editorEl.value, 'Ligne 1\nLigne 2');
+            editorEl.value = 'Ligne 1\nLigne 2\nLigne 3';
+            editorEl.dispatch('keydown', { key: 'Enter', shiftKey: false, preventDefault: () => {} });
+            assert.equal(lbl.text, 'Ligne 1\nLigne 2\nLigne 3');
+
+            // Double-clic sur oscilloscope -> édite props.channel (et non props.label)
+            const osc = store.addComponent('oscilloscope', 200, 100);
+            svgEl.dispatch('dblclick', {
+                target: { closest: (sel) => (sel === '[data-kind][data-id]' ? { dataset: { kind: 'component', id: osc.id } } : null) }
+            });
+            const oscInput = createdEls[createdEls.length - 1];
+            assert.equal(oscInput.tagName, 'INPUT');
+            assert.equal(oscInput.value, 'Y_1');
+            oscInput.value = 'CH2';
+            oscInput.dispatch('keydown', { key: 'Enter', preventDefault: () => {} });
+            assert.equal(osc.props.channel, 'CH2');
+            assert.equal(osc.props.label, '');
+
+            // Fermeture du menu contextuel lors d'un clic hors menu (document.pointerdown)
+            svgEl.dispatch('pointerdown', { button: 2, clientX: 50, clientY: 50, preventDefault: () => {}, target: { closest: () => null } });
+            for (const fn of winListeners.get('pointerup') || []) fn({ clientX: 50, clientY: 50 });
+            const menuEl = createdEls.find(el => el.className === 'schemas-context-menu');
+            assert.ok(menuEl && !menuEl.removed, 'Le menu contextuel doit être ouvert');
+            for (const fn of docListeners.get('pointerdown') || []) fn({ target: stageEl });
+            assert.equal(menuEl.removed, true, 'Un clic hors du menu doit fermer le menu contextuel');
+
+            // pointercancel remet editor.drag à null
+            editor.drag = { kind: 'pan', startClientX: 0, startClientY: 0, startPanX: 0, startPanY: 0 };
+            for (const fn of winListeners.get('pointercancel') || []) fn({});
+            assert.equal(editor.drag, null, 'pointercancel doit réinitialiser editor.drag');
+        } finally {
+            global.document = origDoc;
+            global.window = origWin;
         }
     });
 });
