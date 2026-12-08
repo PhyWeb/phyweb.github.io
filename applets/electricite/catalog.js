@@ -1268,10 +1268,18 @@ export const CATALOG = [
         name: 'Microphone',
         category: 'passifs',
         isDipole: false,
-        defaultLabelPos: 'right',
-        keywords: 'microphone micro capteur son acoustique audio',
-        defaultProps: { label: 'Mic', value: '', labelPos: 'right', blankStudent: false },
+        defaultLabelPos: 'top',
+        keywords: 'microphone micro capteur son acoustique audio electret capsule ondes',
+        defaultProps: { variant: 'iec', label: 'Mic', value: '', labelPos: 'top', blankStudent: false },
         propSchema: [
+            {
+                key: 'variant', label: 'Représentation', type: 'select', options: [
+                    { value: 'iec', label: 'Normalisé (CEI 60617)' },
+                    { value: 'ondes', label: 'Normalisé + ondes sonores' },
+                    { value: 'studio', label: 'Micro figuratif (capsule)' },
+                    { value: 'electret', label: 'Électret / condensateur (CEI)' }
+                ]
+            },
             { key: 'label', label: 'Nom', type: 'text', placeholder: 'Mic' },
             { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
         ],
@@ -1282,12 +1290,49 @@ export const CATALOG = [
         ],
         render(p, uid, ctx = {}) {
             const sw = ctx.strokeWidth || 2;
+            const thin = Math.max(1.1, sw * 0.65).toFixed(2);
+            const variant = p.variant || 'iec';
+
+            if (variant === 'studio') {
+                return `
+                  <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
+                  <path class="elec-stroke" d="M -20,-20 L -15,-20 L -15,-3.5 L -11,-3.5" stroke-width="${sw}" />
+                  <path class="elec-stroke" d="M -20,20 L -15,20 L -15,3.5 L -11,3.5" stroke-width="${sw}" />
+                  <polygon class="elec-bg" points="-11,-5 2,-7 2,7 -11,5" stroke-width="${sw}" />
+                  <circle class="elec-bg" cx="10" cy="0" r="10" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="10" y1="-10" x2="10" y2="10" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="15" y1="-8.6" x2="15" y2="8.6" stroke-width="${thin}" />
+                  <line class="elec-stroke" x1="10" y1="-4" x2="19.1" y2="-4" stroke-width="${thin}" />
+                  <line class="elec-stroke" x1="10" y1="4" x2="19.1" y2="4" stroke-width="${thin}" />
+                `;
+            }
+
+            if (variant === 'ondes') {
+                return `
+                  <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
+                  <path class="elec-stroke" d="M -20,-20 L -15,-20 L -15,-7 L -10.7,-7" stroke-width="${sw}" />
+                  <path class="elec-stroke" d="M -20,20 L -15,20 L -15,7 L -10.7,7" stroke-width="${sw}" />
+                  <circle class="elec-bg" cx="-1" cy="0" r="12" stroke-width="${sw}" />
+                  <line class="elec-stroke" x1="11" y1="-14" x2="11" y2="14" stroke-width="${sw}" />
+                  <path class="elec-stroke" d="M 17,-7 A 9,9 0 0,0 17,7" stroke-width="${thin}" />
+                  <path class="elec-stroke" d="M 21,-11 A 14,14 0 0,0 21,11" stroke-width="${thin}" />
+                `;
+            }
+
+            const electretInner = variant === 'electret' ? `
+                  <line class="elec-stroke" x1="-1" y1="-6" x2="-1" y2="6" stroke-width="${thin}" />
+                  <line class="elec-stroke" x1="5" y1="-6" x2="5" y2="6" stroke-width="${thin}" />
+                  <line class="elec-stroke" x1="-6" y1="0" x2="-1" y2="0" stroke-width="${thin}" />
+                  <line class="elec-stroke" x1="5" y1="0" x2="10" y2="0" stroke-width="${thin}" />
+                ` : '';
+
             return `
               <rect class="elec-hit" x="-24" y="-24" width="48" height="48" />
-              <path class="elec-stroke" d="M -20,-20 L -6,-20 L -6,-9" stroke-width="${sw}" />
-              <path class="elec-stroke" d="M -20,20 L -6,20 L -6,9" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -20,-20 L -14,-20 L -14,-9 L -8.7,-9" stroke-width="${sw}" />
+              <path class="elec-stroke" d="M -20,20 L -14,20 L -14,9 L -8.7,9" stroke-width="${sw}" />
               <circle class="elec-bg" cx="2" cy="0" r="14" stroke-width="${sw}" />
-              <line class="elec-stroke" x1="18" y1="-16" x2="18" y2="16" stroke-width="${sw}" />
+              ${electretInner}
+              <line class="elec-stroke" x1="16" y1="-16" x2="16" y2="16" stroke-width="${sw}" />
             `;
         }
     },
