@@ -35,7 +35,6 @@
 # Schemas
     ajouter une icone différente pour les pws
 # électricité
-    flip flops, hysteresis...
 
 
 # MISC
