@@ -18,8 +18,7 @@
 
 ## 2. Bugs fonctionnels & interactions
 
-- [ ] **Rognage (clipping) des étiquettes longues à l’export SVG / PNG / PDF** (`applets/electricite/export.js` L369-L388)
-  - `computeSceneBounds` utilise une marge fixe (`fsMargin`) autour des composants et des fils avec courant au lieu de mesurer la largeur réelle des textes (`computeComponentLabelLayout` / `estimateMathLineWidth`), contrairement aux flèches de tension (`voltages`).
+- [x] **Rognage (clipping) des étiquettes longues à l’export SVG / PNG / PDF** (`applets/electricite/catalog.js`, `applets/electricite/export.js`)
 
 - [ ] **Poignées de fil aimantées sur elles-mêmes + segments dégénérés** (`applets/electricite/modules/interactions.js` L529-L539, `applets/electricite/geometry.js` L130-L176)
   - Ajouter un paramètre `excludeWireId` à `findNearestSnapTarget` pour éviter que le fil en cours de déplacement ne s’aimante sur ses propres extrémités/milieu.

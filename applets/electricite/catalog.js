@@ -160,7 +160,7 @@ function resolveComponentLabelInfo(comp, def, ctx = {}) {
     return { pos, lines };
 }
 
-function computeComponentLabelLayout(comp, def, ctx = {}) {
+export function computeComponentLabelLayout(comp, def, ctx = {}) {
     const p = comp.props || {};
     const { pos, lines } = resolveComponentLabelInfo(comp, def, ctx);
     if (pos === 'none' || lines.length === 0) return null;
@@ -239,14 +239,9 @@ function computeComponentLabelLayout(comp, def, ctx = {}) {
     return { pos, lines, sizes, dx, yOffsets, anchor, outerEdge };
 }
 
-/**
- * Rend une flèche de tension attachée à un dipôle dans son repère local.
- * Si le nom/valeur du composant se trouve du même côté, place la flèche juste
- * au-delà du bord extérieur exact du texte (sans chevauchement ni écart excessif).
- */
-export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
+export function computeAttachedVoltageLayout(comp, def, ctx = {}) {
     const p = comp.props || {};
-    if (!p.showVoltage) return '';
+    if (!p.showVoltage) return null;
     const hs = getDipoleHalfSpan(comp.rotation ?? 0);
     const fs = Number(ctx.fontSize) || 18;
     const { sideSign, ox: worldOx, oy: worldOy } = getAttachedVoltageWorldNormal(comp);
@@ -268,17 +263,31 @@ export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
     const xSpan = Math.min(34, hs - 8);
     const x1 = p.voltageReverse ? xSpan : -xSpan;
     const x2 = p.voltageReverse ? -xSpan : xSpan;
+    const vText = ctx.blankLabels ? '……' : String(p.voltageLabel || '').trim();
+    const vFs = Math.max(12, fs - 0.5);
+    const placement = computeSmartLabelPlacement(worldOx, worldOy, vFs, { sideGap: 9, vertGap: 7 });
+    const labelY = y + sideSign * placement.dist;
+
+    return { y, x1, x2, vText, vFs, labelY, anchor: placement.anchor };
+}
+
+/**
+ * Rend une flèche de tension attachée à un dipôle dans son repère local.
+ * Si le nom/valeur du composant se trouve du même côté, place la flèche juste
+ * au-delà du bord extérieur exact du texte (sans chevauchement ni écart excessif).
+ */
+export function renderAttachedVoltageSVG(comp, def, ctx = {}) {
+    const vLayout = computeAttachedVoltageLayout(comp, def, ctx);
+    if (!vLayout) return '';
+    const p = comp.props || {};
+    const { y, x1, x2, vText, vFs, labelY, anchor } = vLayout;
     const col = p.voltageColor || ctx.voltageColor || '#2563eb';
     const sw = Math.max(1.4, (ctx.strokeWidth || 2) * 0.85);
     const headDir = x2 > x1 ? 1 : -1;
     const tipX = x2;
     const head = `M ${(tipX - headDir * 8).toFixed(1)},${(y - 3.6).toFixed(1)} L ${tipX.toFixed(1)},${y.toFixed(1)} L ${(tipX - headDir * 8).toFixed(1)},${(y + 3.6).toFixed(1)}`;
-    const vText = ctx.blankLabels ? '……' : String(p.voltageLabel || '').trim();
-    const vFs = Math.max(12, fs - 0.5);
-    const placement = computeSmartLabelPlacement(worldOx, worldOy, vFs, { sideGap: 9, vertGap: 7 });
-    const labelY = y + sideSign * placement.dist;
     const labelSvg = vText
-        ? uprightText(0, labelY, vText, { fontSize: vFs, fill: col, weight: '400', anchor: placement.anchor }, ctx)
+        ? uprightText(0, labelY, vText, { fontSize: vFs, fill: col, weight: '400', anchor }, ctx)
         : '';
     return `
       <g class="attached-voltage" stroke="${escXml(col)}">

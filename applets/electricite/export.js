@@ -3,6 +3,8 @@
 import {
     getCatalogItem,
     SVG_CIRCUIT_STYLES,
+    computeComponentLabelLayout,
+    computeAttachedVoltageLayout,
     renderAttachedVoltageSVG,
     renderComponentLabelSVG,
     renderStudentBlankBox
@@ -88,6 +90,46 @@ export function renderComponentSVG(comp, scene, options = {}) {
 }
 
 /**
+ * Calcule la géométrie et le placement d'une flèche d'intensité / électrons sur un fil.
+ */
+function computeWireCurrentArrowLayout(wire, theme, options = {}) {
+    const ca = wire.currentArrow;
+    if (!ca || !ca.enabled) return null;
+    const dx = wire.x2 - wire.x1;
+    const dy = wire.y2 - wire.y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) return null;
+
+    const t = Math.max(0.15, Math.min(0.85, Number(ca.pos ?? 0.5)));
+    const mx = wire.x1 + dx * t;
+    const my = wire.y1 + dy * t;
+    const baseAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const dirAngle = ca.reverse ? baseAngle + 180 : baseAngle;
+    const isElectron = Boolean(ca.electronMode);
+    const arrowCol = ca.color || (isElectron ? theme.electronColor : theme.currentColor);
+
+    // Vecteur normal unitaire pour décaler le texte proprement du fil
+    const rad = (baseAngle * Math.PI) / 180;
+    let nx = -Math.sin(rad);
+    let ny = Math.cos(rad);
+    // Normaliser le "haut" pour que side='top' soit toujours vers le haut ou la gauche
+    if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) {
+        nx = -nx;
+        ny = -ny;
+    }
+    const fs = theme.fontSize;
+    const sideMult = ca.side === 'bottom' ? -1 : 1;
+    const ox = nx * sideMult;
+    const oy = ny * sideMult;
+    const placement = computeSmartLabelPlacement(ox, oy, fs, { sideGap: 10, vertGap: 8 });
+    const lx = mx + ox * placement.dist;
+    const ly = my + oy * placement.dist;
+    const rawLabel = options.blankLabels ? '……' : String(ca.label ?? (isElectron ? 'e^-' : 'I')).trim();
+
+    return { mx, my, dirAngle, isElectron, arrowCol, fs, anchor: placement.anchor, lx, ly, rawLabel };
+}
+
+/**
  * Rendu SVG d'un segment de fil électrique (+ flèche d'intensité / sens électrons optionnelle).
  */
 export function renderWireSVG(wire, scene, crossings = [], options = {}) {
@@ -98,52 +140,22 @@ export function renderWireSVG(wire, scene, crossings = [], options = {}) {
     const d = buildWirePathD(wire, crossings);
 
     let arrowSvg = '';
-    const ca = wire.currentArrow;
-    if (ca && ca.enabled) {
-        const dx = wire.x2 - wire.x1;
-        const dy = wire.y2 - wire.y1;
-        const len = Math.hypot(dx, dy);
-        if (len >= 12) {
-            const t = Math.max(0.15, Math.min(0.85, Number(ca.pos ?? 0.5)));
-            const mx = wire.x1 + dx * t;
-            const my = wire.y1 + dy * t;
-            const baseAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
-            const dirAngle = ca.reverse ? baseAngle + 180 : baseAngle;
-            const isElectron = Boolean(ca.electronMode);
-            const arrowCol = ca.color || (isElectron ? theme.electronColor : theme.currentColor);
+    const arrow = computeWireCurrentArrowLayout(wire, theme, options);
+    if (arrow) {
+        const { mx, my, dirAngle, isElectron, arrowCol, fs, anchor, lx, ly, rawLabel } = arrow;
+        const arrowShape = isElectron
+            ? `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${dirAngle.toFixed(1)})">
+                 <path d="M -6,-5 L 4,0 L -6,5" fill="none" stroke="${escXml(arrowCol)}" stroke-width="${Math.max(1.8, sw).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" />
+               </g>`
+            : `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${dirAngle.toFixed(1)})">
+                 <polygon points="7,0 -5,-5 -2.2,0 -5,5" fill="${escXml(arrowCol)}" />
+               </g>`;
 
-            // Vecteur normal unitaire pour décaler le texte proprement du fil
-            const rad = (baseAngle * Math.PI) / 180;
-            let nx = -Math.sin(rad);
-            let ny = Math.cos(rad);
-            // Normaliser le "haut" pour que side='top' soit toujours vers le haut ou la gauche
-            if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) {
-                nx = -nx;
-                ny = -ny;
-            }
-            const fs = theme.fontSize;
-            const sideMult = ca.side === 'bottom' ? -1 : 1;
-            const ox = nx * sideMult;
-            const oy = ny * sideMult;
-            const placement = computeSmartLabelPlacement(ox, oy, fs, { sideGap: 10, vertGap: 8 });
-            const lx = mx + ox * placement.dist;
-            const ly = my + oy * placement.dist;
+        const labelSvg = rawLabel
+            ? `<text class="elec-text" x="${lx.toFixed(1)}" y="${(ly + fs * 0.35).toFixed(1)}" text-anchor="${anchor}" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(arrowCol)}" stroke="none">${renderMathLineTspans(rawLabel, fs, { fontStyle: theme.fontStyle })}</text>`
+            : '';
 
-            const arrowShape = isElectron
-                ? `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${dirAngle.toFixed(1)})">
-                     <path d="M -6,-5 L 4,0 L -6,5" fill="none" stroke="${escXml(arrowCol)}" stroke-width="${Math.max(1.8, sw).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" />
-                   </g>`
-                : `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${dirAngle.toFixed(1)})">
-                     <polygon points="7,0 -5,-5 -2.2,0 -5,5" fill="${escXml(arrowCol)}" />
-                   </g>`;
-
-            const rawLabel = options.blankLabels ? '……' : String(ca.label ?? (isElectron ? 'e^-' : 'I')).trim();
-            const labelSvg = rawLabel
-                ? `<text class="elec-text" x="${lx.toFixed(1)}" y="${(ly + fs * 0.35).toFixed(1)}" text-anchor="${placement.anchor}" font-family="${getFontFamily(theme.fontStyle)}" font-size="${fs}" font-weight="400" fill="${escXml(arrowCol)}" stroke="none">${renderMathLineTspans(rawLabel, fs, { fontStyle: theme.fontStyle })}</text>`
-                : '';
-
-            arrowSvg = `${arrowShape}${labelSvg}`;
-        }
+        arrowSvg = `${arrowShape}${labelSvg}`;
     }
 
     return `
@@ -364,36 +376,76 @@ export function computeSceneBounds(scene, padding = 36, options = {}) {
     };
 
     const theme = resolveThemeContext(scene, options);
-    const fsMargin = Math.max(18, Math.round(theme.fontSize * 1.4));
+    const expandAnchoredText = (x, baselineY, text, fontSize, anchor, extraMargin = 6) => {
+        if (!text) return;
+        const w = estimateMathLineWidth(text, fontSize, false) + extraMargin;
+        const leftExt = anchor === 'end' ? w : (anchor === 'middle' ? w / 2 : 0);
+        const rightExt = anchor === 'start' ? w : (anchor === 'middle' ? w / 2 : 0);
+        expand(x - leftExt, baselineY - fontSize * 0.9);
+        expand(x + rightExt, baselineY + fontSize * 0.42);
+    };
 
     for (const comp of scene.components || []) {
         const def = getCatalogItem(comp.type);
         if (!def) continue;
         const bb = def.getBBox(comp.props || {}, comp.rotation ?? 0);
-        const hasLabel = Boolean((comp.props?.label || comp.props?.value) && comp.props?.labelPos !== 'none');
-        const padExtra = comp.props?.showVoltage ? fsMargin + (hasLabel ? 42 : 16) : fsMargin;
+        const bodyPad = 10;
         const corners = [
-            localToWorld(comp, bb.x - padExtra, bb.y - padExtra),
-            localToWorld(comp, bb.x + bb.width + padExtra, bb.y - padExtra),
-            localToWorld(comp, bb.x - padExtra, bb.y + bb.height + padExtra),
-            localToWorld(comp, bb.x + bb.width + padExtra, bb.y + bb.height + padExtra)
+            localToWorld(comp, bb.x - bodyPad, bb.y - bodyPad),
+            localToWorld(comp, bb.x + bb.width + bodyPad, bb.y - bodyPad),
+            localToWorld(comp, bb.x - bodyPad, bb.y + bb.height + bodyPad),
+            localToWorld(comp, bb.x + bb.width + bodyPad, bb.y + bb.height + bodyPad)
         ];
         for (const c of corners) expand(c.x, c.y);
+
+        const scale = comp.scale ?? 1;
+        const labelLayout = computeComponentLabelLayout(comp, def, theme);
+        if (labelLayout) {
+            const wx = comp.x + labelLayout.dx * scale;
+            for (let i = 0; i < labelLayout.lines.length; i++) {
+                const wy = comp.y + labelLayout.yOffsets[i] * scale;
+                expandAnchoredText(wx, wy, labelLayout.lines[i], labelLayout.sizes[i], labelLayout.anchor);
+            }
+        }
+
+        const vLayout = computeAttachedVoltageLayout(comp, def, theme);
+        if (vLayout) {
+            const p1 = localToWorld(comp, vLayout.x1, vLayout.y);
+            const p2 = localToWorld(comp, vLayout.x2, vLayout.y);
+            const arrowPad = 6 * scale;
+            expand(Math.min(p1.x, p2.x) - arrowPad, Math.min(p1.y, p2.y) - arrowPad);
+            expand(Math.max(p1.x, p2.x) + arrowPad, Math.max(p1.y, p2.y) + arrowPad);
+            if (vLayout.vText) {
+                const lp = localToWorld(comp, 0, vLayout.labelY);
+                const scaledFs = vLayout.vFs * scale;
+                expandAnchoredText(lp.x, lp.y + scaledFs * 0.35, vLayout.vText, scaledFs, vLayout.anchor);
+            }
+        }
     }
 
     for (const w of scene.wires || []) {
-        const m = w.currentArrow?.enabled ? fsMargin + 12 : 8;
-        expand(Math.min(w.x1, w.x2) - m, Math.min(w.y1, w.y2) - m);
-        expand(Math.max(w.x1, w.x2) + m, Math.max(w.y1, w.y2) + m);
+        const wirePad = 8;
+        expand(Math.min(w.x1, w.x2) - wirePad, Math.min(w.y1, w.y2) - wirePad);
+        expand(Math.max(w.x1, w.x2) + wirePad, Math.max(w.y1, w.y2) + wirePad);
+
+        const arrow = computeWireCurrentArrowLayout(w, theme, options);
+        if (arrow) {
+            expand(arrow.mx - 10, arrow.my - 10);
+            expand(arrow.mx + 10, arrow.my + 10);
+            if (arrow.rawLabel) {
+                expandAnchoredText(arrow.lx, arrow.ly + arrow.fs * 0.35, arrow.rawLabel, arrow.fs, arrow.anchor);
+            }
+        }
     }
 
     for (const v of scene.voltages || []) {
         const g = computeVoltageArrowGeometry(v, theme.fontSize);
-        const lblW = v.label ? estimateMathLineWidth(v.label, theme.fontSize, false) + 6 : 0;
-        const leftExt = g.labelAnchor === 'end' ? lblW : (g.labelAnchor === 'middle' ? lblW / 2 : 0);
-        const rightExt = g.labelAnchor === 'start' ? lblW : (g.labelAnchor === 'middle' ? lblW / 2 : 0);
-        expand(Math.min(v.x1, v.x2, g.cx, g.lx - leftExt) - 10, Math.min(v.y1, v.y2, g.cy, g.ly - theme.fontSize) - 8);
-        expand(Math.max(v.x1, v.x2, g.cx, g.lx + rightExt) + 10, Math.max(v.y1, v.y2, g.cy, g.ly + theme.fontSize) + 8);
+        const vText = options.blankLabels ? '……' : String(v.label ?? '').trim();
+        expand(Math.min(v.x1, v.x2, g.cx) - 10, Math.min(v.y1, v.y2, g.cy) - 8);
+        expand(Math.max(v.x1, v.x2, g.cx) + 10, Math.max(v.y1, v.y2, g.cy) + 8);
+        if (vText) {
+            expandAnchoredText(g.lx, g.ly + theme.fontSize * 0.35, vText, theme.fontSize, g.labelAnchor, 10);
+        }
     }
 
     for (const loop of scene.loops || []) {

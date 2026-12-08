@@ -439,4 +439,33 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             assert.equal(Math.abs(w.y2 % GRID_SIZE), 0, `Fil y2=${w.y2} hors grille`);
         }
     });
+
+    it('élargit computeSceneBounds pour ne jamais rogner les étiquettes longues (composants, tensions attachées, intensités)', () => {
+        // 1. Étiquette longue sur un composant à droite
+        const sShort = new CircuitStore();
+        sShort.addComponent('resistor', 0, 0, { rotation: 90, props: { label: 'R', labelPos: 'right' } });
+        const sLong = new CircuitStore();
+        sLong.addComponent('resistor', 0, 0, { rotation: 90, props: { label: 'R_1 = 10 kΩ (précision 1%)', labelPos: 'right' } });
+        const bShort = computeSceneBounds(sShort.scene, 0);
+        const bLong = computeSceneBounds(sLong.scene, 0);
+        assert.ok(bLong.x + bLong.width > bShort.x + bShort.width + 120, `Le bord droit doit s’étendre pour le texte long (${bLong.x + bLong.width} vs ${bShort.x + bShort.width})`);
+
+        // 2. Flèche de tension attachée avec un long libellé à gauche d’un dipôle vertical
+        const sVoltShort = new CircuitStore();
+        sVoltShort.addComponent('resistor', 0, 0, { rotation: 90, props: { label: '', labelPos: 'none', showVoltage: true, voltageLabel: 'u', voltageSide: 'bottom' } });
+        const sVoltLong = new CircuitStore();
+        sVoltLong.addComponent('resistor', 0, 0, { rotation: 90, props: { label: '', labelPos: 'none', showVoltage: true, voltageLabel: 'u_{AB}(t) = 12,0 V', voltageSide: 'bottom' } });
+        const bVoltShort = computeSceneBounds(sVoltShort.scene, 0);
+        const bVoltLong = computeSceneBounds(sVoltLong.scene, 0);
+        assert.ok(bVoltLong.x < bVoltShort.x - 80, `Le bord gauche doit s’étendre pour la tension longue (${bVoltLong.x} vs ${bVoltShort.x})`);
+
+        // 3. Flèche d'intensité avec un long libellé sur un fil vertical
+        const sWireShort = new CircuitStore();
+        sWireShort.addWireSegment(0, -60, 0, 60, { currentArrow: { enabled: true, label: 'I', side: 'bottom', pos: 0.5 } });
+        const sWireLong = new CircuitStore();
+        sWireLong.addWireSegment(0, -60, 0, 60, { currentArrow: { enabled: true, label: 'i_1(t) = 20 mA', side: 'bottom', pos: 0.5 } });
+        const bWireShort = computeSceneBounds(sWireShort.scene, 0);
+        const bWireLong = computeSceneBounds(sWireLong.scene, 0);
+        assert.ok(bWireLong.x + bWireLong.width > bWireShort.x + bWireShort.width + 60, `Le bord droit doit s’étendre pour l’intensité longue (${bWireLong.x + bWireLong.width} vs ${bWireShort.x + bWireShort.width})`);
+    });
 });
