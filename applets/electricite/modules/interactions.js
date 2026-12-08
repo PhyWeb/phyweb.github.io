@@ -20,7 +20,7 @@ export function resolveComponentInlineProp(el) {
 
 export function createInteractionsController(ctx) {
     const { store, editor, dom, escHtml, notify } = ctx;
-    const { stageEl, svgEl } = dom;
+    const { stageEl, svgEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl } = dom;
 
     let contextMenuEl = null;
     let inlineEditorEl = null;
@@ -30,6 +30,49 @@ export function createInteractionsController(ctx) {
         if (!target) return false;
         const tag = target.tagName;
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    }
+
+    function isDrawerHidden() {
+        return Boolean(drawerEl && drawerEl.classList.contains('is-hidden'));
+    }
+
+    function isOverDeleteZone(clientX, clientY) {
+        if (!isDrawerHidden() && drawerEl) {
+            const dr = drawerEl.getBoundingClientRect();
+            return clientX >= dr.left && clientX <= dr.right && clientY >= dr.top && clientY <= dr.bottom;
+        }
+        if (stageDeleteZoneEl) {
+            const pr = stageDeleteZoneEl.getBoundingClientRect();
+            return clientX >= pr.left && clientX <= pr.right && clientY >= pr.top && clientY <= pr.bottom;
+        }
+        return false;
+    }
+
+    function updateDeleteZoneFeedback(clientX, clientY) {
+        const over = isOverDeleteZone(clientX, clientY);
+        if (!isDrawerHidden()) {
+            drawerEl?.classList.toggle('is-drop-delete', over);
+            stageEl.classList.remove('is-show-delete-pill');
+            stageDeleteZoneEl?.classList.remove('is-hot');
+        } else {
+            drawerEl?.classList.remove('is-drop-delete');
+            stageEl.classList.add('is-show-delete-pill');
+            stageDeleteZoneEl?.classList.toggle('is-hot', over);
+            if (stageDeleteZoneTextEl) {
+                stageDeleteZoneTextEl.textContent = over
+                    ? 'Relâcher ici pour supprimer'
+                    : 'Glisser ici pour supprimer';
+            }
+        }
+    }
+
+    function clearDeleteZoneFeedback() {
+        drawerEl?.classList.remove('is-drop-delete');
+        stageEl.classList.remove('is-show-delete-pill');
+        stageDeleteZoneEl?.classList.remove('is-hot');
+        if (stageDeleteZoneTextEl) {
+            stageDeleteZoneTextEl.textContent = 'Glisser ici pour supprimer';
+        }
     }
 
     function closeContextMenu() {
@@ -628,6 +671,7 @@ export function createInteractionsController(ctx) {
                 moveElementToDelta(entry.kind, entry.el, entry.orig, dx, dy);
             }
             ctx.renderScene();
+            updateDeleteZoneFeedback(e.clientX, e.clientY);
         }
     });
 
@@ -668,15 +712,29 @@ export function createInteractionsController(ctx) {
             return;
         }
 
-        if (d.kind === 'move' && d.moved && d.items.length === 1 && d.items[0].kind === 'component') {
-            // Si on vient de déposer un dipôle exactement sur un fil, on le coupe automatiquement !
-            if (store.splitWireForComponent(d.items[0].el, { skipHistory: true })) {
-                ctx.renderScene();
+        if (d.kind === 'move') {
+            const shouldDelete = d.moved && d.pushed && isOverDeleteZone(e.clientX, e.clientY);
+            clearDeleteZoneFeedback();
+            if (shouldDelete) {
+                const delCount = d.items.length;
+                if (store.deleteSelected(true)) {
+                    ctx.renderScene();
+                    ctx.renderInspector();
+                    notify(delCount > 1 ? `${delCount} éléments supprimés.` : 'Élément supprimé.');
+                }
+                return;
+            }
+            if (d.moved && d.items.length === 1 && d.items[0].kind === 'component') {
+                // Si on vient de déposer un dipôle exactement sur un fil, on le coupe automatiquement !
+                if (store.splitWireForComponent(d.items[0].el, { skipHistory: true })) {
+                    ctx.renderScene();
+                }
             }
         }
     });
 
     window.addEventListener('pointercancel', () => {
+        clearDeleteZoneFeedback();
         if (rightClickStart) {
             rightClickStart = null;
             stageEl.classList.remove('is-panning');
@@ -709,48 +767,64 @@ export function createInteractionsController(ctx) {
     // RACCOURCIS CLAVIER
     // ---------------------------------------------------------------------
     window.addEventListener('keydown', (e) => {
-        if (isEditableTarget(e.target)) return;
         if (document.querySelector('.modal.is-active')) return;
 
-        const ctrl = e.ctrlKey || e.metaKey;
+        const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
+        const ctrl = (e.ctrlKey || e.metaKey) && !isAltGr;
+        const isAlt = e.altKey && !isAltGr;
         const key = e.key.toLowerCase();
 
-        if (ctrl && key === 'z') {
+        if (ctrl && !isAlt) {
+            if (key === 'n') { e.preventDefault(); ctx.handleNewScene?.(); return; }
+            if (key === 's') { e.preventDefault(); ctx.handleSaveJSON?.(); return; }
+            if (key === 'o') { e.preventDefault(); ctx.triggerLoadJSON?.(); return; }
+            if (key === 'p') { e.preventDefault(); ctx.openExportModal?.('print'); return; }
+        }
+
+        if (e.key === 'F1' && !ctrl && !isAlt && !e.shiftKey) {
+            e.preventDefault();
+            ctx.openShortcutsModal?.();
+            return;
+        }
+
+        if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
+
+        if (ctrl && !isAlt && key === 'z') {
             e.preventDefault();
             if (e.shiftKey) { if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); } }
             else { if (store.undo()) { ctx.renderScene(); ctx.renderInspector(); } }
             return;
         }
-        if (ctrl && key === 'y') {
+        if (ctrl && !isAlt && key === 'y') {
             e.preventDefault();
             if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); }
             return;
         }
-        if (ctrl && key === 'c') {
+        if (ctrl && !isAlt && key === 'c') {
             if (store.copySelected() > 0) { e.preventDefault(); notify('Sélection copiée.'); }
             return;
         }
-        if (ctrl && key === 'x') {
+        if (ctrl && !isAlt && key === 'x') {
             if (store.cutSelected() > 0) { e.preventDefault(); ctx.renderScene(); ctx.renderInspector(); }
             return;
         }
-        if (ctrl && key === 'v') {
+        if (ctrl && !isAlt && key === 'v') {
             if (store.hasClipboard()) { e.preventDefault(); store.pasteClipboard(); ctx.renderScene(); ctx.renderInspector(); }
             return;
         }
-        if (ctrl && key === 'd') {
+        if (ctrl && !isAlt && key === 'd') {
             e.preventDefault();
             if (store.duplicateSelected()) { ctx.renderScene(); ctx.renderInspector(); }
             return;
         }
-        if (ctrl && key === 'a') {
+        if (ctrl && !isAlt && key === 'a') {
             e.preventDefault();
             store.selectAll();
             ctx.renderScene();
             ctx.renderInspector();
             return;
         }
-        if (ctrl && key === 'g') {
+        if (ctrl && !isAlt && key === 'g') {
             e.preventDefault();
             if (e.shiftKey) store.ungroupSelected();
             else store.groupSelected();
@@ -758,16 +832,13 @@ export function createInteractionsController(ctx) {
             ctx.renderInspector();
             return;
         }
-        if (ctrl && e.shiftKey && key === 'l') {
+        if (ctrl && !isAlt && e.shiftKey && key === 'l') {
             e.preventDefault();
             store.toggleLockSelected();
             ctx.renderScene();
             ctx.renderInspector();
             return;
         }
-        if (ctrl && key === 's') { e.preventDefault(); ctx.handleSaveJSON?.(); return; }
-        if (ctrl && key === 'o') { e.preventDefault(); ctx.triggerLoadJSON?.(); return; }
-        if (ctrl && key === 'p') { e.preventDefault(); ctx.openExportModal?.('print'); return; }
 
         if (e.key === 'Escape') {
             closeContextMenu();
@@ -817,11 +888,11 @@ export function createInteractionsController(ctx) {
             return;
         }
 
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        if (!ctrl && !isAlt && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
             const entries = store.getSelectedElements().filter(en => !en.el.locked);
             if (entries.length > 0) {
                 e.preventDefault();
-                const step = e.shiftKey ? 5 : GRID_SIZE;
+                const step = e.shiftKey ? GRID_SIZE : 5;
                 const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
                 const dy = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
                 store.pushHistory();
@@ -833,7 +904,7 @@ export function createInteractionsController(ctx) {
             return;
         }
 
-        if (ctrl) return;
+        if (ctrl || isAlt) return;
 
         if (key === 'v') ctx.setTool('select');
         else if (key === 'h') ctx.setTool('pan');

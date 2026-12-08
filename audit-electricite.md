@@ -30,7 +30,7 @@
 
 ---
 
-## 3. Intégration dans PhyWeb & cohérence avec `applets/schemas/`
+## 3. Intégration dans PhyWeb & cohérence avec `applets/schemas/` *(terminé)*
 
 - [x] **Redirection manquante dans `404.html`** (`404.html` L23-L24)
 
@@ -38,14 +38,11 @@
 
 - [x] **Régression double molette dans `schemas`** (`applets/schemas/modules/drawer.js`)
 
-- [x] **Dropdowns navbar mutuellement exclusifs** (`applets/electricite/modules/io.js`, `applets/schemas/modules/io.js`)
+- [x] **Dropdowns navbar mutuellement exclusifs** (`common/diagram/io.js`)
 
 - [x] **Cohérence avec `ModalManager` (`common/common.js`)** (`common/diagram/exportModal.js`, `templatesModal.js`, `applets/electricite/main.js`, `applets/schemas/main.js`)
 
-- [ ] **Parité UX avec `applets/schemas/`**
-  - **Tiroir (`drawer.js`)** : pose temps réel sur la grille pendant le drag depuis le tiroir, message « Aucun symbole trouvé » si recherche vide, classes `.is-will-hide` / `is-resizing-drawer`, `setPointerCapture`, mémorisation de la hauteur avant masquage, support clavier (`↑/↓/Entrée/Home/End`) sur `drawerResizeHandle`, et éventuellement zone « Glisser ici pour supprimer ».
-  - **Raccourcis clavier** : ajouter `Ctrl+N` et `F1`, ajouter la garde `AltGraph` (AZERTY Windows), harmoniser le sens de `Maj + Flèches` (ou documenter clairement la différence) et compléter la modale Raccourcis (`B`, `I`, `Ctrl+A`, `Ctrl+Maj+G`, `Ctrl+Maj+L`, `?`, `Espace` main).
-  - **Factorisation vers `common/diagram/`** : mutualiser le socle `modules/io.js` (navbar titre, indicateur non sauvegardé, menu, drag-and-drop `.pws`, session, `beforeunload`, Electron) et la gestion de redimensionnement/persistance du drawer.
+- [x] **Parité UX avec `applets/schemas/` & factorisation `common/diagram/`** (`common/diagram/io.js`, `common/diagram/drawerShell.js`, `applets/electricite/modules/drawer.js`, `interactions.js`, `io.js`, `main.js`, `index.html`, `applets/schemas/modules/drawer.js`, `io.js`, `interactions.js`, `index.html`)
 
 ---
 

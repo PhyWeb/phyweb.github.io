@@ -140,6 +140,12 @@
                     <span>Symboles normalisés</span>
                 </button>
 
+                <!-- Zone rouge de suppression rapide lorsque le tiroir est masqué pendant un déplacement -->
+                <div class="stage-delete-pill" id="stageDeleteZone" aria-hidden="true">
+                    <i class="fas fa-trash-can"></i>
+                    <span id="stageDeleteZoneText">Glisser ici pour supprimer</span>
+                </div>
+
                 <!-- Raccourcis d'export rapides -->
                 <div class="stage-export-bar">
                     <button class="button is-small is-info is-light is-rounded" id="btnQuickCopy" title="Copier l'image HD">
@@ -173,6 +179,10 @@
         <section class="schemas-drawer" id="objectDrawer" aria-label="Banque de symboles normalisés">
             <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="horizontal" aria-label="Redimensionner la banque de symboles" aria-valuemin="172" aria-valuemax="500" aria-valuenow="172" tabindex="0" title="Glisser pour agrandir ou masquer · Double-clic pour basculer 1 ligne / grille">
                 <span class="drawer-resize-grip" aria-hidden="true"></span>
+            </div>
+            <div class="drawer-delete-overlay" aria-hidden="true">
+                <i class="fas fa-trash-can"></i>
+                <span>Relâcher ici pour supprimer</span>
             </div>
             <div class="drawer-header">
                 <button type="button" class="drawer-toggle-btn" id="btnToggleDrawer" title="Masquer la banque de symboles (B)" aria-expanded="true">
@@ -372,15 +382,17 @@
         <section class="modal-card-body">
             <div class="shortcuts-grid">
                 <div class="shortcuts-col">
-                    <h4 class="shortcuts-heading">Outils & Fils</h4>
-                    <div class="shortcut-row"><span>Sélection / Main</span><span><kbd>V</kbd> / <kbd>H</kbd></span></div>
+                    <h4 class="shortcuts-heading">Outils & Affichage</h4>
+                    <div class="shortcut-row"><span>Sélection / Main</span><span><kbd>V</kbd> / <kbd>H</kbd> ou <kbd>Espace</kbd></span></div>
                     <div class="shortcut-row"><span>Fil électrique</span><kbd>W</kbd></div>
                     <div class="shortcut-row"><span>Mode fil (90° / 45° / libre)</span><kbd>A</kbd></div>
                     <div class="shortcut-row"><span>Inverser le coude du fil</span><span><kbd>Tab</kbd> / <kbd>Espace</kbd></span></div>
                     <div class="shortcut-row"><span>Tension / Intensité / Maille</span><span><kbd>U</kbd> / <kbd>C</kbd> / <kbd>O</kbd></span></div>
                     <div class="shortcut-row"><span>Légende</span><kbd>L</kbd></div>
                     <div class="shortcut-row"><span>Aimantation / Grille</span><span><kbd>M</kbd> / <kbd>G</kbd></span></div>
+                    <div class="shortcut-row"><span>Masquer banque / propriétés</span><span><kbd>B</kbd> / <kbd>I</kbd></span></div>
                     <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></span></div>
+                    <div class="shortcut-row"><span>Aide-mémoire</span><span><kbd>F1</kbd> / <kbd>?</kbd></span></div>
                 </div>
                 <div class="shortcuts-col">
                     <h4 class="shortcuts-heading">Composants & Édition</h4>
@@ -389,9 +401,11 @@
                     <div class="shortcut-row"><span>Symétrie H / V</span><span><kbd>F</kbd> / <kbd>Maj+F</kbd></span></div>
                     <div class="shortcut-row"><span>Annuler / Rétablir</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span></div>
                     <div class="shortcut-row"><span>Copier / Couper / Coller</span><span><kbd>Ctrl+C</kbd> <kbd>X</kbd> <kbd>V</kbd></span></div>
-                    <div class="shortcut-row"><span>Dupliquer / Grouper</span><span><kbd>Ctrl+D</kbd> / <kbd>Ctrl+G</kbd></span></div>
-                    <div class="shortcut-row"><span>Déplacer finement</span><span><kbd>↑↓←→</kbd> (+ <kbd>Maj</kbd>)</span></div>
-                    <div class="shortcut-row"><span>Sauver / Ouvrir / Imprimer</span><span><kbd>Ctrl+S</kbd> <kbd>O</kbd> <kbd>P</kbd></span></div>
+                    <div class="shortcut-row"><span>Dupliquer / Tout sélectionner</span><span><kbd>Ctrl+D</kbd> / <kbd>Ctrl+A</kbd></span></div>
+                    <div class="shortcut-row"><span>Grouper / Dégrouper</span><span><kbd>Ctrl+G</kbd> / <kbd>Ctrl+Maj+G</kbd></span></div>
+                    <div class="shortcut-row"><span>Verrouiller / Déverrouiller</span><kbd>Ctrl+Maj+L</kbd></div>
+                    <div class="shortcut-row"><span>Déplacer (5 px / 20 px)</span><span><kbd>↑↓←→</kbd> (+ <kbd>Maj</kbd>)</span></div>
+                    <div class="shortcut-row"><span>Nouveau / Sauver / Ouvrir / Impr.</span><span><kbd>Ctrl+N</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>P</kbd></span></div>
                 </div>
             </div>
             <div class="shortcuts-tips">

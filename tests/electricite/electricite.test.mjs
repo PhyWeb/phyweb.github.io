@@ -756,4 +756,230 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             global.window = origWin;
         }
     });
+
+    it('gère les raccourcis clavier (Ctrl+N, F1, AltGraph, Maj+Flèches), le glisser-supprimer et le tiroir partagé', async () => {
+        const { createInteractionsController } = await import('../../applets/electricite/modules/interactions.js');
+        const { createDrawerController } = await import('../../applets/electricite/modules/drawer.js');
+
+        const origDoc = global.document;
+        const origWin = global.window;
+
+        const winListeners = new Map();
+        const docListeners = new Map();
+        const makeEl = (tag, rect = { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }) => {
+            const listeners = new Map();
+            const attrs = new Map();
+            const styles = new Map();
+            const el = {
+                tagName: tag.toUpperCase(),
+                value: '',
+                hidden: false,
+                innerHTML: '',
+                textContent: '',
+                title: '',
+                style: {
+                    setProperty: (k, v) => styles.set(k, v),
+                    getPropertyValue: (k) => styles.get(k) || ''
+                },
+                classList: {
+                    set: new Set(),
+                    add(...cs) { cs.forEach(c => this.set.add(c)); },
+                    remove(...cs) { cs.forEach(c => this.set.delete(c)); },
+                    toggle(c, force) {
+                        if (force === undefined) {
+                            if (this.set.has(c)) { this.set.delete(c); return false; }
+                            this.set.add(c); return true;
+                        }
+                        if (force) this.set.add(c); else this.set.delete(c);
+                        return Boolean(force);
+                    },
+                    contains(c) { return this.set.has(c); }
+                },
+                setAttribute: (k, v) => attrs.set(k, String(v)),
+                getAttribute: (k) => attrs.get(k) ?? null,
+                addEventListener(type, fn) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(fn);
+                },
+                dispatch(type, ev = {}) {
+                    for (const fn of listeners.get(type) || []) fn(ev);
+                },
+                getBoundingClientRect: () => rect,
+                querySelectorAll: () => [],
+                contains: (t) => t === el,
+                focus: () => {},
+                select: () => {},
+                appendChild: (c) => c,
+                remove() {}
+            };
+            return el;
+        };
+
+        const svgEl = makeEl('svg');
+        const stageEl = makeEl('main');
+        const bodyEl = makeEl('body');
+        const drawerEl = makeEl('aside', { left: 0, top: 620, right: 1200, bottom: 800, width: 1200, height: 180 });
+        drawerEl.parentElement = makeEl('div', { left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 });
+        const drawerTabsEl = makeEl('div');
+        const drawerGridEl = makeEl('div');
+        const drawerSearchEl = makeEl('input');
+        const resizeHandleEl = makeEl('div');
+        const stageDeleteZoneEl = makeEl('div', { left: 400, top: 740, right: 800, bottom: 780, width: 400, height: 40 });
+        const stageDeleteZoneTextEl = makeEl('span');
+
+        const byId = {
+            drawerResizeHandle: resizeHandleEl,
+            btnToggleDrawer: makeEl('button'),
+            btnShowDrawer: makeEl('button'),
+            btnExpandDrawer: makeEl('button'),
+            btnClearSearch: makeEl('button')
+        };
+
+        const storage = new Map();
+        global.document = {
+            body: bodyEl,
+            activeElement: bodyEl,
+            getElementById: (id) => byId[id] || null,
+            createElement: (tag) => makeEl(tag),
+            querySelector: () => null,
+            addEventListener(type, fn) {
+                if (!docListeners.has(type)) docListeners.set(type, []);
+                docListeners.get(type).push(fn);
+            }
+        };
+        global.window = {
+            innerWidth: 1200,
+            innerHeight: 800,
+            localStorage: {
+                getItem: (k) => storage.get(k) ?? null,
+                setItem: (k, v) => storage.set(k, String(v))
+            },
+            addEventListener(type, fn) {
+                if (!winListeners.has(type)) winListeners.set(type, []);
+                winListeners.get(type).push(fn);
+            },
+            removeEventListener(type, fn) {
+                const list = winListeners.get(type);
+                if (list) winListeners.set(type, list.filter(f => f !== fn));
+            }
+        };
+
+        try {
+            const store = new CircuitStore();
+            const editor = {
+                tool: 'select',
+                activeCategory: 'all',
+                searchQuery: '',
+                snapEnabled: true,
+                zoom: 1,
+                panX: 0,
+                panY: 0,
+                drag: null,
+                spaceDown: false
+            };
+            let newCalls = 0;
+            let saveCalls = 0;
+            let helpCalls = 0;
+
+            createInteractionsController({
+                store,
+                editor,
+                dom: { stageEl, svgEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl },
+                escHtml: (s) => String(s ?? ''),
+                notify: () => {},
+                clientToScene: (x, y) => ({ x, y }),
+                renderScene: () => {},
+                renderOverlay: () => {},
+                renderInspector: () => {},
+                setTool: () => {},
+                fitViewToScene: () => {},
+                rotateSelectedBy: () => {},
+                flipSelected: () => {},
+                handleNewScene: () => { newCalls++; },
+                handleSaveJSON: () => { saveCalls++; },
+                openShortcutsModal: () => { helpCalls++; }
+            });
+
+            const fireKey = (ev) => {
+                let prevented = false;
+                const event = {
+                    target: bodyEl,
+                    ctrlKey: false,
+                    metaKey: false,
+                    altKey: false,
+                    shiftKey: false,
+                    getModifierState: () => false,
+                    preventDefault: () => { prevented = true; },
+                    ...ev
+                };
+                for (const fn of winListeners.get('keydown') || []) fn(event);
+                return prevented;
+            };
+
+            // Ctrl+N et F1
+            assert.equal(fireKey({ key: 'n', ctrlKey: true }), true);
+            assert.equal(newCalls, 1, 'Ctrl+N doit déclencher handleNewScene');
+            assert.equal(fireKey({ key: 'F1' }), true);
+            assert.equal(helpCalls, 1, 'F1 doit ouvrir la modale des raccourcis');
+
+            // Garde AltGraph (AZERTY Windows : ctrlKey+altKey simultanés)
+            fireKey({ key: 'n', ctrlKey: true, altKey: true, getModifierState: (k) => k === 'AltGraph' });
+            fireKey({ key: 's', ctrlKey: true, altKey: true, getModifierState: (k) => k === 'AltGraph' });
+            assert.equal(newCalls, 1, 'AltGraph ne doit pas déclencher Ctrl+N');
+            assert.equal(saveCalls, 0, 'AltGraph ne doit pas déclencher Ctrl+S');
+
+            // Flèches : 5 px normal, 20 px (GRID_SIZE) avec Maj
+            const r = store.addComponent('resistor', 100, 100);
+            fireKey({ key: 'ArrowRight' });
+            assert.equal(r.x, 105, 'Flèche droite seule déplace de 5 px');
+            fireKey({ key: 'ArrowRight', shiftKey: true });
+            assert.equal(r.x, 125, 'Maj+Flèche droite déplace de GRID_SIZE (20 px)');
+
+            // Glisser un composant sur le tiroir inférieur -> suppression + Undo restaure sa position initiale
+            editor.drag = {
+                kind: 'move',
+                startX: 125,
+                startY: 100,
+                moved: false,
+                pushed: false,
+                items: [{ kind: 'component', el: r, orig: { x: 125, y: 100 } }]
+            };
+            for (const fn of winListeners.get('pointermove') || []) fn({ clientX: 200, clientY: 700, altKey: false });
+            assert.equal(drawerEl.classList.contains('is-drop-delete'), true, 'Le survol du tiroir doit activer .is-drop-delete');
+            for (const fn of winListeners.get('pointerup') || []) fn({ clientX: 200, clientY: 700 });
+            assert.equal(drawerEl.classList.contains('is-drop-delete'), false, 'Le relâchement doit nettoyer .is-drop-delete');
+            assert.equal(store.scene.components.length, 0, 'Relâcher sur le tiroir doit supprimer le composant');
+            assert.equal(store.undo(), true, 'Undo doit restaurer le composant supprimé par glisser-déposer');
+            assert.equal(store.scene.components.length, 1);
+            assert.equal(store.scene.components[0].x, 125, 'Undo doit restaurer la position d’avant le drag');
+
+            // Tiroir partagé : message recherche vide + redimensionnement clavier sur drawerResizeHandle
+            const drawerCtrl = createDrawerController({
+                store,
+                editor,
+                dom: { stageEl, drawerEl, drawerTabsEl, drawerGridEl, drawerSearchEl },
+                escHtml: (s) => String(s ?? ''),
+                clientToScene: (x, y) => ({ x, y }),
+                getViewportCenterScene: () => ({ x: 100, y: 100 }),
+                setTool: () => {},
+                renderScene: () => {},
+                renderOverlay: () => {},
+                renderInspector: () => {}
+            });
+            editor.searchQuery = 'xyz_introuvable';
+            drawerCtrl.buildDrawerGrid();
+            assert.match(drawerGridEl.innerHTML, /Aucun symbole trouvé pour « xyz_introuvable »\./);
+
+            // Clavier sur la poignée : End agrandit en grille, Home réduit, ArrowDown au minimum masque
+            resizeHandleEl.dispatch('keydown', { key: 'End', preventDefault: () => {} });
+            assert.equal(drawerEl.classList.contains('is-expanded'), true, 'End doit passer le tiroir en grille multi-lignes');
+            resizeHandleEl.dispatch('keydown', { key: 'Home', preventDefault: () => {} });
+            assert.equal(drawerEl.classList.contains('is-expanded'), false, 'Home doit ramener le tiroir à la hauteur minimale');
+            resizeHandleEl.dispatch('keydown', { key: 'ArrowDown', preventDefault: () => {} });
+            assert.equal(drawerCtrl.isDrawerHidden(), true, 'ArrowDown à hauteur minimale doit masquer le tiroir');
+        } finally {
+            global.document = origDoc;
+            global.window = origWin;
+        }
+    });
 });

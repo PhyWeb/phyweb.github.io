@@ -1013,6 +1013,12 @@ export function createInteractionsController(ctx) {
             }
         }
 
+        if (e.key === 'F1' && !isCtrlOrCmd && !isAlt && !e.shiftKey) {
+            e.preventDefault();
+            ctx.openShortcutsModal?.();
+            return;
+        }
+
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 

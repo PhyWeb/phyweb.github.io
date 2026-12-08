@@ -88,6 +88,8 @@ const dom = {
     inspectorTitleEl: document.getElementById('inspectorTitle'),
     inspectorBodyEl: document.getElementById('inspectorBody'),
     drawerEl: document.getElementById('objectDrawer'),
+    stageDeleteZoneEl: document.getElementById('stageDeleteZone'),
+    stageDeleteZoneTextEl: document.getElementById('stageDeleteZoneText'),
     drawerTabsEl: document.getElementById('drawerTabs'),
     drawerGridEl: document.getElementById('drawerGrid'),
     drawerSearchEl: document.getElementById('drawerSearchInput'),
@@ -390,18 +392,19 @@ function renderScene() {
 function renderOverlay() {
     let html = '';
 
-    // Afficher les bornes de composants lorsqu'on trace des fils
-    if (editor.tool === 'wire') {
+    // Afficher les bornes de composants lorsqu'on trace des fils ou qu'on pose un symbole depuis le tiroir
+    if (editor.tool === 'wire' || editor.drawerDragCompId) {
         for (const c of store.scene.components) {
             for (const pin of getWorldPins(c, getCatalogItem)) {
-                const isHot = editor.hoverSnap?.kind === 'pin' && editor.hoverSnap.itemId === c.id && editor.hoverSnap.pinId === pin.id;
-                html += `<circle class="pin-dot ${isHot ? 'is-hot' : ''}" cx="${pin.wx}" cy="${pin.wy}" r="${isHot ? 6 : 3.6}" />`;
+                const isDraggedPin = editor.drawerDragCompId && c.id === editor.drawerDragCompId;
+                const isHot = isDraggedPin || (editor.hoverSnap?.kind === 'pin' && editor.hoverSnap.itemId === c.id && editor.hoverSnap.pinId === pin.id);
+                html += `<circle class="pin-dot ${isHot ? 'is-hot' : ''}" cx="${pin.wx}" cy="${pin.wy}" r="${isHot ? 5.2 : 3.6}" />`;
             }
         }
-        if (editor.hoverSnap) {
+        if (editor.tool === 'wire' && editor.hoverSnap) {
             html += `<circle class="snap-cursor-halo" cx="${editor.hoverSnap.x}" cy="${editor.hoverSnap.y}" r="7" />`;
         }
-        if (editor.pendingWire) {
+        if (editor.tool === 'wire' && editor.pendingWire) {
             const pts = buildWirePreviewPoints(editor.pendingWire.start, editor.pendingWire.cursor, editor.wireMode, editor.pendingWire.flipBend);
             if (pts.length >= 2) {
                 const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x},${p.y}`).join(' ');

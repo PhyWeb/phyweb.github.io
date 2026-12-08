@@ -1,4 +1,4 @@
-// Contrôleur du drawer inférieur (banque de symboles normalisés, recherche, redimensionnement, drag-and-drop)
+// Contrôleur du drawer inférieur (banque de symboles normalisés, recherche, redimensionnement, drag-and-drop temps réel)
 import { CATALOG, CATEGORIES, getCatalogItem } from '../catalog.js';
 import { snapPointToGrid, GRID_SIZE } from '../geometry.js';
 import {
@@ -9,9 +9,9 @@ import {
     computeDrawerHeightBounds,
     clampDrawerHeight,
     isDrawerMultiRow,
-    shouldHideDrawerOnDrop,
-    bindHorizontalWheelScroll
+    shouldHideDrawerOnDrop
 } from '../../../common/diagram/drawerMetrics.js';
+import { createSharedDrawerShell } from '../../../common/diagram/drawerShell.js';
 
 export {
     DRAWER_DEFAULT_HEIGHT,
@@ -28,83 +28,23 @@ export const DRAWER_STORAGE_KEY = 'phyweb_electricite_drawer_v1';
 export function createDrawerController(ctx) {
     const { store, editor, dom, escHtml } = ctx;
     const { stageEl, drawerEl, drawerTabsEl, drawerGridEl, drawerSearchEl } = dom;
-    const btnToggleDrawer = document.getElementById('btnToggleDrawer');
-    const btnShowDrawer = document.getElementById('btnShowDrawer');
-    const btnExpandDrawer = document.getElementById('btnExpandDrawer');
-    const resizeHandleEl = document.getElementById('drawerResizeHandle');
 
     let drawerDrag = null;
     let suppressDrawerClick = false;
-    const drawerState = { hidden: false, height: DRAWER_DEFAULT_HEIGHT, lastExpandedHeight: null };
 
-    function getWorkspaceHeight() {
-        return drawerEl.parentElement?.getBoundingClientRect().height || window.innerHeight || 720;
-    }
-
-    function loadDrawerPrefs() {
-        try {
-            const raw = window.localStorage?.getItem(DRAWER_STORAGE_KEY);
-            if (!raw) return;
-            const parsed = JSON.parse(raw);
-            if (typeof parsed?.hidden === 'boolean') drawerState.hidden = parsed.hidden;
-            if (Number.isFinite(parsed?.height)) drawerState.height = Math.max(DRAWER_DEFAULT_HEIGHT, Math.round(parsed.height));
-            if (Number.isFinite(parsed?.lastExpandedHeight) && isDrawerMultiRow(parsed.lastExpandedHeight)) {
-                drawerState.lastExpandedHeight = Math.round(parsed.lastExpandedHeight);
-            }
-        } catch (_) {}
-    }
-
-    function saveDrawerPrefs() {
-        try {
-            window.localStorage?.setItem(DRAWER_STORAGE_KEY, JSON.stringify(drawerState));
-        } catch (_) {}
-    }
-
-    function applyDrawerUI() {
-        const bounds = computeDrawerHeightBounds(getWorkspaceHeight());
-        const effectiveHeight = clampDrawerHeight(drawerState.height, getWorkspaceHeight());
-        const expanded = !drawerState.hidden && isDrawerMultiRow(effectiveHeight);
-        drawerEl.style.setProperty('--drawer-height', `${effectiveHeight}px`);
-        drawerEl.classList.toggle('is-hidden', drawerState.hidden);
-        drawerEl.classList.toggle('is-expanded', expanded);
-        if (btnShowDrawer) btnShowDrawer.hidden = !drawerState.hidden;
-        if (btnToggleDrawer) btnToggleDrawer.setAttribute('aria-expanded', String(!drawerState.hidden));
-        if (btnExpandDrawer) {
-            btnExpandDrawer.classList.toggle('is-active', expanded);
-            btnExpandDrawer.setAttribute('aria-pressed', String(expanded));
-            btnExpandDrawer.title = expanded ? 'Réduire la banque sur une ligne' : 'Agrandir la banque en grille';
+    const shell = createSharedDrawerShell({
+        storageKey: DRAWER_STORAGE_KEY,
+        drawerEl,
+        drawerTabsEl,
+        drawerGridEl,
+        drawerSearchEl,
+        expandTitleCollapsed: 'Agrandir la banque de symboles en grille',
+        expandTitleExpanded: 'Réduire la banque de symboles sur une ligne',
+        onSearchChange: (q) => {
+            editor.searchQuery = q;
+            buildDrawerGrid();
         }
-        if (resizeHandleEl) {
-            resizeHandleEl.setAttribute('aria-valuemin', String(bounds.minHeight));
-            resizeHandleEl.setAttribute('aria-valuemax', String(bounds.maxHeight));
-            resizeHandleEl.setAttribute('aria-valuenow', String(drawerState.hidden ? 0 : effectiveHeight));
-        }
-    }
-
-    function setDrawerHidden(hidden, { persist = true } = {}) {
-        drawerState.hidden = Boolean(hidden);
-        applyDrawerUI();
-        if (persist) saveDrawerPrefs();
-    }
-
-    function toggleDrawerHidden() {
-        setDrawerHidden(!drawerState.hidden);
-    }
-
-    function toggleDrawerExpanded() {
-        const bounds = computeDrawerHeightBounds(getWorkspaceHeight());
-        if (drawerState.hidden) {
-            drawerState.hidden = false;
-            drawerState.height = clampDrawerHeight(drawerState.lastExpandedHeight || bounds.expandedDefault, getWorkspaceHeight());
-        } else if (isDrawerMultiRow(drawerState.height)) {
-            drawerState.lastExpandedHeight = drawerState.height;
-            drawerState.height = DRAWER_DEFAULT_HEIGHT;
-        } else {
-            drawerState.height = clampDrawerHeight(drawerState.lastExpandedHeight || bounds.expandedDefault, getWorkspaceHeight());
-        }
-        applyDrawerUI();
-        saveDrawerPrefs();
-    }
+    });
 
     function buildDrawerTabs() {
         drawerTabsEl.innerHTML = CATEGORIES.map(cat => `
@@ -123,18 +63,9 @@ export function createDrawerController(ctx) {
         });
     }
 
-    function buildDrawerGrid() {
-        const q = editor.searchQuery.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const list = CATALOG.filter(item => {
-            const catOk = editor.activeCategory === 'all' || item.category === editor.activeCategory;
-            if (!catOk) return false;
-            if (!q) return true;
-            const hay = `${item.name} ${item.keywords || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            return hay.includes(q);
-        });
-
+    function createPreviewCtx() {
         const settings = store.scene.settings || {};
-        const previewCtx = {
+        return {
             strokeColor: '#0f172a',
             strokeWidth: 2,
             fontStyle: settings.fontStyle || 'sans',
@@ -145,7 +76,131 @@ export function createDrawerController(ctx) {
             flipX: false,
             flipY: false
         };
+    }
 
+    function createDrawerGhost(typeId) {
+        const def = getCatalogItem(typeId);
+        if (!def) return null;
+        const bb = def.getBBox(def.defaultProps || {}, 0);
+        const pad = 10;
+        const w = Math.max(48, Math.min(130, (bb.width + pad * 2) * editor.zoom));
+        const h = Math.max(40, Math.min(110, (bb.height + pad * 2) * editor.zoom));
+        const el = document.createElement('div');
+        el.className = 'drawer-drag-ghost';
+        el.innerHTML = `<svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}" stroke="#0f172a" color="#0f172a">${def.render(def.defaultProps || {}, 'ghost', createPreviewCtx())}</svg>`;
+        document.body.appendChild(el);
+        return el;
+    }
+
+    function isPointOverStage(clientX, clientY) {
+        const r = stageEl.getBoundingClientRect();
+        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+    }
+
+    function startDrawerDragListeners(typeId, e) {
+        drawerDrag = {
+            typeId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            started: false,
+            comp: null,
+            ghost: null
+        };
+
+        const onMove = (ev) => {
+            if (!drawerDrag) return;
+            const moved = Math.hypot(ev.clientX - drawerDrag.startClientX, ev.clientY - drawerDrag.startClientY);
+            if (!drawerDrag.started) {
+                if (moved <= 6) return;
+                drawerDrag.started = true;
+                suppressDrawerClick = true;
+                document.body.classList.add('is-dragging-from-drawer');
+                drawerDrag.ghost = createDrawerGhost(drawerDrag.typeId);
+            }
+
+            const overStage = isPointOverStage(ev.clientX, ev.clientY);
+            if (overStage) {
+                if (drawerDrag.ghost) drawerDrag.ghost.style.display = 'none';
+                const raw = ctx.clientToScene(ev.clientX, ev.clientY);
+                const useSnap = editor.snapEnabled && !ev.altKey;
+                const pt = useSnap ? snapPointToGrid(raw.x, raw.y, GRID_SIZE) : { x: Math.round(raw.x), y: Math.round(raw.y) };
+
+                if (!drawerDrag.comp) {
+                    drawerDrag.comp = store.addComponent(drawerDrag.typeId, pt.x, pt.y, { autoSplitWire: false });
+                    if (drawerDrag.comp) {
+                        editor.drawerDragCompId = drawerDrag.comp.id;
+                        ctx.setTool('select');
+                    }
+                }
+                if (drawerDrag.comp) {
+                    editor.drawerDragCompId = drawerDrag.comp.id;
+                    drawerDrag.comp.x = pt.x;
+                    drawerDrag.comp.y = pt.y;
+                    ctx.renderScene();
+                }
+            } else {
+                if (drawerDrag.ghost) {
+                    drawerDrag.ghost.style.display = 'flex';
+                    drawerDrag.ghost.style.left = `${ev.clientX}px`;
+                    drawerDrag.ghost.style.top = `${ev.clientY}px`;
+                    drawerDrag.ghost.classList.remove('is-valid');
+                }
+                if (drawerDrag.comp && editor.drawerDragCompId) {
+                    editor.drawerDragCompId = null;
+                    ctx.renderOverlay();
+                }
+            }
+        };
+
+        const onEnd = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            document.body.classList.remove('is-dragging-from-drawer');
+
+            const drag = drawerDrag;
+            drawerDrag = null;
+            editor.drawerDragCompId = null;
+            if (!drag) return;
+            if (drag.ghost) drag.ghost.remove();
+
+            if (drag.started) {
+                const droppedOnStage = ev.type !== 'pointercancel' && isPointOverStage(ev.clientX, ev.clientY);
+                if (drag.comp && !droppedOnStage) {
+                    // Annuler proprement l'ajout si le symbole est relâché hors du canvas
+                    store.undo();
+                    store.redoStack = [];
+                } else if (drag.comp && droppedOnStage) {
+                    // Découpe automatique d'un fil si le dipôle a été posé directement dessus
+                    store.splitWireForComponent(drag.comp, { skipHistory: true });
+                }
+                ctx.renderScene();
+                ctx.renderInspector();
+                setTimeout(() => { suppressDrawerClick = false; }, 0);
+            }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+    }
+
+    function buildDrawerGrid() {
+        const q = editor.searchQuery.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const list = CATALOG.filter(item => {
+            const catOk = editor.activeCategory === 'all' || item.category === editor.activeCategory;
+            if (!catOk) return false;
+            if (!q) return true;
+            const hay = `${item.name} ${item.keywords || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return hay.includes(q);
+        });
+
+        if (list.length === 0) {
+            drawerGridEl.innerHTML = `<span class="has-text-grey is-size-7 ml-2">Aucun symbole trouvé pour « ${escHtml(editor.searchQuery)} ».</span>`;
+            return;
+        }
+
+        const previewCtx = createPreviewCtx();
         drawerGridEl.innerHTML = list.map(item => {
             const bb = item.getBBox(item.defaultProps || {}, 0);
             const pad = Math.max(8, Math.max(bb.width, bb.height) * 0.14);
@@ -178,168 +233,18 @@ export function createDrawerController(ctx) {
             });
             card.addEventListener('pointerdown', (e) => {
                 if (e.button !== 0) return;
-                drawerDrag = {
-                    typeId: card.dataset.type,
-                    startClientX: e.clientX,
-                    startClientY: e.clientY,
-                    started: false,
-                    ghost: null
-                };
+                startDrawerDragListeners(card.dataset.type, e);
             });
         });
     }
 
-    function createDrawerGhost(typeId) {
-        const def = getCatalogItem(typeId);
-        if (!def) return null;
-        const bb = def.getBBox(def.defaultProps || {}, 0);
-        const pad = 10;
-        const w = Math.max(48, Math.min(130, (bb.width + pad * 2) * editor.zoom));
-        const h = Math.max(40, Math.min(110, (bb.height + pad * 2) * editor.zoom));
-        const settings = store.scene.settings || {};
-        const ghostCtx = {
-            strokeColor: '#0f172a',
-            strokeWidth: 2,
-            fontStyle: settings.fontStyle || 'sans',
-            resistorStyle: settings.resistorStyle || 'iec',
-            inductorStyle: settings.inductorStyle || 'loops',
-            aliStyle: settings.aliStyle || 'triangle',
-            rotation: 0,
-            flipX: false,
-            flipY: false
-        };
-        const el = document.createElement('div');
-        el.className = 'drawer-drag-ghost';
-        el.innerHTML = `<svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}" stroke="#0f172a" color="#0f172a">${def.render(def.defaultProps || {}, 'ghost', ghostCtx)}</svg>`;
-        document.body.appendChild(el);
-        return el;
-    }
-
-    function isPointOverStage(clientX, clientY) {
-        const r = stageEl.getBoundingClientRect();
-        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-    }
-
-    window.addEventListener('pointermove', (e) => {
-        if (!drawerDrag) return;
-        const moved = Math.hypot(e.clientX - drawerDrag.startClientX, e.clientY - drawerDrag.startClientY);
-        if (!drawerDrag.started && moved > 6) {
-            drawerDrag.started = true;
-            drawerDrag.ghost = createDrawerGhost(drawerDrag.typeId);
-        }
-        if (drawerDrag.started && drawerDrag.ghost) {
-            drawerDrag.ghost.style.left = `${e.clientX}px`;
-            drawerDrag.ghost.style.top = `${e.clientY}px`;
-            drawerDrag.ghost.classList.toggle('is-valid', isPointOverStage(e.clientX, e.clientY));
-        }
-    });
-
-    function cancelDrawerDrag() {
-        if (!drawerDrag) return;
-        const drag = drawerDrag;
-        drawerDrag = null;
-        if (drag.ghost) drag.ghost.remove();
-        if (drag.started) {
-            suppressDrawerClick = true;
-            setTimeout(() => { suppressDrawerClick = false; }, 0);
-        }
-    }
-
-    window.addEventListener('pointerup', (e) => {
-        if (!drawerDrag) return;
-        const drag = drawerDrag;
-        drawerDrag = null;
-        if (drag.ghost) drag.ghost.remove();
-        if (!drag.started) return;
-        suppressDrawerClick = true;
-        setTimeout(() => { suppressDrawerClick = false; }, 0);
-        if (isPointOverStage(e.clientX, e.clientY)) {
-            const raw = ctx.clientToScene(e.clientX, e.clientY);
-            const pt = editor.snapEnabled ? snapPointToGrid(raw.x, raw.y, GRID_SIZE) : { x: Math.round(raw.x), y: Math.round(raw.y) };
-            store.addComponent(drag.typeId, pt.x, pt.y);
-            ctx.setTool('select');
-            ctx.renderScene();
-            ctx.renderInspector();
-        }
-    });
-
-    window.addEventListener('pointercancel', cancelDrawerDrag);
-
-    const btnClearSearch = document.getElementById('btnClearSearch');
-    const syncClearBtn = () => {
-        if (btnClearSearch) btnClearSearch.hidden = !drawerSearchEl.value;
-    };
-    drawerSearchEl.addEventListener('input', () => {
-        editor.searchQuery = drawerSearchEl.value;
-        syncClearBtn();
-        buildDrawerGrid();
-    });
-    if (btnClearSearch) {
-        btnClearSearch.addEventListener('click', () => {
-            drawerSearchEl.value = '';
-            editor.searchQuery = '';
-            syncClearBtn();
-            buildDrawerGrid();
-            drawerSearchEl.focus();
-        });
-    }
-
-    btnToggleDrawer?.addEventListener('click', () => setDrawerHidden(true));
-    btnShowDrawer?.addEventListener('click', () => setDrawerHidden(false));
-    btnExpandDrawer?.addEventListener('click', toggleDrawerExpanded);
-
-    if (resizeHandleEl) {
-        let resizeDrag = null;
-        resizeHandleEl.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            resizeDrag = { startY: e.clientY, startHeight: drawerEl.getBoundingClientRect().height || drawerState.height };
-            drawerEl.classList.add('is-resizing');
-        });
-        window.addEventListener('pointermove', (e) => {
-            if (!resizeDrag) return;
-            const rawH = resizeDrag.startHeight + (resizeDrag.startY - e.clientY);
-            if (shouldHideDrawerOnDrop(rawH)) {
-                drawerEl.style.setProperty('--drawer-height', `${Math.max(48, Math.round(rawH))}px`);
-                return;
-            }
-            const clamped = clampDrawerHeight(rawH, getWorkspaceHeight());
-            drawerState.height = clamped;
-            if (isDrawerMultiRow(clamped)) drawerState.lastExpandedHeight = clamped;
-            applyDrawerUI();
-        });
-        window.addEventListener('pointerup', (e) => {
-            if (!resizeDrag) return;
-            const rawH = resizeDrag.startHeight + (resizeDrag.startY - e.clientY);
-            resizeDrag = null;
-            drawerEl.classList.remove('is-resizing');
-            if (shouldHideDrawerOnDrop(rawH)) {
-                drawerState.height = DRAWER_DEFAULT_HEIGHT;
-                setDrawerHidden(true);
-            } else {
-                saveDrawerPrefs();
-            }
-        });
-        window.addEventListener('pointercancel', () => {
-            if (!resizeDrag) return;
-            resizeDrag = null;
-            drawerEl.classList.remove('is-resizing');
-            applyDrawerUI();
-        });
-        resizeHandleEl.addEventListener('dblclick', toggleDrawerExpanded);
-    }
-
-    loadDrawerPrefs();
-    applyDrawerUI();
-    bindHorizontalWheelScroll(drawerGridEl, () => !drawerEl.classList.contains('is-expanded'));
-    bindHorizontalWheelScroll(drawerTabsEl);
-    window.addEventListener('resize', () => applyDrawerUI());
-
     return {
         buildDrawerTabs,
         buildDrawerGrid,
-        setDrawerHidden,
-        toggleDrawerHidden,
-        isDrawerHidden: () => drawerState.hidden
+        setDrawerHidden: shell.setDrawerHidden,
+        toggleDrawerHidden: shell.toggleDrawerHidden,
+        setDrawerHeight: shell.setDrawerHeight,
+        toggleDrawerExpanded: shell.toggleDrawerExpanded,
+        isDrawerHidden: shell.isDrawerHidden
     };
 }
