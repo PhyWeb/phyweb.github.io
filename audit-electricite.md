@@ -34,8 +34,7 @@
 
 - [x] **Redirection manquante dans `404.html`** (`404.html` L23-L24)
 
-- [ ] **Message d’erreur `.pws` côté cousin `schemas`** (`applets/schemas/modules/io.js` L207-L280)
-  - `applets/schemas/state.js` (L634-L636) lève bien une erreur explicite si on ouvre un `.pws` électrique dans *Schémas de Chimie & Physique*, mais `schemas/modules/io.js` l’avale et affiche `"Erreur : fichier .pws invalide."`. Propager un code/message dédié comme dans `electricite/modules/io.js`.
+- [x] **Message d’erreur `.pws` côté cousin `schemas`** (`applets/schemas/state.js`, `applets/schemas/modules/io.js`)
 
 - [ ] **Régression double molette dans `schemas`** (`applets/schemas/modules/drawer.js` L316-L328 vs L463-L464)
   - Supprimer l’ancien `enableHorizontalWheel` resté en doublon de `bindHorizontalWheelScroll` (issu de la factorisation `5c8492c`) qui double la vitesse de défilement horizontal.

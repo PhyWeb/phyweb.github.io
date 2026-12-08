@@ -193,6 +193,14 @@ export function createIOController(ctx) {
         ctx.fitViewToScene();
     }
 
+    function notifyLoadError(err) {
+        if (err?.code === 'WRONG_APP_ELECTRICITE') {
+            notify('Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».');
+        } else {
+            notify('Erreur : fichier .pws invalide.');
+        }
+    }
+
     function setupElectronStartupImport() {
         if (window.electronAPI && typeof window.electronAPI.onImportData === 'function') {
             window.electronAPI.onImportData((payload) => {
@@ -206,7 +214,7 @@ export function createIOController(ctx) {
                     notify('Schéma chargé avec succès !');
                 } catch (err) {
                     console.error('Erreur import .pws Electron :', err);
-                    notify('Erreur : fichier .pws invalide.');
+                    notifyLoadError(err);
                 }
             });
         }
@@ -225,11 +233,19 @@ export function createIOController(ctx) {
             // Valider le JSON avant d'afficher une éventuelle modale de confirmation
             const clean = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
             const parsed = JSON.parse(clean);
-            if (!parsed || !Array.isArray(parsed.items)) {
+            if (!parsed || typeof parsed !== 'object') {
                 throw new Error('Format invalide');
             }
-        } catch (_) {
-            notify('Erreur : fichier .pws invalide.');
+            if (parsed.app === 'PhyWeb-Electricite' || (!Array.isArray(parsed.items) && Array.isArray(parsed.components))) {
+                const err = new Error('Wrong app');
+                err.code = 'WRONG_APP_ELECTRICITE';
+                throw err;
+            }
+            if (!Array.isArray(parsed.items)) {
+                throw new Error('Format invalide');
+            }
+        } catch (err) {
+            notifyLoadError(err);
             return;
         }
 
@@ -237,8 +253,8 @@ export function createIOController(ctx) {
             try {
                 loadFromContent(text, file.name, { markSaved: true });
                 notify('Schéma chargé avec succès !');
-            } catch (_) {
-                notify('Erreur : fichier .pws invalide.');
+            } catch (err) {
+                notifyLoadError(err);
             }
         };
 
@@ -276,7 +292,7 @@ export function createIOController(ctx) {
                 loadFromContent(text, file.name, { markSaved: true });
                 notify('Schéma chargé avec succès !');
             } catch (err) {
-                notify('Erreur : fichier .pws invalide.');
+                notifyLoadError(err);
             }
             jsonFileInput.value = '';
         });

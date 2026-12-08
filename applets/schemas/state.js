@@ -631,8 +631,10 @@ export class SceneStore {
             ? jsonString.slice(1)
             : jsonString;
         const parsed = typeof cleanStr === 'string' ? JSON.parse(cleanStr) : cleanStr;
-        if (parsed && parsed.app === 'PhyWeb-Electricite') {
-            throw new Error('Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».');
+        if (parsed && (parsed.app === 'PhyWeb-Electricite' || (!Array.isArray(parsed.items) && Array.isArray(parsed.components)))) {
+            const err = new Error('Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».');
+            err.code = 'WRONG_APP_ELECTRICITE';
+            throw err;
         }
         if (!parsed || !Array.isArray(parsed.items)) {
             throw new Error('Format de fichier .pws / JSON invalide.');

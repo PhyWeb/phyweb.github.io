@@ -1265,6 +1265,12 @@ describe('Applet Schémas — État, connecteurs dynamiques, Undo/Redo et Export
         const boy = getCatalogItem('boy');
         const bbLow = boy.getBBox({ height: 60 });
         assert.ok(bbLow.x + bbLow.width >= 134, `BBox du Boy à 60 mm trop étroite : maxX=${bbLow.x + bbLow.width}`);
+
+        // 5. Garde inter-app contre l'import d'un fichier .pws électrique
+        assert.throws(
+            () => store.importJSON(JSON.stringify({ app: 'PhyWeb-Electricite', version: 1, components: [] })),
+            (err) => err?.code === 'WRONG_APP_ELECTRICITE'
+        );
     });
 });
 
