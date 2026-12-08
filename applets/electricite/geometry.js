@@ -313,10 +313,17 @@ export function computeAutoJunctions(scene, getCatalogItem) {
         bump(w.x2, w.y2, 1);
     }
 
-    // 2. Compter chaque borne de composant (hors nœuds manuels et bornes isolées)
+    // 2. Compter chaque borne de composant (hors nœuds manuels et bornes rondes isolées)
     const pinPoints = [];
+    const openTerminalKeys = new Set();
     for (const comp of scene.components || []) {
         if (comp.type === 'noeud') continue;
+        if (comp.type === 'borne' && comp.props?.style !== 'vcc') {
+            if (!comp.props?.style || comp.props.style === 'open') {
+                openTerminalKeys.add(pointKey(comp.x, comp.y));
+            }
+            continue;
+        }
         for (const pin of getWorldPins(comp, getCatalogItem)) {
             bump(pin.wx, pin.wy, 1);
             pinPoints.push({ x: pin.wx, y: pin.wy });
@@ -326,6 +333,7 @@ export function computeAutoJunctions(scene, getCatalogItem) {
     // 3. Détecter les jonctions en T : une extrémité de fil ou une borne qui tombe strictement à l'intérieur d'un autre fil
     const candidates = new Map();
     for (const w of wires) {
+        if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 1) continue;
         candidates.set(pointKey(w.x1, w.y1), { x: w.x1, y: w.y1 });
         candidates.set(pointKey(w.x2, w.y2), { x: w.x2, y: w.y2 });
     }
@@ -343,8 +351,8 @@ export function computeAutoJunctions(scene, getCatalogItem) {
     }
 
     const junctions = [];
-    for (const entry of counts.values()) {
-        if (entry.count >= 3) {
+    for (const [k, entry] of counts.entries()) {
+        if (entry.count >= 3 && !openTerminalKeys.has(k)) {
             junctions.push({ x: entry.x, y: entry.y });
         }
     }
@@ -354,13 +362,21 @@ export function computeAutoJunctions(scene, getCatalogItem) {
 /**
  * Calcule les croisements de fils non connectés (utile si le mode pont de saut 'bridge' est activé).
  * Pour chaque fil wIndex, renvoie les paramètres t triés où un fil antérieur le croise.
+ * Ignore les intersections où un composant 'noeud' relie explicitement les fils.
  */
-export function computeWireCrossings(wires) {
+export function computeWireCrossings(wires, components = []) {
     const map = new Map(); // wireId -> [{ x, y, t }]
+    const nodePoints = (components || [])
+        .filter(c => c && c.type === 'noeud')
+        .map(c => ({ x: c.x, y: c.y }));
+
     for (let i = 0; i < wires.length; i++) {
         for (let j = i + 1; j < wires.length; j++) {
             const inter = getStrictSegmentIntersection(wires[i], wires[j]);
             if (inter) {
+                if (nodePoints.some(n => Math.hypot(n.x - inter.x, n.y - inter.y) <= 4)) {
+                    continue;
+                }
                 // On place le pont sur le fil j (celui tracé au-dessus)
                 const arr = map.get(wires[j].id) || [];
                 arr.push({ x: inter.x, y: inter.y, t: inter.u });
@@ -376,6 +392,8 @@ export function computeWireCrossings(wires) {
 
 /**
  * Calcule le tracé SVG `d` d'un segment de fil, avec éventuellement des petits ponts semi-circulaires aux croisements.
+ * Le sens du pont est normalisé (toujours bombé vers le haut, ou vers la droite pour un fil vertical)
+ * indépendamment du sens dans lequel le fil a été tracé.
  */
 export function buildWirePathD(wire, crossings = []) {
     const { x1, y1, x2, y2 } = wire;
@@ -389,6 +407,9 @@ export function buildWirePathD(wire, crossings = []) {
     const ux = dx / len;
     const uy = dy / len;
     const r = 6;
+    // En SVG (Y vers le bas), sweep=1 bombe dans la direction (uy, -ux).
+    // On choisit sweep pour toujours bomber vers le haut (-ux < 0 => ux > 0) ou vers la droite si vertical (uy > 0).
+    const sweep = (ux > 0.01 || (Math.abs(ux) <= 0.01 && uy > 0)) ? 1 : 0;
 
     let d = `M ${x1},${y1}`;
     let lastDist = 0;
@@ -399,7 +420,7 @@ export function buildWirePathD(wire, crossings = []) {
         const ay = y1 + uy * (dist - r);
         const bx = x1 + ux * (dist + r);
         const by = y1 + uy * (dist + r);
-        d += ` L ${ax.toFixed(1)},${ay.toFixed(1)} A ${r},${r} 0 0,1 ${bx.toFixed(1)},${by.toFixed(1)}`;
+        d += ` L ${ax.toFixed(1)},${ay.toFixed(1)} A ${r},${r} 0 0,${sweep} ${bx.toFixed(1)},${by.toFixed(1)}`;
         lastDist = dist + r;
     }
     d += ` L ${x2},${y2}`;

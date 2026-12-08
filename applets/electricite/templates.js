@@ -217,19 +217,18 @@ export const TEMPLATES = [
             b.addComp('borne', -120, -100, { style: 'open', label: 'A', labelPos: 'left' });
             b.addComp('borne', -120, 100, { style: 'open', label: 'M', labelPos: 'left' });
             b.addComp('resistor', 0, -60, { label: 'R_1', labelPos: 'left' }, { rotation: 90 });
-            b.addComp('resistor', 0, 40, { label: 'R_2', labelPos: 'left' }, { rotation: 90 });
-            b.addComp('borne', 120, -10, { style: 'open', label: 'S', labelPos: 'right' });
+            b.addComp('resistor', 0, 60, { label: 'R_2', labelPos: 'left' }, { rotation: 90 });
+            b.addComp('borne', 120, 0, { style: 'open', label: 'S', labelPos: 'right' });
             b.addComp('borne', 120, 100, { style: 'open', label: '', labelPos: 'none' });
             b.addComp('masse', 0, 120, { style: 'rateau' });
 
             b.addWire(-120, -100, 0, -100, { currentArrow: { label: 'I', side: 'top' } });
-            b.addWire(0, -20, 0, 0);
-            b.addWire(0, -10, 120, -10);
-            b.addWire(0, 80, 0, 100);
+            b.addWire(0, -20, 0, 20);
+            b.addWire(0, 0, 120, 0);
             b.addWire(-120, 100, 120, 100);
 
             b.addVoltage(-120, 90, -120, -90, 'U_e', { labelSide: 'left' });
-            b.addVoltage(120, 90, 120, 0, 'U_s', { labelSide: 'right' });
+            b.addVoltage(120, 90, 120, 10, 'U_s', { labelSide: 'right' });
             return b.build();
         }
     },

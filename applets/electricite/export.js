@@ -435,7 +435,7 @@ export function buildStandaloneSVG(scene, options = {}) {
         : `<rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="#ffffff" />`;
 
     const crossingsMap = theme.wireCrossings === 'bridge'
-        ? computeWireCrossings(scene.wires || [])
+        ? computeWireCrossings(scene.wires || [], scene.components || [])
         : new Map();
 
     const wiresSvg = (scene.wires || [])

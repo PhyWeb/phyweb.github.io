@@ -1,36 +1,18 @@
 # Audit provisoire — Applet Schémas électriques (`applets/electricite/`)
 
-> Document de travail provisoire listant les points restants issus de l’audit (les points **1.1** — polarité des générateurs DC dans les modèles — et **1.2** — rendu de `generateur-ac` avec `showGbf` tourné — ont déjà été corrigés).
+> Document de travail provisoire listant les points restants issus de l’audit (toute la section **1** — 1.1, 1.2 et 1.3 — a été corrigée).
 
 ---
 
-## 1. Logique métier, géométrie & symboles normalisés
+## 1. Logique métier, géométrie & symboles normalisés *(terminé)*
 
-- [ ] **Étiquettes sur composants asymétriques / tournés / retournés** (`applets/electricite/catalog.js` L163-L211)
-  - `computeComponentLabelLayout` utilise `Math.abs(bb.x)` et `Math.abs(bb.y)` en supposant chaque BBox symétrique autour de `(0, 0)`.
-  - Impact : décalage excessif ou chevauchement sur `potentiometre`, `thyristor`, `triac`, `wattmetre`, `transistor-bipolaire`, `masse`, `borne` (`vcc`), et mauvais comportement avec `flipX`/`flipY`.
-  - Piste : calculer les bornes réelles `(minX, maxX, minY, maxY)` en coordonnées monde à partir des 4 coins de `getBBox`.
-
-- [ ] **ALI triangle avec bornes d’alimentation (`showSupply: true`)** (`applets/electricite/catalog.js` L2131-L2134)
-  - Les fils d’alimentation s’arrêtent à `y = ±22` alors que les côtés du triangle passent à `y = ±19.95` en `x = 0` → petit jour visible de ~2 px.
-
-- [ ] **Bascule `RS` + option `showSetReset` & surlignage `Q̄`** (`applets/electricite/catalog.js` L2541, L2630)
-  - Masquer `showSetReset` quand `kind === 'RS'` (`showIf: p => p.kind !== 'RS'`) pour éviter deux entrées `S` et deux entrées `R`.
-  - Remplacer le caractère combinant `Q̄` (`U+0304`, souvent décalé sous Windows) par une barre SVG `<line>` au-dessus de `Q`.
-
-- [ ] **Mode élève (`renderStudentBlankBox`) sur composants non-dipôles** (`applets/electricite/catalog.js` L288-L304)
-  - Ne trace pas les fils vers les bornes (fils du circuit arrêtés à 6 px du cadre pointillé).
-  - Centre le `?` en `(0, 0)` au lieu du centre réel de la BBox.
-
-- [ ] **Croisements de fils en mode pont (`wireCrossings: 'bridge'`)** (`applets/electricite/geometry.js` L358-L407)
-  - Si un composant `noeud` est posé sur une intersection en X de deux fils, ne pas tracer de pont de saut par-dessus le nœud.
-  - Harmoniser le sens du demi-cercle (`A r,r 0 0,1`) afin qu’il ne dépende pas du sens dans lequel le fil a été tracé.
-
-- [ ] **Nœud automatique sur une `borne` ouverte (`○`)** (`applets/electricite/geometry.js` L318-L324)
-  - Exclure les bornes ouvertes ou éviter de superposer un point noir plein sous/sur le cercle creux lorsqu’une `borne` relie 2 fils ou est posée sur un fil passant.
-
-- [ ] **Modèle `pont-diviseur` hors grille** (`applets/electricite/templates.js` L221-L227)
-  - La borne `S` et son fil sont à `y = -10` (demi-pas hors grille `GRID_SIZE = 20`).
+- [x] **Étiquettes sur composants asymétriques / tournés / retournés** (`applets/electricite/catalog.js`)
+- [x] **ALI triangle avec bornes d’alimentation (`showSupply: true`)** (`applets/electricite/catalog.js`)
+- [x] **Bascule `RS` + option `showSetReset` & surlignage `Q̄`** (`applets/electricite/catalog.js`)
+- [x] **Mode élève (`renderStudentBlankBox`) sur composants non-dipôles** (`applets/electricite/catalog.js`)
+- [x] **Croisements de fils en mode pont (`wireCrossings: 'bridge'`)** (`applets/electricite/geometry.js`, `export.js`, `main.js`)
+- [x] **Nœud automatique sur une `borne` ouverte (`○`)** (`applets/electricite/geometry.js`)
+- [x] **Modèle `pont-diviseur` hors grille** (`applets/electricite/templates.js`)
 
 ---
 

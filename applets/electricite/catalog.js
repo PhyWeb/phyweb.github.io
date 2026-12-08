@@ -168,15 +168,43 @@ function computeComponentLabelLayout(comp, def, ctx = {}) {
     const fs = Number(ctx.fontSize) || 18;
     const fs2 = Math.max(11, fs - 2);
     const lineH = Math.round(fs * 1.08);
-    const rot = ((Math.round(comp.rotation ?? 0) % 360) + 360) % 360;
     const bb = def.getBBox(p, comp.rotation ?? 0);
-    const isVert = rot === 90 || rot === 270;
+    const rot = ((Math.round(comp.rotation ?? 0) % 360) + 360) % 360;
     const isDiag = isDiagonal45(rot);
 
-    const edgeV = isVert ? Math.abs(bb.x) : Math.abs(bb.y);
-    const edgeH = isVert
-        ? Math.abs(bb.y) + 10
-        : (isDiag ? Math.max(22, Math.round(Math.abs(bb.y) * Math.SQRT2) + 6) : Math.max(24, Math.abs(bb.x) + 10));
+    // Projeter les 4 coins de la BBox locale dans le repère monde (sans scale, appliqué plus bas)
+    // pour respecter les composants asymétriques (potentiomètre, thyristor, wattmètre, transistor…) et les symétries.
+    const rad = ((Number(comp.rotation) || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const fx = comp.flipX ? -1 : 1;
+    const fy = comp.flipY ? -1 : 1;
+    const corners = [
+        [bb.x, bb.y],
+        [bb.x + bb.width, bb.y],
+        [bb.x, bb.y + bb.height],
+        [bb.x + bb.width, bb.y + bb.height]
+    ].map(([lx, ly]) => {
+        const sx = lx * fx;
+        const sy = ly * fy;
+        return { x: sx * cos - sy * sin, y: sx * sin + sy * cos };
+    });
+    const minX = Math.min(...corners.map(c => c.x));
+    const maxX = Math.max(...corners.map(c => c.x));
+    const minY = Math.min(...corners.map(c => c.y));
+    const maxY = Math.max(...corners.map(c => c.y));
+
+    const diagHalf = isDiag && def.isDipole
+        ? Math.max(Math.abs(bb.y), Math.abs(bb.y + bb.height))
+        : null;
+    const topEdge = diagHalf !== null ? diagHalf : Math.max(0, -minY);
+    const bottomEdge = diagHalf !== null ? diagHalf : Math.max(0, maxY);
+    const leftEdge = diagHalf !== null
+        ? Math.max(22, Math.round(diagHalf * Math.SQRT2) + 6)
+        : Math.max(16, Math.round(-minX) + 10);
+    const rightEdge = diagHalf !== null
+        ? Math.max(22, Math.round(diagHalf * Math.SQRT2) + 6)
+        : Math.max(16, Math.round(maxX) + 10);
 
     const sizes = lines.map((_, idx) => (idx === 1 ? fs2 : fs));
     const lastSize = sizes[sizes.length - 1];
@@ -188,17 +216,18 @@ function computeComponentLabelLayout(comp, def, ctx = {}) {
     if (pos === 'top') {
         // Ancre la ligne du bas au-dessus du symbole (marge pour les descendantes g, j, p, q, y)
         // et empile les lignes supplémentaires vers le haut.
-        const bottomBaseline = -(edgeV + Math.round(lastSize * 0.28) + 2);
+        const bottomBaseline = -(topEdge + Math.round(lastSize * 0.28) + 2);
         yOffsets = lines.map((_, idx) => bottomBaseline - (lines.length - 1 - idx) * lineH);
         outerEdge = Math.abs(yOffsets[0]) + Math.round(fs * 0.75);
         anchor = 'middle';
     } else if (pos === 'bottom') {
         // Ancre la ligne du haut sous le symbole et empile les lignes suivantes vers le bas.
-        const topBaseline = edgeV + Math.round(fs * 0.78) + 3;
+        const topBaseline = bottomEdge + Math.round(fs * 0.78) + 3;
         yOffsets = lines.map((_, idx) => topBaseline + idx * lineH);
         outerEdge = yOffsets[yOffsets.length - 1] + Math.round(lastSize * 0.26);
         anchor = 'middle';
     } else if (pos === 'left' || pos === 'right') {
+        const edgeH = pos === 'left' ? leftEdge : rightEdge;
         dx = pos === 'left' ? -edgeH : edgeH;
         anchor = pos === 'left' ? 'end' : 'start';
         const firstY = -((lines.length - 1) * lineH) / 2 + fs * 0.35;
@@ -297,9 +326,25 @@ export function renderStudentBlankBox(comp, def, ctx = {}) {
         `;
     }
     const bb = def.getBBox(comp.props || {}, comp.rotation ?? 0);
+    const insetX = Math.min(12, Math.max(4, bb.width * 0.14));
+    const insetY = Math.min(12, Math.max(4, bb.height * 0.14));
+    const bx = bb.x + insetX;
+    const by = bb.y + insetY;
+    const bw = Math.max(24, bb.width - insetX * 2);
+    const bh = Math.max(24, bb.height - insetY * 2);
+    const cx = bx + bw / 2;
+    const cy = by + bh / 2;
+    const pins = def.getPins ? def.getPins(comp.props || {}, comp.rotation ?? 0) : [];
+    const leads = pins.map(pin => {
+        const tx = Math.max(bx, Math.min(bx + bw, pin.x));
+        const ty = Math.max(by, Math.min(by + bh, pin.y));
+        if (Math.hypot(pin.x - tx, pin.y - ty) < 0.5) return '';
+        return `<line class="elec-stroke" x1="${pin.x.toFixed(1)}" y1="${pin.y.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke-width="${sw}" />`;
+    }).join('');
     return `
-      <rect x="${(bb.x + 6).toFixed(1)}" y="${(bb.y + 6).toFixed(1)}" width="${Math.max(24, bb.width - 12).toFixed(1)}" height="${Math.max(24, bb.height - 12).toFixed(1)}" rx="4" fill="#ffffff" stroke="${escXml(col)}" stroke-width="${(sw * 0.85).toFixed(2)}" stroke-dasharray="4 3" />
-      ${uprightText(0, 0, '?', { fontSize: 16, fill: '#64748b', weight: '400', roman: true }, ctx)}
+      ${leads}
+      <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="#ffffff" stroke="${escXml(col)}" stroke-width="${(sw * 0.85).toFixed(2)}" stroke-dasharray="4 3" />
+      ${uprightText(cx, cy, '?', { fontSize: 16, fill: '#64748b', weight: '400', roman: true }, ctx)}
     `;
 }
 
@@ -2133,8 +2178,8 @@ export const CATALOG = [
             const topSign = p.invertInputs ? '−' : '+';
             const botSign = p.invertInputs ? '+' : '−';
             const supplySvg = p.showSupply ? `
-              <line class="elec-stroke" x1="0" y1="${style === 'european' ? -34 : -22}" x2="0" y2="-40" stroke-width="${sw}" />
-              <line class="elec-stroke" x1="0" y1="${style === 'european' ? 34 : 22}" x2="0" y2="40" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="0" y1="${style === 'european' ? -34 : -19.5}" x2="0" y2="-40" stroke-width="${sw}" />
+              <line class="elec-stroke" x1="0" y1="${style === 'european' ? 34 : 19.5}" x2="0" y2="40" stroke-width="${sw}" />
             ` : '';
             if (style === 'european') {
                 return `
@@ -2542,18 +2587,22 @@ export const CATALOG = [
                 ]
             },
             { key: 'fallingEdge', label: 'Front descendant (bulle CLK)', type: 'toggle', showIf: p => p.kind !== 'RS' },
-            { key: 'showSetReset', label: 'Entrées asynchrones S / R', type: 'toggle' },
+            { key: 'showSetReset', label: 'Entrées asynchrones S / R', type: 'toggle', showIf: p => p.kind !== 'RS' },
             { key: 'label', label: 'Nom (optionnel)', type: 'text', placeholder: 'B_1' },
             { key: 'blankStudent', label: 'À compléter (élève)', type: 'toggle' }
         ],
-        getBBox: (p) => ({
-            x: -60,
-            y: p?.showSetReset ? -60 : -38,
-            width: 120,
-            height: p?.showSetReset ? 120 : 76
-        }),
+        getBBox: (p) => {
+            const hasAsyncSR = Boolean(p?.showSetReset && (p?.kind || 'D') !== 'RS');
+            return {
+                x: -60,
+                y: hasAsyncSR ? -60 : -38,
+                width: 120,
+                height: hasAsyncSR ? 120 : 76
+            };
+        },
         getPins(p) {
             const kind = p.kind || 'D';
+            const hasAsyncSR = Boolean(p.showSetReset && kind !== 'RS');
             const pins = [];
             if (kind === 'JK') {
                 pins.push(
@@ -2576,7 +2625,7 @@ export const CATALOG = [
                 { id: 'Q', x: 60, y: -20, label: 'Sortie Q' },
                 { id: 'Qn', x: 60, y: 20, label: 'Sortie Q̄' }
             );
-            if (p.showSetReset) {
+            if (hasAsyncSR) {
                 pins.push(
                     { id: 'set', x: 0, y: -60, label: 'Set asynchrone (S)' },
                     { id: 'reset', x: 0, y: 60, label: 'Reset asynchrone (R)' }
@@ -2588,6 +2637,12 @@ export const CATALOG = [
             const sw = ctx.strokeWidth || 2;
             const kind = p.kind || 'D';
             const hasClk = kind !== 'RS';
+            const hasAsyncSR = Boolean(p.showSetReset && kind !== 'RS');
+            const rot = Number(ctx.rotation) || 0;
+            const fx = ctx.flipX ? -1 : 1;
+            const fy = ctx.flipY ? -1 : 1;
+            const ff = getFontFamily(ctx.fontStyle || 'sans');
+            const col = ctx.strokeColor || '#0f172a';
             const clkY = kind === 'JK' ? 0 : 20;
             const clkEnd = p.fallingEdge ? -48 : -40;
             const clkSvg = hasClk ? `
@@ -2616,14 +2671,18 @@ export const CATALOG = [
                   ${uprightText(-29, -20, kind, { fontSize: 13, weight: '400', roman: true }, ctx)}
                 `;
             }
-            const srSvg = p.showSetReset ? `
+            const srSvg = hasAsyncSR ? `
               <line class="elec-stroke" x1="0" y1="-60" x2="0" y2="-36" stroke-width="${sw}" />
               <line class="elec-stroke" x1="0" y1="36" x2="0" y2="60" stroke-width="${sw}" />
               ${uprightText(0, -25, 'S', { fontSize: 11.5, weight: '400', roman: true }, ctx)}
               ${uprightText(0, 25, 'R', { fontSize: 11.5, weight: '400', roman: true }, ctx)}
             ` : '';
+            const qBarSvg = `<g transform="translate(28.0, 20.0) scale(${fx}, ${fy}) rotate(${(-rot).toFixed(1)})">
+              <text class="elec-text" x="0" y="4.6" text-anchor="middle" font-family="${ff}" font-size="13" font-weight="400" fill="${escXml(col)}" stroke="none">Q</text>
+              <line class="elec-stroke" x1="-4.5" y1="-6.8" x2="4.5" y2="-6.8" stroke-width="${Math.max(1.1, sw * 0.55).toFixed(2)}" />
+            </g>`;
             return `
-              <rect class="elec-hit" x="-60" y="${p.showSetReset ? -60 : -38}" width="120" height="${p.showSetReset ? 120 : 76}" />
+              <rect class="elec-hit" x="-60" y="${hasAsyncSR ? -60 : -38}" width="120" height="${hasAsyncSR ? 120 : 76}" />
               <rect class="elec-bg" x="-40" y="-36" width="80" height="72" rx="2" stroke-width="${sw}" />
               ${leftSvg}
               ${clkSvg}
@@ -2631,7 +2690,7 @@ export const CATALOG = [
               <line class="elec-stroke" x1="48" y1="20" x2="60" y2="20" stroke-width="${sw}" />
               <circle class="elec-bg" cx="44" cy="20" r="4" stroke-width="${sw}" />
               ${uprightText(28, -20, 'Q', { fontSize: 13, weight: '400', roman: true }, ctx)}
-              ${uprightText(28, 20, 'Q̄', { fontSize: 13, weight: '400', roman: true }, ctx)}
+              ${qBarSvg}
               ${srSvg}
             `;
         }

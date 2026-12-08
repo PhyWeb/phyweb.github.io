@@ -331,7 +331,7 @@ function updateHistoryButtons() {
 function renderScene() {
     const theme = resolveThemeContext(store.scene);
     const crossingsMap = theme.wireCrossings === 'bridge'
-        ? computeWireCrossings(store.scene.wires)
+        ? computeWireCrossings(store.scene.wires, store.scene.components)
         : new Map();
 
     layerWires.innerHTML = store.scene.wires.map(w => {

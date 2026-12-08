@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CATALOG, CATEGORIES, getCatalogItem } from '../../applets/electricite/catalog.js';
+import { CATALOG, CATEGORIES, getCatalogItem, renderComponentLabelSVG, renderStudentBlankBox } from '../../applets/electricite/catalog.js';
 import {
     GRID_SIZE,
     getDipoleHalfSpan,
@@ -363,6 +363,80 @@ describe('Applet Schémas électriques — Modèles & Exports SVG/PDF', () => {
             const idxWave = svg.indexOf('translate(0, -4)');
             const idxGbf = svg.indexOf('>GBF</text>');
             assert.ok(idxGroup !== -1 && idxWave > idxGroup && idxGbf > idxWave, `generateur-ac à ${rot}° doit empiler sinusoïde et GBF dans le groupe contre-tourné`);
+        }
+    });
+
+    it('valide les corrections géométriques 1.3 (étiquettes asymétriques, ALI, bascule RS/Q̄, mode élève, ponts, bornes et pont-diviseur)', () => {
+        // 1. Étiquettes sur composants asymétriques & symétrie
+        const pot = { id: 'p1', type: 'potentiometre', x: 0, y: 0, rotation: 0, props: { label: 'P', labelPos: 'bottom' } };
+        const potLabelSvg = renderComponentLabelSVG(pot, getCatalogItem('potentiometre'), { fontSize: 18 });
+        const potY = Number(potLabelSvg.match(/y="(-?\d+(?:\.\d+)?)"/)[1]);
+        assert.ok(potY > 20 && potY < 38, `Label bas du potentiomètre attendu près de y=+14, obtenu y=${potY}`);
+
+        const thy = { id: 't1', type: 'thyristor', x: 0, y: 0, rotation: 0, props: { label: 'Th', labelPos: 'bottom' } };
+        const thyLabelSvg = renderComponentLabelSVG(thy, getCatalogItem('thyristor'), { fontSize: 18 });
+        const thyY = Number(thyLabelSvg.match(/y="(-?\d+(?:\.\d+)?)"/)[1]);
+        assert.ok(thyY >= 52, `Label bas du thyristor doit dégager la borne gâchette (y=40), obtenu y=${thyY}`);
+
+        const bjt = { id: 'b1', type: 'transistor-bipolaire', x: 0, y: 0, rotation: 0, flipX: false, props: { label: 'T', labelPos: 'right' } };
+        const bjtFlipped = { ...bjt, flipX: true };
+        const bjtX = Number(renderComponentLabelSVG(bjt, getCatalogItem('transistor-bipolaire'), { fontSize: 18 }).match(/x="(-?\d+(?:\.\d+)?)"/)[1]);
+        const bjtFlipX = Number(renderComponentLabelSVG(bjtFlipped, getCatalogItem('transistor-bipolaire'), { fontSize: 18 }).match(/x="(-?\d+(?:\.\d+)?)"/)[1]);
+        assert.equal(bjtX, 38);
+        assert.equal(bjtFlipX, 50);
+
+        // 2. ALI triangle avec alimentation : pas de jour (y1 = ±19.5)
+        const aliSvg = getCatalogItem('ali').render({ style: 'triangle', showSupply: true }, 'ali1', { strokeWidth: 2 });
+        assert.ok(aliSvg.includes('y1="-19.5"') && aliSvg.includes('y1="19.5"'));
+
+        // 3. Bascule RS ignore showSetReset et utilise un trait SVG pour Q barre
+        const basculeDef = getCatalogItem('bascule');
+        assert.equal(basculeDef.getPins({ kind: 'RS', showSetReset: true }).length, 4);
+        const bascSvg = basculeDef.render({ kind: 'D', showSetReset: false }, 'basc1', { strokeWidth: 2, strokeColor: '#0f172a', rotation: 0 });
+        assert.ok(!bascSvg.includes('Q̄'), 'Q barre doit être rendu avec une ligne SVG et non U+0304');
+        assert.ok(bascSvg.includes('y1="-6.8"'), 'La barre SVG au-dessus de Q doit être présente');
+
+        // 4. Mode élève sur non-dipôle : trace les fils vers les bornes et centre le ?
+        const blankPotSvg = renderStudentBlankBox(pot, getCatalogItem('potentiometre'), { strokeWidth: 2, strokeColor: '#0f172a', rotation: 0 });
+        assert.equal((blankPotSvg.match(/<line /g) || []).length, 3, 'Le potentiomètre masqué doit conserver ses 3 fils de connexion');
+        assert.ok(!blankPotSvg.includes('translate(0.0, 0.0)'), 'Le ? du potentiomètre masqué doit être centré dans sa BBox');
+
+        // 5. Croisements en pont : ignoré s'il y a un nœud, et arc normalisé quel que soit le sens du fil
+        const wiresX = [
+            { id: 'w1', x1: 0, y1: 40, x2: 120, y2: 40 },
+            { id: 'w2', x1: 60, y1: 0, x2: 60, y2: 80 }
+        ];
+        const withNode = computeWireCrossings(wiresX, [{ id: 'n1', type: 'noeud', x: 60, y: 40 }]);
+        assert.equal(withNode.size, 0, 'Un croisement relié par un composant noeud ne doit pas tracer de pont');
+
+        const dLR = buildWirePathD({ x1: 0, y1: 40, x2: 120, y2: 40 }, [{ x: 60, y: 40, t: 0.5 }]);
+        const dRL = buildWirePathD({ x1: 120, y1: 40, x2: 0, y2: 40 }, [{ x: 60, y: 40, t: 0.5 }]);
+        assert.ok(dLR.includes('A 6,6 0 0,1 ') && dRL.includes('A 6,6 0 0,0 '), 'Le pont horizontal doit toujours bomber vers le haut');
+
+        // 6. Auto-nœud : pas de point noir sur une borne ouverte (○), mais conservé sur vcc
+        const sceneOpenBorne = {
+            components: [{ id: 'b1', type: 'borne', x: 60, y: 0, props: { style: 'open' } }],
+            wires: [{ id: 'w1', x1: 0, y1: 0, x2: 120, y2: 0 }]
+        };
+        assert.equal(computeAutoJunctions(sceneOpenBorne, getCatalogItem).length, 0);
+
+        const sceneVccBorne = {
+            components: [{ id: 'b2', type: 'borne', x: 60, y: 0, props: { style: 'vcc' } }],
+            wires: [{ id: 'w1', x1: 0, y1: 0, x2: 120, y2: 0 }]
+        };
+        assert.equal(computeAutoJunctions(sceneVccBorne, getCatalogItem).length, 1);
+
+        // 7. Modèle pont-diviseur intégralement aligné sur la grille 20 px
+        const div = buildTemplateScene('pont-diviseur');
+        for (const c of div.components) {
+            assert.equal(Math.abs(c.x % GRID_SIZE), 0, `Composant ${c.type} x=${c.x} hors grille`);
+            assert.equal(Math.abs(c.y % GRID_SIZE), 0, `Composant ${c.type} y=${c.y} hors grille`);
+        }
+        for (const w of div.wires) {
+            assert.equal(Math.abs(w.x1 % GRID_SIZE), 0, `Fil x1=${w.x1} hors grille`);
+            assert.equal(Math.abs(w.y1 % GRID_SIZE), 0, `Fil y1=${w.y1} hors grille`);
+            assert.equal(Math.abs(w.x2 % GRID_SIZE), 0, `Fil x2=${w.x2} hors grille`);
+            assert.equal(Math.abs(w.y2 % GRID_SIZE), 0, `Fil y2=${w.y2} hors grille`);
         }
     });
 });
