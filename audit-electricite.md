@@ -36,8 +36,7 @@
 
 - [x] **Message d’erreur `.pws` côté cousin `schemas`** (`applets/schemas/state.js`, `applets/schemas/modules/io.js`)
 
-- [ ] **Régression double molette dans `schemas`** (`applets/schemas/modules/drawer.js` L316-L328 vs L463-L464)
-  - Supprimer l’ancien `enableHorizontalWheel` resté en doublon de `bindHorizontalWheelScroll` (issu de la factorisation `5c8492c`) qui double la vitesse de défilement horizontal.
+- [x] **Régression double molette dans `schemas`** (`applets/schemas/modules/drawer.js`)
 
 - [ ] **Dropdowns navbar mutuellement exclusifs** (`applets/electricite/modules/io.js` L378-L381 & `applets/schemas/modules/io.js` L406-L409)
   - Fermer `#navbar-dropdown` lorsqu’on ouvre `#menu-dropdown-container` (symétrique de `common/common.js` L35).

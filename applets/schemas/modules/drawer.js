@@ -312,21 +312,6 @@ export function createDrawerController(ctx) {
         });
     }
 
-    // Convertir la molette verticale en défilement horizontal sur les onglets et sur la grille (uniquement en mode 1 ligne)
-    const enableHorizontalWheel = (el, isVerticalMode = () => false) => {
-        if (!el) return;
-        el.addEventListener('wheel', (e) => {
-            if (isVerticalMode()) return;
-            if (el.scrollWidth <= el.clientWidth) return;
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                e.preventDefault();
-                el.scrollLeft += e.deltaY;
-            }
-        }, { passive: false });
-    };
-    enableHorizontalWheel(drawerGridEl, () => drawerEl.classList.contains('is-expanded'));
-    enableHorizontalWheel(drawerTabsEl);
-
     // Redimensionnement par glissement de la bordure supérieure du tiroir
     if (resizeHandleEl) {
         resizeHandleEl.addEventListener('pointerdown', (e) => {
