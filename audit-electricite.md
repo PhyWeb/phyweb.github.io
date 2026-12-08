@@ -20,10 +20,7 @@
 
 - [x] **Rognage (clipping) des étiquettes longues à l’export SVG / PNG / PDF** (`applets/electricite/catalog.js`, `applets/electricite/export.js`)
 
-- [ ] **Poignées de fil aimantées sur elles-mêmes + segments dégénérés** (`applets/electricite/modules/interactions.js` L529-L539, `applets/electricite/geometry.js` L130-L176)
-  - Ajouter un paramètre `excludeWireId` à `findNearestSnapTarget` pour éviter que le fil en cours de déplacement ne s’aimante sur ses propres extrémités/milieu.
-  - Respecter `snapEnabled === false` (ou touche `Alt`) aussi pour les bornes et extrémités de fils.
-  - Empêcher / supprimer les fils ou flèches de tension de longueur nulle lorsqu’une extrémité est relâchée sur l’autre.
+- [x] **Poignées de fil aimantées sur elles-mêmes + segments dégénérés** (`applets/electricite/geometry.js`, `state.js`, `modules/interactions.js`)
 
 - [ ] **Contournement du verrouillage (`locked`)** (`applets/electricite/modules/inspector.js` L278-L749, `applets/electricite/modules/interactions.js` L109-L152)
   - Désactiver tous les contrôles d’édition dans l’inspecteur lorsque l’élément est verrouillé (propriétés, couleurs, `btnVSwap`, `btnCurReverse`, sliders, texte de légende).

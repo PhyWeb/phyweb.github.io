@@ -12,6 +12,7 @@ import {
     computeAutoJunctions,
     computeWireCrossings,
     buildWirePathD,
+    findNearestSnapTarget,
     findWireSplitForComponent,
     computeSmartLabelPlacement
 } from '../../applets/electricite/geometry.js';
@@ -233,6 +234,47 @@ describe('Applet Schémas électriques — Géométrie, fils 90°/45°, nœuds &
             store45.scene.wires.map(w => [w.x1, w.y1, w.x2, w.y2]),
             [[0, 0, 40, 40], [120, 120, 160, 160]]
         );
+    });
+
+    it('exclut le fil en cours dans findNearestSnapTarget, respecte snapEnabled=false et supprime les fils/tensions dégénérés', () => {
+        const store = new CircuitStore();
+        store.addComponent('resistor', 0, 0); // pins à (-40, 0) et (40, 0)
+        const w1 = store.addWireSegment(0, 40, 120, 40);
+        const w2 = store.addWireSegment(120, 40, 120, 100);
+
+        // Sans exclusion : (11, 42) s'aimante sur l'extrémité (0, 40) de w1
+        const snapSelf = findNearestSnapTarget(11, 42, store.scene, getCatalogItem);
+        assert.equal(snapSelf.kind, 'wire-end');
+        assert.equal(snapSelf.wireId, w1.id);
+
+        // Avec excludeWireId = w1.id : ne s'aimante ni sur son extrémité ni sur son propre milieu
+        const snapExclEnd = findNearestSnapTarget(11, 42, store.scene, getCatalogItem, { excludeWireId: w1.id });
+        assert.equal(snapExclEnd.kind, 'grid');
+        assert.deepEqual({ x: snapExclEnd.x, y: snapExclEnd.y }, { x: 20, y: 40 });
+
+        const snapExclMid = findNearestSnapTarget(60, 41, store.scene, getCatalogItem, { excludeWireId: w1.id });
+        assert.equal(snapExclMid.kind, 'grid');
+
+        // Mais continue de s'aimanter sur un autre fil (w2)
+        const snapOther = findNearestSnapTarget(118, 98, store.scene, getCatalogItem, { excludeWireId: w1.id });
+        assert.equal(snapOther.kind, 'wire-end');
+        assert.equal(snapOther.wireId, w2.id);
+
+        // snapEnabled: false -> aucun aimantage (ni borne, ni fil, ni grille)
+        const snapFree = findNearestSnapTarget(-38, 2, store.scene, getCatalogItem, { snapEnabled: false });
+        assert.deepEqual(snapFree, { x: -38, y: 2, kind: 'free' });
+
+        // Suppression des fils et tensions dégénérés (longueur nulle / < seuil)
+        w1.x1 = w1.x2;
+        w1.y1 = w1.y2;
+        assert.equal(store.pruneDegenerateElement('wire', w1.id), true);
+        assert.equal(store.scene.wires.some(w => w.id === w1.id), false);
+        assert.equal(store.pruneDegenerateElement('wire', w2.id), false);
+
+        const v = store.addVoltage(0, 0, 80, 0, 'u');
+        v.x2 = v.x1 + 2;
+        assert.equal(store.pruneDegenerateElement('voltage', v.id), true);
+        assert.equal(store.scene.voltages.length, 0);
     });
 });
 

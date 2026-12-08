@@ -127,7 +127,17 @@ export function getWorldPins(item, getCatalogItem) {
 /**
  * Trouve la borne (ou extrémité de fil) la plus proche d'un point (x, y).
  */
-export function findNearestSnapTarget(x, y, scene, getCatalogItem, { radius = 16, gridSize = GRID_SIZE, snapEnabled = true } = {}) {
+export function findNearestSnapTarget(
+    x,
+    y,
+    scene,
+    getCatalogItem,
+    { radius = 16, gridSize = GRID_SIZE, snapEnabled = true, excludeWireId = null } = {}
+) {
+    if (!snapEnabled) {
+        return { x: Math.round(x), y: Math.round(y), kind: 'free' };
+    }
+
     let best = null;
     let bestDist = radius;
 
@@ -145,6 +155,7 @@ export function findNearestSnapTarget(x, y, scene, getCatalogItem, { radius = 16
 
     // 2. Extrémités de fils existants
     for (const w of scene.wires || []) {
+        if (excludeWireId && w.id === excludeWireId) continue;
         for (const pt of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
             const d = Math.hypot(pt.x - x, pt.y - y);
             if (d < bestDist) {
@@ -156,23 +167,20 @@ export function findNearestSnapTarget(x, y, scene, getCatalogItem, { radius = 16
     if (best) return best;
 
     // 3. Intérieur d'un segment de fil (pour créer une dérivation en T propre sur la grille)
-    if (snapEnabled) {
-        const gx = snapToGrid(x, gridSize);
-        const gy = snapToGrid(y, gridSize);
-        for (const w of scene.wires || []) {
-            if (isPointStrictlyOnSegment(gx, gy, w.x1, w.y1, w.x2, w.y2)) {
-                const d = Math.hypot(gx - x, gy - y);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = { x: gx, y: gy, kind: 'wire-mid', wireId: w.id };
-                }
+    const gx = snapToGrid(x, gridSize);
+    const gy = snapToGrid(y, gridSize);
+    for (const w of scene.wires || []) {
+        if (excludeWireId && w.id === excludeWireId) continue;
+        if (isPointStrictlyOnSegment(gx, gy, w.x1, w.y1, w.x2, w.y2)) {
+            const d = Math.hypot(gx - x, gy - y);
+            if (d < bestDist) {
+                bestDist = d;
+                best = { x: gx, y: gy, kind: 'wire-mid', wireId: w.id };
             }
         }
-        if (best) return best;
-        return { x: gx, y: gy, kind: 'grid' };
     }
-
-    return { x: Math.round(x), y: Math.round(y), kind: 'free' };
+    if (best) return best;
+    return { x: gx, y: gy, kind: 'grid' };
 }
 
 /**

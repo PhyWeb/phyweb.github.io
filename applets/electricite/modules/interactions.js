@@ -527,7 +527,10 @@ export function createInteractionsController(ctx) {
             if (!d.pushed) { store.pushHistory(); d.pushed = true; }
             const useSnap = editor.snapEnabled && !e.altKey;
             const snapped = (d.elKind === 'wire')
-                ? findNearestSnapTarget(pt.x, pt.y, store.scene, getCatalogItem, { snapEnabled: useSnap })
+                ? findNearestSnapTarget(pt.x, pt.y, store.scene, getCatalogItem, {
+                    snapEnabled: useSnap,
+                    excludeWireId: d.el.id
+                })
                 : (useSnap ? snapPointToGrid(pt.x, pt.y, GRID_SIZE) : { x: Math.round(pt.x), y: Math.round(pt.y) });
 
             if (d.handle === 'wire-p1' || d.handle === 'vlt-p1') {
@@ -598,6 +601,14 @@ export function createInteractionsController(ctx) {
             else store.setSelection(found);
             ctx.renderScene();
             ctx.renderInspector();
+            return;
+        }
+
+        if (d.kind === 'handle' && d.pushed && (d.elKind === 'wire' || d.elKind === 'voltage')) {
+            if (store.pruneDegenerateElement(d.elKind, d.el.id)) {
+                ctx.renderScene();
+                ctx.renderInspector();
+            }
             return;
         }
 

@@ -437,6 +437,26 @@ export class CircuitStore {
         return true;
     }
 
+    /**
+     * Supprime un fil (< 1 px) ou une flèche de tension (< 4 px) devenu(e) dégénéré(e)
+     * après le déplacement d'une poignée d'extrémité sur l'autre.
+     */
+    pruneDegenerateElement(kind, id) {
+        if (kind !== 'wire' && kind !== 'voltage') return false;
+        const el = this._findElement(kind, id);
+        if (!el) return false;
+        const minLen = kind === 'wire' ? 1 : 4;
+        if (Math.hypot(el.x2 - el.x1, el.y2 - el.y1) >= minLen) return false;
+        if (kind === 'wire') {
+            this.scene.wires = this.scene.wires.filter(w => w.id !== id);
+        } else {
+            this.scene.voltages = this.scene.voltages.filter(v => v.id !== id);
+        }
+        this._cleanupOrphanGroups();
+        this.ensureValidSelection();
+        return true;
+    }
+
     _cloneWithOffset(entries, dx, dy) {
         const newSelection = [];
         const groupIdMap = new Map();
