@@ -32,8 +32,7 @@
 
 ## 3. Intégration dans PhyWeb & cohérence avec `applets/schemas/`
 
-- [ ] **Redirection manquante dans `404.html`** (`404.html` L11-L23)
-  - Ajouter `'/electricite': '/applets/electricite/'` (et éventuellement `'/elec': '/applets/electricite/'`).
+- [x] **Redirection manquante dans `404.html`** (`404.html` L23-L24)
 
 - [ ] **Message d’erreur `.pws` côté cousin `schemas`** (`applets/schemas/modules/io.js` L207-L280)
   - `applets/schemas/state.js` (L634-L636) lève bien une erreur explicite si on ouvre un `.pws` électrique dans *Schémas de Chimie & Physique*, mais `schemas/modules/io.js` l’avale et affiche `"Erreur : fichier .pws invalide."`. Propager un code/message dédié comme dans `electricite/modules/io.js`.
