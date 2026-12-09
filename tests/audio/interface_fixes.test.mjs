@@ -140,13 +140,23 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
     // Retrait du petit trait à la jonction entre navbar et tab-bar (pas de bordure ni d'anneau 1px de box-shadow)
     assert.match(
       css,
-      /\.navbar\s*\{[^}]*border-bottom:\s*none[^}]*box-shadow:\s*rgba\(9,\s*10,\s*12,\s*0\.1\)\s*0px\s*8px\s*16px\s*-2px/,
-      'La navbar doit avoir border-bottom: none et une ombre sans anneau 1px'
+      /\.navbar\s*\{[^}]*border-bottom:\s*none[^}]*box-shadow:\s*[^;]+!important;/,
+      'La navbar doit avoir border-bottom: none et une ombre explicite'
+    );
+    assert.doesNotMatch(
+      css,
+      /\.navbar\s*\{[^}]*0px\s+0px\s+0px\s+1px/,
+      'La navbar ne doit pas avoir d\'anneau 1px sur les 4 côtés'
     );
     assert.match(
       css,
-      /#tab-bar\s*\{[^}]*border-top:\s*none[^}]*box-shadow:\s*rgba\(9,\s*10,\s*12,\s*0\.1\)\s*0px\s*8px\s*16px\s*-2px/,
-      '#tab-bar doit avoir border-top: none et une ombre sans anneau 1px'
+      /#tab-bar\s*\{[^}]*border-top:\s*none[^}]*box-shadow:\s*[^;]+!important;/,
+      '#tab-bar doit avoir border-top: none et une ombre explicite'
+    );
+    assert.doesNotMatch(
+      css,
+      /#tab-bar\s*\{[^}]*0px\s+0px\s+0px\s+1px/,
+      '#tab-bar ne doit pas avoir d\'anneau 1px sur les 4 côtés'
     );
 
     // #save-tabs vide ne doit pas avoir de border-bottom (qui remonterait en haut à y=0 et créerait un trait entre les barres)
