@@ -19,42 +19,76 @@
 
     <style>
         :root {
-            --primary-color: #2c3e50;
+            --primary-color: var(--phyweb-text, #1e293b);
             --canvas-bg: #ffffff;
         }
         html, body { 
-            min-height: 100vh;
-            background-color: #f5f7fa; 
+            height: 100%;
+            background-color: var(--phyweb-bg, #f5f7fa); 
             user-select: none;
+        }
+        #app {
+            background-color: var(--phyweb-bg, #f5f7fa);
+        }
+        input, select, textarea {
+            user-select: text;
+        }
+        input[type="checkbox"],
+        input[type="range"] {
+            accent-color: var(--bulma-primary, #0fbda3);
         }
         .canvas-container {
             background-color: var(--canvas-bg);
-            border: 2px solid #b5b5b5;
-            border-radius: 6px;
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
             overflow: auto;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
             display: inline-block;
+            max-width: 100%;
         }
         canvas {
             display: block;
         }
+        .export-toolbar {
+            background: var(--phyweb-surface, #ffffff);
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 0.45rem 0.9rem;
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .export-toolbar-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--phyweb-muted, #64748b);
+            white-space: nowrap;
+        }
         /* Panneau de contrôle par défaut (grands écrans) */
         .controls-panel {
-            background: white;
-            padding: 1.25rem; 
-            border-radius: 6px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            background: var(--phyweb-surface, #ffffff);
+            padding: 1.1rem 1.15rem;
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
             height: auto;
             width: 100%;
             max-width: 320px; 
             margin: 0 auto;
         }
+        .controls-panel hr {
+            background-color: var(--phyweb-border, #e2e8f0);
+            height: 1px;
+        }
         .lens-control-box {
-            border-left: 4px solid #e67e22;
+            border-left: 3px solid #ea580c;
             padding-left: 10px;
             margin-bottom: 12px;
         }
-        .lens-control-box.l2 { border-left-color: #27ae60; }
+        .lens-control-box.l2 { border-left-color: #16a34a; }
         h1.title { color: var(--primary-color); }
         input[type="range"] { cursor: pointer; }
         
@@ -67,17 +101,18 @@
 
         /* Mode compact pour les petits écrans (ex: PC portables ou petit affichage) */
         @media screen and (max-height: 800px) {
-            .controls-panel { padding: 1rem; }
+            .controls-panel { padding: 0.85rem 1rem; }
             .lens-control-box { margin-bottom: 8px; }
             .control-row { margin-bottom: 0.2rem; }
-            .controls-panel hr { margin: 4px 0 !important; }
+            .controls-panel hr { margin: 5px 0 !important; }
             .field.mb-0 { margin-bottom: 0 !important; }
         }
         .control-row .label {
             margin-bottom: 0;
             white-space: nowrap; 
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
+            color: var(--phyweb-text, #1e293b);
             width: 130px; 
             flex-shrink: 0;
         }
@@ -97,7 +132,9 @@
     </style>
 </head>
 <body>
+<div id="app">
 <div id="navbar-container"></div>
+<div class="app-content">
 <section class="section pt-2 pb-2">
     <div class="container is-fluid">
         
@@ -109,16 +146,16 @@
                     <canvas id="opticsCanvas"></canvas>
                 </div>
 
-                <div class="box mt-3 p-2 is-flex is-align-items-center is-justify-content-center" style="gap: 1rem; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                    <span class="has-text-grey-dark has-text-weight-bold is-size-7 ml-2"><i class="fas fa-camera"></i> Export HD</span>
+                <div class="export-toolbar mt-3">
+                    <span class="export-toolbar-label"><i class="fas fa-camera mr-1"></i>Export HD</span>
                     <div class="is-flex" style="gap: 6px;">
-                        <button class="button is-small is-info is-light is-rounded" onclick="copyToClipboard()">
+                        <button type="button" class="button is-small is-light" onclick="copyToClipboard()">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
-                        <button class="button is-small is-success is-rounded" onclick="downloadImage()">
+                        <button type="button" class="button is-small is-primary" onclick="downloadImage()">
                             <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
                         </button>
-                        <button class="button is-small is-warning is-light is-rounded" onclick="downloadEmptyGrid()" title="Télécharger une grille vierge">
+                        <button type="button" class="button is-small is-light" onclick="downloadEmptyGrid()" title="Télécharger une grille vierge">
                             <span class="icon is-small"><i class="fas fa-border-all"></i></span><span>Grille vide</span>
                         </button>
                     </div>
@@ -130,8 +167,8 @@
                 <div class="controls-panel" style="width: 320px;">
                     
                     <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
-                        <h2 class="title is-6 mb-0"><i class="fas fa-eye"></i> Affichage</h2>
-                        <button class="button is-small is-danger is-light is-rounded" onclick="resetApplet()" style="height: 24px;">
+                        <h2 class="title is-6 mb-0"><i class="fas fa-eye mr-1"></i> Affichage</h2>
+                        <button type="button" class="button is-small is-light is-danger-hover" onclick="resetApplet()" style="height: 26px;">
                             <span class="icon is-small"><i class="fas fa-rotate-left"></i></span>
                             <span>Réinitialiser</span>
                         </button>
@@ -245,6 +282,8 @@
         </div>
     </div>
 </section>
+</div>
+</div>
 
 <script type="module">
     import { initApplets, showToast } from '../../common/common.js';

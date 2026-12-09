@@ -19,44 +19,88 @@
 
     <style>
         :root {
-            --primary-color: #2c3e50;
+            --primary-color: var(--phyweb-text, #1e293b);
             --canvas-bg: #ffffff;
         }
         html, body { 
-            min-height: 100vh;
-            background-color: #f5f7fa; 
+            height: 100%;
+            background-color: var(--phyweb-bg, #f5f7fa); 
             user-select: none;
+        }
+        #app {
+            background-color: var(--phyweb-bg, #f5f7fa);
+        }
+        input, select, textarea {
+            user-select: text;
+        }
+        input[type="checkbox"],
+        input[type="range"] {
+            accent-color: var(--bulma-primary, #0fbda3);
         }
         .canvas-container {
             background-color: var(--canvas-bg);
-            border: 2px solid #b5b5b5;
-            border-radius: 6px;
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
             overflow: auto;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
             display: inline-block;
+            max-width: 100%;
         }
         canvas {
             display: block;
         }
+        .export-toolbar {
+            background: var(--phyweb-surface, #ffffff);
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 0.45rem 0.9rem;
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+        }
+        .export-toolbar-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .export-toolbar-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--phyweb-border, #e2e8f0);
+        }
+        .export-toolbar-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--phyweb-muted, #64748b);
+            white-space: nowrap;
+        }
         /* Panneau de contrôle */
         .controls-panel {
-            background: white;
-            padding: 1.25rem; 
-            border-radius: 6px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            background: var(--phyweb-surface, #ffffff);
+            padding: 1.1rem 1.15rem;
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 12px;
+            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
             height: auto;
             width: 100%;
             max-width: 360px; 
             margin: 0 auto;
         }
+        .controls-panel hr {
+            background-color: var(--phyweb-border, #e2e8f0);
+            height: 1px;
+        }
         .lane-control-box {
-            border-left: 4px solid #3298dc;
+            border-left: 3px solid #2563eb;
             padding-left: 10px;
             margin-bottom: 12px;
         }
-        .lane-control-box.l2 { border-left-color: #48c774; }
-        .lane-control-box.l3 { border-left-color: #e74c3c; }
-        .lane-control-box.l4 { border-left-color: #9b59b6; }
+        .lane-control-box.l2 { border-left-color: #16a34a; }
+        .lane-control-box.l3 { border-left-color: #e11d48; }
+        .lane-control-box.l4 { border-left-color: #9333ea; }
         
         h1.title { color: var(--primary-color); }
         input[type="color"] { cursor: pointer; }
@@ -70,22 +114,25 @@
         .control-row .label {
             margin-bottom: 0;
             white-space: nowrap; 
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
+            color: var(--phyweb-text, #1e293b);
             flex-shrink: 0;
         }
         .control-row input[type="color"] {
             width: 28px;
             padding: 1px;
             height: 28px;
-            border: 1px solid #dbdbdb;
-            border-radius: 4px;
+            border: 1px solid var(--phyweb-border, #e2e8f0);
+            border-radius: 6px;
         }
 
     </style>
 </head>
 <body>
+<div id="app">
 <div id="navbar-container"></div>
+<div class="app-content">
 <section class="section pt-2 pb-2">
     <div class="container is-fluid">
         
@@ -97,31 +144,29 @@
                     <canvas id="chromatoCanvas"></canvas>
                 </div>
 
-                <!-- Panneau Export avec les bulles -->
-                <div class="box mt-3 p-2 is-flex is-align-items-center is-justify-content-center is-flex-wrap-wrap" style="gap: 1rem; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                    
-                    <!-- Zone 1 : Chromatogramme -->
-                    <div class="is-flex is-align-items-center" style="gap: 6px; padding-right: 0.5rem; border-right: 2px solid #f5f5f5;">
-                        <span class="has-text-grey-dark has-text-weight-bold is-size-7 ml-2 mr-1">Chromatogramme</span>
-                        <button class="button is-small is-info is-light is-rounded" onclick="copyToClipboard()" title="Copier le chromatogramme complet">
+                <!-- Barre d'export -->
+                <div class="export-toolbar mt-3">
+                    <div class="export-toolbar-group">
+                        <span class="export-toolbar-label">Chromatogramme</span>
+                        <button type="button" class="button is-small is-light" onclick="copyToClipboard()" title="Copier le chromatogramme complet">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
-                        <button class="button is-small is-success is-rounded" onclick="downloadImage()" title="Télécharger le chromatogramme complet">
+                        <button type="button" class="button is-small is-primary" onclick="downloadImage()" title="Télécharger le chromatogramme complet">
                             <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
                         </button>
                     </div>
 
-                    <!-- Zone 2 : Plaque vide -->
-                    <div class="is-flex is-align-items-center" style="gap: 6px;">
-                        <span class="has-text-grey-dark has-text-weight-bold is-size-7 mr-1">Plaque vide</span>
-                        <button class="button is-small is-info is-light is-rounded" onclick="copyEmptyGrid()" title="Copier la plaque vierge">
+                    <div class="export-toolbar-divider" aria-hidden="true"></div>
+
+                    <div class="export-toolbar-group">
+                        <span class="export-toolbar-label">Plaque vide</span>
+                        <button type="button" class="button is-small is-light" onclick="copyEmptyGrid()" title="Copier la plaque vierge">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
-                        <button class="button is-small is-warning is-light is-rounded" onclick="downloadEmptyGrid()" title="Télécharger la plaque vierge">
+                        <button type="button" class="button is-small is-light" onclick="downloadEmptyGrid()" title="Télécharger la plaque vierge">
                             <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
                         </button>
                     </div>
-
                 </div>
 
             </div>
@@ -130,8 +175,8 @@
                 <div class="controls-panel">
                     
                     <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
-                        <h2 class="title is-6 mb-0"><i class="fas fa-sliders"></i> Paramètres</h2>
-                        <button class="button is-small is-danger is-light is-rounded" onclick="resetApplet()" style="height: 24px;">
+                        <h2 class="title is-6 mb-0"><i class="fas fa-sliders mr-1"></i> Paramètres</h2>
+                        <button type="button" class="button is-small is-light is-danger-hover" onclick="resetApplet()" style="height: 26px;">
                             <span class="icon is-small"><i class="fas fa-rotate-left"></i></span>
                             <span>Réinitialiser</span>
                         </button>
@@ -165,6 +210,8 @@
         </div>
     </div>
 </section>
+</div>
+</div>
 
 <datalist id="presetColors">
     <option value="#3498db"></option> <!-- Bleu -->
