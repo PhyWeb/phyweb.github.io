@@ -4,65 +4,203 @@
   --l: var(--bulma-primary-l);
 }
 
-  /* 2. Réduire l'espacement principal au-dessus du conteneur */
-  .app-content > .container {
-    padding-top: 4rem;
-  }
+.app-content > .container {
+  padding: 2.5rem 1.25rem 3rem;
+}
 
+/* --- EN-TÊTES DE SECTIONS --- */
+.home-section-heading {
+  --section-accent: hsla(var(--bulma-primary-h), var(--bulma-primary-s), var(--bulma-primary-l), 1);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1.15rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--phyweb-text, #1e293b);
+}
+
+.home-section-heading.is-primary-section {
+  font-size: 1.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.home-section-heading.is-info-section {
+  --section-accent: hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 1);
+}
+
+.home-section-heading.is-warning-section {
+  --section-accent: hsl(38, 92%, 46%);
+}
+
+.home-section-heading::before {
+  content: "";
+  width: 4px;
+  height: 1.1em;
+  border-radius: 9999px;
+  background-color: var(--section-accent);
+  flex-shrink: 0;
+}
+
+.home-section-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--phyweb-border, #e2e8f0);
+  margin-left: 0.4rem;
+}
+
+/* --- TUILES D'APPLICATIONS --- */
 .app-tile {
-  --a: 0.2;
-  background-color: var(--bulma-scheme-main);
-  border-color: var(--bulma-border);
-  border-radius: var(--bulma-radius-large);
-  border-style: solid;
-  border-width: 1px;
-  box-shadow: 0 .25em .5em 0 hsla(var(--h), var(--s), var(--l), var(--a));
-  color: var(--bulma-text-weak);
+  position: relative;
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+  color: var(--phyweb-muted, #64748b);
   display: flex;
   flex-direction: column;
-  gap: .5em;
-  padding: 1.125em 1.5em 1.5em;
-  transition-duration: var(--bulma-duration);
-  transition-property: border-color,box-shadow,transform;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 1.25rem 1.35rem 1.35rem;
+  text-decoration: none;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
 }
 
 .app-tile:hover {
-  --a: 0.15;
-  border-color: hsla(var(--h), var(--s), var(--l), 100%);
-  box-shadow: 0 1em 2em 0 hsla(var(--h), var(--s), var(--l), var(--a)),0 2em 4em 0 hsla(var(--h), var(--s), var(--l), var(--a));
-  transform: translateY(-.5em)
+  border-color: hsla(var(--h), var(--s), var(--l), 0.75);
+  box-shadow: 0 12px 24px -8px hsla(var(--h), var(--s), var(--l), 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  transform: translateY(-3px);
+}
+
+.app-tile:active {
+  transform: translateY(-1px);
+}
+
+.app-tile:focus-visible {
+  outline: 2px solid hsla(var(--h), var(--s), var(--l), 0.9);
+  outline-offset: 2px;
+}
+
+.app-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 10px;
+  background-color: hsla(var(--h), var(--s), var(--l), 0.12);
+  color: hsla(var(--h), var(--s), var(--l), 1);
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.app-tile:hover .app-tile-icon {
+  background-color: hsla(var(--h), var(--s), var(--l), 0.18);
+  transform: scale(1.04);
+}
+
+.app-tile-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: block;
+}
+
+.app-tile-title {
+  margin: 0 !important;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--phyweb-text, #1e293b);
+}
+
+.app-tile p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: var(--phyweb-muted, #64748b);
 }
 
 /* Mise en avant des 3 applications principales */
 .app-tile.is-primary-app {
-  height: 100%;
-  border-color: hsla(var(--h), var(--s), var(--l), 0.45);
-  background: linear-gradient(145deg, var(--bulma-scheme-main) 60%, hsla(var(--h), var(--s), var(--l), 0.09));
+  border-color: hsla(var(--h), var(--s), var(--l), 0.32);
+  background: linear-gradient(155deg, var(--phyweb-surface, #ffffff) 62%, hsla(var(--h), var(--s), var(--l), 0.08));
 }
 
-/* Masque le bouton Télécharger dans l'application desktop Electron */
-html.is-electron .navbar .navbar-item#download-nav-item {
-  display: none !important;
+.app-tile.is-primary-app:hover {
+  border-color: hsla(var(--h), var(--s), var(--l), 0.85);
 }
 
-/* --- MODALE DE TÉLÉCHARGEMENT --- */
-
-#download-modal-card {
-  /* Hauteur minimale fixe pour éviter les sauts visuels entre onglets OS sans tronquer le contenu */
-  min-height: 510px;
-  
-  /* Sécurités responsives : pour que la modale ne déborde pas sur les petits écrans */
-  max-width: 95vw; 
-  max-height: 95vh;
+/* Variante plus compacte pour les tuiles secondaires */
+.app-tile.is-small {
+  padding: 1rem 1.15rem 1.1rem;
+  gap: 0.55rem;
+  border-radius: 12px;
 }
 
-#download-modal-card .modal-card-body {
-  /* On arrondit les coins inférieurs (puisqu'il n'y a plus de footer) */
-  border-bottom-left-radius: 8px; 
-  border-bottom-right-radius: 8px;
+.app-tile.is-small .app-tile-icon {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
 }
 
-/* --- TUILES SECONDAIRES --- */
+.app-tile.is-small .app-tile-icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.app-tile.is-small .app-tile-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.app-tile.is-small p {
+  font-size: 0.84rem;
+  line-height: 1.42;
+}
+
+/* Mise en avant discrète d'une tuile secondaire */
+.app-tile.is-featured-small {
+  border-color: hsla(var(--h), var(--s), var(--l), 0.38);
+  background: linear-gradient(155deg, var(--phyweb-surface, #ffffff) 65%, hsla(var(--h), var(--s), var(--l), 0.07));
+}
+
+.app-tile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.app-tile-header .app-tile-top {
+  min-width: 0;
+}
+
+.tile-level-tag {
+  flex-shrink: 0;
+  font-size: 0.7rem !important;
+  font-weight: 600;
+  height: auto !important;
+  padding: 0.22em 0.65em !important;
+  line-height: 1.3;
+}
+
+/* Teinte ambre plus lisible pour les icônes "Outils pour l'enseignant" */
+.app-tile.is-teacher-tool {
+  --h: 38deg;
+  --s: 92%;
+  --l: 45%;
+}
 
 /* Force la grille à 3 colonnes sur tablette/ordinateur pour aligner avec la ligne du haut */
 @media screen and (min-width: 769px) {
@@ -71,66 +209,75 @@ html.is-electron .navbar .navbar-item#download-nav-item {
   }
 }
 
-/* Mise en avant discrète d'une tuile secondaire */
-.app-tile.is-featured-small {
-  height: 100%;
-  border-color: hsla(var(--h), var(--s), var(--l), 0.45);
-  background: linear-gradient(145deg, var(--bulma-scheme-main) 60%, hsla(var(--h), var(--s), var(--l), 0.08));
+/* Masque le bouton Télécharger dans l'application desktop Electron */
+html.is-electron .navbar .navbar-item#download-nav-item {
+  display: none !important;
 }
 
-/* Variante plus compacte pour les tuiles moins importantes */
-.app-tile.is-small {
-  padding: 0.8em 1.2em 1.2em;
-  gap: 0.3em;
+/* --- MODALE DE TÉLÉCHARGEMENT --- */
+#download-modal-card {
+  min-height: 510px;
+  max-width: 95vw;
+  max-height: 95vh;
 }
 
-.app-tile.is-small .title {
-  font-size: 1.1rem; 
-  margin-bottom: 0.2em;
+#download-modal-card .modal-card-body {
+  border-bottom-left-radius: var(--phyweb-radius-lg, 12px);
+  border-bottom-right-radius: var(--phyweb-radius-lg, 12px);
 }
 
-.app-tile.is-small p {
-  font-size: 0.85rem;
+#download-modal-card .buttons.is-centered {
+  display: inline-flex;
+  margin: 0 auto 1.25rem;
+  padding: 4px;
+  gap: 4px;
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: 10px;
 }
 
-.app-tile-header {
+#download-modal-card .os-tabs-wrap {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: center;
 }
 
-.app-tile-header .title {
-  margin-bottom: 0 !important;
+#download-modal-card .os-tab {
+  margin: 0 !important;
+  border-radius: 7px;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
 }
 
-.tile-level-tag {
-  flex-shrink: 0;
-  font-size: 0.7rem !important;
-  font-weight: 600;
-  height: auto !important;
-  padding: 0.2em 0.65em !important;
-  line-height: 1.3;
+#download-modal-card .os-tab.is-link {
+  background-color: var(--bulma-link);
+  color: #ffffff;
 }
 
 /* --- COMPACTAGE VERTICAL POUR ÉCRANS < 780px --- */
 @media screen and (max-height: 780px) {
-
-  /* 2. Réduire l'espacement principal au-dessus du conteneur */
   .app-content > .container {
-    padding-top: 1.6rem;
+    padding-top: 1.4rem;
     padding-bottom: 2rem;
   }
 
-  /* 3. Réduire de moitié les grandes marges de Bulma (.mt-6 = 3rem par défaut) */
   .app-content .mt-6 {
-    margin-top: 1.3rem !important;
+    margin-top: 1.5rem !important;
   }
 
-  .app-tile .title {
-    margin-bottom: 0rem !important;
+  .home-section-heading {
+    margin-bottom: 0.85rem;
   }
-  
+
+  .app-tile {
+    padding: 1rem 1.15rem 1.1rem;
+    gap: 0.55rem;
+  }
+
+  .app-tile.is-small {
+    padding: 0.85rem 1rem 0.95rem;
+    gap: 0.4rem;
+  }
 }
 
 /* Force container to fullhd size starting from 1364px width */
