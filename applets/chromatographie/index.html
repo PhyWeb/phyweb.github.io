@@ -33,9 +33,51 @@
         input, select, textarea {
             user-select: text;
         }
-        input[type="checkbox"],
-        input[type="range"] {
+        input[type="checkbox"] {
             accent-color: var(--bulma-primary, #0fbda3);
+        }
+        .controls-panel input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            height: 18px;
+            cursor: pointer;
+        }
+        .controls-panel input[type="range"]::-webkit-slider-runnable-track {
+            height: 5px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+        }
+        .controls-panel input[type="range"]::-moz-range-track {
+            height: 5px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+        }
+        .controls-panel input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -4.5px;
+            border-radius: 50%;
+            background: var(--bulma-primary, #0fbda3);
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .controls-panel input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--bulma-primary, #0fbda3);
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .controls-panel input[type="range"]:hover::-webkit-slider-thumb,
+        .controls-panel input[type="range"]:hover::-moz-range-thumb {
+            transform: scale(1.12);
+            box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
         }
         .canvas-container {
             background-color: var(--canvas-bg);
@@ -48,34 +90,6 @@
         }
         canvas {
             display: block;
-        }
-        .export-toolbar {
-            background: var(--phyweb-surface, #ffffff);
-            border: 1px solid var(--phyweb-border, #e2e8f0);
-            border-radius: 12px;
-            padding: 0.45rem 0.9rem;
-            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 0.85rem;
-        }
-        .export-toolbar-group {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-        }
-        .export-toolbar-divider {
-            width: 1px;
-            height: 22px;
-            background: var(--phyweb-border, #e2e8f0);
-        }
-        .export-toolbar-label {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--phyweb-muted, #64748b);
-            white-space: nowrap;
         }
         /* Panneau de contrôle */
         .controls-panel {
@@ -144,29 +158,31 @@
                     <canvas id="chromatoCanvas"></canvas>
                 </div>
 
-                <!-- Barre d'export -->
-                <div class="export-toolbar mt-3">
-                    <div class="export-toolbar-group">
-                        <span class="export-toolbar-label">Chromatogramme</span>
-                        <button type="button" class="button is-small is-light" onclick="copyToClipboard()" title="Copier le chromatogramme complet">
+                <!-- Panneau Export avec les bulles -->
+                <div class="box mt-3 p-2 is-flex is-align-items-center is-justify-content-center is-flex-wrap-wrap" style="gap: 1rem; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                    
+                    <!-- Zone 1 : Chromatogramme -->
+                    <div class="is-flex is-align-items-center" style="gap: 6px; padding-right: 0.5rem; border-right: 2px solid #f5f5f5;">
+                        <span class="has-text-grey-dark has-text-weight-bold is-size-7 ml-2 mr-1">Chromatogramme</span>
+                        <button class="button is-small is-info is-light is-rounded" onclick="copyToClipboard()" title="Copier le chromatogramme complet">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
-                        <button type="button" class="button is-small is-primary" onclick="downloadImage()" title="Télécharger le chromatogramme complet">
+                        <button class="button is-small is-success is-rounded" onclick="downloadImage()" title="Télécharger le chromatogramme complet">
                             <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
                         </button>
                     </div>
 
-                    <div class="export-toolbar-divider" aria-hidden="true"></div>
-
-                    <div class="export-toolbar-group">
-                        <span class="export-toolbar-label">Plaque vide</span>
-                        <button type="button" class="button is-small is-light" onclick="copyEmptyGrid()" title="Copier la plaque vierge">
+                    <!-- Zone 2 : Plaque vide -->
+                    <div class="is-flex is-align-items-center" style="gap: 6px;">
+                        <span class="has-text-grey-dark has-text-weight-bold is-size-7 mr-1">Plaque vide</span>
+                        <button class="button is-small is-info is-light is-rounded" onclick="copyEmptyGrid()" title="Copier la plaque vierge">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
-                        <button type="button" class="button is-small is-light" onclick="downloadEmptyGrid()" title="Télécharger la plaque vierge">
+                        <button class="button is-small is-warning is-light is-rounded" onclick="downloadEmptyGrid()" title="Télécharger la plaque vierge">
                             <span class="icon is-small"><i class="fas fa-download"></i></span><span>PNG</span>
                         </button>
                     </div>
+
                 </div>
 
             </div>

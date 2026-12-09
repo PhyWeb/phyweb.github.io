@@ -31,39 +31,6 @@ canvas {
     touch-action: none;
 }
 
-/* Barre d'export modernisée */
-.export-toolbar {
-    background: var(--phyweb-surface, #ffffff);
-    border: 1px solid var(--phyweb-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 0.45rem 0.9rem;
-    box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.85rem;
-}
-
-.export-toolbar-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-
-.export-toolbar-divider {
-    width: 1px;
-    height: 22px;
-    background: var(--phyweb-border, #e2e8f0);
-}
-
-.export-toolbar-label {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--phyweb-muted, #64748b);
-    white-space: nowrap;
-}
-
 /* Barre de Zoom sous le spectre */
 .zoom-toolbar {
     background: var(--phyweb-surface, #ffffff);
@@ -218,6 +185,48 @@ canvas {
 
 h1.title { color: var(--primary-color); }
 input[type="range"] { cursor: pointer; }
+.controls-panel input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 18px;
+}
+.controls-panel input[type="range"]::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+}
+.controls-panel input[type="range"]::-moz-range-track {
+    height: 5px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+}
+.controls-panel input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: var(--bulma-primary, #0fbda3);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.controls-panel input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bulma-primary, #0fbda3);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.controls-panel input[type="range"]:hover::-webkit-slider-thumb,
+.controls-panel input[type="range"]:hover::-moz-range-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
+}
 
 .control-row {
     display: flex;
