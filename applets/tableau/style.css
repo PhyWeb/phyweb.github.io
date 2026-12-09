@@ -1,127 +1,36 @@
-/* --- style.css --- */
+/* --- applets/tableau/style.css --- */
 :root {
-    --primary-color: #006699;
-    --bg-color: #f0f4f8;        /* Fond bleu-gris moderne */
-    --panel-bg: #e9ecef;        
-    --success-color: #00AA55;
-    --error-color: #AA0055;
-    --warning-color: #FF6600;
+    --tp-accent: #0f766e;
+    --tp-accent-soft: #f0fdfa;
+    --tp-accent-border: #99f6e4;
+    --tp-blue: #2563eb;
+    --tp-blue-soft: #eff6ff;
+    --tp-success: #059669;
+    --tp-success-soft: #ecfdf5;
+    --tp-error: #e11d48;
+    --tp-error-soft: #fff1f2;
+    --tp-warning: #d97706;
+    --tp-prop-phy: #0f766e;
+    --tp-prop-chi: #c2410c;
+
+    /* Rétrocompatibilité locale */
+    --primary-color: var(--tp-accent);
+    --bg-color: var(--phyweb-bg, #f5f7fa);
+    --panel-bg: var(--phyweb-surface, #ffffff);
+    --success-color: var(--tp-success);
+    --error-color: var(--tp-error);
+    --warning-color: var(--tp-warning);
     --paper-bg: #ffffff;
-    --text-color: #2c3e50;
-    --prop-phy-color: #007a52;  /* Vert pour les propriétés physiques */
-    --prop-chi-color: #d64a18;  /* Orange pour les propriétés chimiques */
+    --text-color: var(--phyweb-text, #1e293b);
+    --prop-phy-color: var(--tp-prop-phy);
+    --prop-chi-color: var(--tp-prop-chi);
 }
 
 body {
-    color: var(--text-color);
-    box-sizing: border-box; /* Crucial pour que le padding n'ajoute pas de hauteur */
+    color: var(--phyweb-text, #1e293b);
+    background-color: var(--phyweb-bg, #f5f7fa);
+    box-sizing: border-box;
 }
-
-h1, h2, h3 { color: var(--primary-color); text-align: center; }
-h2 { margin: 10px 0; font-size: 1.5rem; }
-
-/* --- LAYOUT --- */
-.main-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    width: 100%;
-    max-width: 1200px;
-    justify-content: center;
-    align-items: flex-start;
-}
-
-/* --- CARTES D'ÉLÉMENTS --- */
-.element-card {
-    width: 55px;  
-    height: 55px; 
-    flex-shrink: 0;
-    background-color: white;
-    border: 2px solid var(--primary-color);
-    border-radius: 6px;
-    display: flex; 
-    align-items: center; 
-    justify-content: center;
-    font-size: 1.3em; 
-    font-weight: bold; 
-    color: var(--primary-color);
-    cursor: grab; 
-    user-select: none;
-    line-height: 1;
-    flex-direction: column;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.15);
-    transition: transform 0.1s;
-    position: relative !important; 
-}
-.element-card:hover { transform: scale(1.1); background-color: #f8f9fa; }
-
-
-.element-mass {
-    font-size: 0.55em;      /* Texte beaucoup plus petit pour la masse */
-    font-weight: normal;
-    color: #666;            /* Couleur plus discrète */
-    margin-top: 2px;
-}
-
-/* États de validation */
-.element-card.correct { border-color: var(--success-color); background-color: #e6fffa; color: var(--success-color); }
-.element-card.incorrect { border-color: var(--error-color); background-color: #ffe6e6; color: var(--error-color); }
-.element-card.locked {
-    cursor: default; border-color: var(--success-color); color: #005522;
-    transform: scale(0.9); width: 45px; height: 45px; font-size: 1.1em;
-}
-
-/* --- PANNEAU D'INFOS (ASIDE) --- */
-.info-panel {
-    flex: 0 0 280px;
-    height: 400px; 
-    overflow-y: auto; /* Garde 'auto' pour qu'elle n'apparaisse que si le texte déborde */
-    background-color: var(--panel-bg);
-    border: 2px solid #ccc;
-    border-radius: 8px;
-    padding: 12px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-}
-
-.info-header {
-    display: flex; align-items: center; gap: 15px;
-    border-bottom: 2px solid var(--primary-color);
-    padding-bottom: 8px; margin-bottom: 10px;
-}
-
-#info-symbole {
-    font-size: 2.2em; 
-    font-weight: bold; 
-    color: var(--primary-color);
-    min-width: 60px; 
-    text-align: center;
-}
-
-#info-nom { font-size: 1.1em; font-weight: bold; color: #333; }
-
-.info-item { margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
-
-/* Ajoutez cette règle juste en dessous */
-.info-item:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-    padding-bottom: 0;
-}
-
-.info-label {
-    font-weight: bold; font-size: 0.75em; color: #666;
-    text-transform: uppercase; display: block; margin-bottom: 2px;
-}
-
-.info-value {
-    display: block; color: var(--primary-color);
-    font-weight: 500; font-size: 0.9em; line-height: 1.25;
-}
-
-/* Couleurs spécifiques demandées pour les propriétés */
-#info-propPhy { color: var(--prop-phy-color); }
-#info-propChi { color: var(--prop-chi-color); }
-#info-ion { color: var(--prop-chi-color); }
 
 /* Normalisation sup/sub pour préserver la hauteur de ligne */
 sup, sub {
@@ -129,389 +38,844 @@ sup, sub {
     vertical-align: baseline;
     position: relative;
 }
-sup {
-    top: -0.4em;
-}
-sub {
-    bottom: -0.25em;
+sup { top: -0.4em; }
+sub { bottom: -0.25em; }
+
+/* =========================================
+   ACCUEIL DU TP (SOMMAIRE & INTRO)
+   ========================================= */
+.tp-home-intro {
+    padding: 1.75rem 2rem;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #ffffff 70%, #f0fdfa 100%);
+    height: 100%;
 }
 
-/* --- ZONES DE JEU --- */
-.game-area { flex: 1; min-width: 350px; display: flex; flex-direction: column;}
+.tp-home-portrait-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.tp-portrait {
+    width: 112px;
+    height: 136px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    box-shadow: var(--phyweb-shadow-sm);
+    flex-shrink: 0;
+}
+
+.tp-home-questions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1.15rem 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: 10px;
+    background: var(--tp-accent-soft);
+    border: 1px solid var(--tp-accent-border);
+}
+
+.tp-home-question-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: #115e59;
+    margin: 0 !important;
+}
+
+.tp-section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--phyweb-muted, #64748b);
+    margin-bottom: 0.75rem;
+}
+
+.tp-chapter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.tp-chapter-card {
+    appearance: none;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    border-radius: 12px;
+    background: var(--phyweb-surface, #ffffff);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    box-shadow: var(--phyweb-shadow-sm);
+    cursor: pointer;
+    transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-chapter-card:hover {
+    border-color: var(--bulma-primary, #0fbda3);
+    box-shadow: 0 10px 22px -8px rgba(15, 189, 163, 0.25), 0 3px 8px -3px rgba(15, 23, 42, 0.06);
+    transform: translateY(-2px);
+}
+
+.tp-chapter-card:focus-visible {
+    outline: 2px solid var(--bulma-primary, #0fbda3);
+    outline-offset: 2px;
+}
+
+.tp-chapter-num {
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 10px;
+    background: var(--tp-accent-soft);
+    color: var(--tp-accent);
+    border: 1px solid var(--tp-accent-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.tp-chapter-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.tp-chapter-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-weight: 650;
+    font-size: 1rem;
+    color: var(--phyweb-text, #1e293b);
+    margin-bottom: 0.18rem;
+}
+
+.tp-chapter-steps {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--phyweb-muted, #64748b);
+    background: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 9999px;
+    padding: 0.12rem 0.55rem;
+    white-space: nowrap;
+}
+
+.tp-chapter-desc {
+    font-size: 0.84rem;
+    color: var(--phyweb-muted, #64748b);
+    line-height: 1.4;
+}
+
+.tp-chapter-arrow {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.tp-chapter-card:hover .tp-chapter-arrow {
+    color: var(--tp-accent);
+    transform: translateX(3px);
+}
+
+.tp-resources-card {
+    margin-top: 1.15rem;
+    padding: 1rem 1.15rem;
+    border-radius: 12px;
+    background: var(--phyweb-surface, #ffffff);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    box-shadow: var(--phyweb-shadow-sm);
+}
+
+.tp-pdf-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tp-pdf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--phyweb-text, #1e293b);
+    background: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    text-decoration: none;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.tp-pdf-link i {
+    color: #e11d48;
+}
+
+.tp-pdf-link:hover {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #be123c;
+}
+
+/* =========================================
+   PROGRESSION INTÉGRÉE DANS LA NAVBAR (0 PX DE HAUTEUR PERDUE)
+   ========================================= */
+#navbar-container .navbar {
+    position: relative;
+}
+
+.tp-nav-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding-left: 0.75rem !important;
+    margin-left: 0.25rem;
+    border-left: 1px solid var(--phyweb-border, #e2e8f0);
+    height: 32px;
+    align-self: center;
+    min-width: 0;
+}
+
+.tp-nav-progress.is-hidden {
+    display: none !important;
+}
+
+.tp-part-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--tp-accent);
+    background: var(--tp-accent-soft);
+    border: 1px solid var(--tp-accent-border);
+    padding: 0.14rem 0.55rem;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+
+.tp-nav-step-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--phyweb-text, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 28vw;
+}
+
+.tp-step-counter {
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--phyweb-muted, #64748b);
+    background: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 9999px;
+    padding: 0.12rem 0.5rem;
+    white-space: nowrap;
+}
+
+.tp-nav-progress-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(226, 232, 240, 0.7);
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.tp-nav-progress-bar.is-hidden {
+    display: none;
+}
+
+.tp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--bulma-primary, #0fbda3), #0f766e);
+    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* =========================================
+   CARTES D'ÉLÉMENTS
+   ========================================= */
+.element-card {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-top: 3px solid var(--tp-accent);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.22em;
+    font-weight: 700;
+    color: var(--phyweb-text, #1e293b);
+    cursor: grab;
+    user-select: none;
+    line-height: 1;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    position: relative !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.element-card:hover {
+    transform: translateY(-2px) scale(1.04);
+    border-color: var(--bulma-primary, #0fbda3);
+    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.14);
+}
+
+.element-card:active {
+    cursor: grabbing;
+}
+
+.element-card.is-dragging {
+    opacity: 0.45;
+    transform: scale(0.95);
+}
+
+.element-mass {
+    font-size: 0.52em;
+    font-weight: 500;
+    color: var(--phyweb-muted, #64748b);
+    margin-top: 3px;
+}
+
+/* États de validation */
+.element-card.correct {
+    border-color: var(--tp-success);
+    border-top-color: var(--tp-success);
+    background-color: var(--tp-success-soft);
+    color: #065f46;
+}
+
+.element-card.incorrect {
+    border-color: var(--tp-error);
+    border-top-color: var(--tp-error);
+    background-color: var(--tp-error-soft);
+    color: #9f1239;
+}
+
+.element-card.locked {
+    cursor: default;
+    border-color: #6ee7b7;
+    border-top-color: var(--tp-success);
+    background-color: var(--tp-success-soft);
+    color: #065f46;
+    width: 48px;
+    height: 48px;
+    font-size: 1.05em;
+}
+
+.element-card.is-fixed-reference {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+    border-top-color: #94a3b8;
+    color: #64748b;
+    cursor: default;
+    box-shadow: none;
+}
+
+/* =========================================
+   PANNEAU D'INFOS (FICHE ÉLÉMENT)
+   ========================================= */
+.info-panel {
+    min-height: 360px;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    background-color: var(--phyweb-surface, #ffffff) !important;
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 1rem 1.1rem !important;
+    box-shadow: var(--phyweb-shadow-sm);
+}
+
+.info-header {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    border-bottom: 1px solid var(--phyweb-border, #e2e8f0) !important;
+    padding-bottom: 0.75rem !important;
+    margin-bottom: 0.85rem !important;
+}
+
+#info-symbole {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    background: var(--tp-accent-soft);
+    border: 1.5px solid var(--tp-accent-border);
+    color: var(--tp-accent) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+#info-nom {
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--phyweb-text, #1e293b) !important;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.info-item {
+    margin-bottom: 0.55rem;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 0.45rem;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.info-label {
+    font-weight: 700;
+    font-size: 0.72rem;
+    color: var(--phyweb-muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    display: block;
+    margin-bottom: 2px;
+}
+
+#info-propPhy { color: var(--tp-prop-phy); line-height: 1.4; }
+#info-propChi { color: var(--tp-prop-chi); line-height: 1.4; }
+#info-ion { color: var(--tp-error); }
+#info-composes { color: var(--phyweb-text, #1e293b); line-height: 1.4; }
+
+/* =========================================
+   ZONES DE JEU & DRAG-AND-DROP
+   ========================================= */
+.game-area {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--phyweb-surface, #ffffff) !important;
+    border-radius: 12px;
+}
 
 .card-pool {
-    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
-    padding: 15px; border: 2px dashed #adb5bd; border-radius: 8px;
-    min-height: 140px; background: rgba(255,255,255,0.4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 0.85rem;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    min-height: 92px;
+    background: var(--phyweb-surface-muted, #f8fafc);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .slots-container, .periodic-grid {
-    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-    padding: 10px; background-color: rgba(255,255,255,0.5); border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 0.85rem;
+    background-color: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 10px;
 }
 
 .periodic-grid {
-    display: grid; 
-    grid-template-columns: repeat(8, 1fr); /* */
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
 }
 
 .slot {
-    width: 55px; height: 55px;
-    background-color: #fff; border: 2px solid #bbb; border-radius: 6px;
-    display: flex; align-items: center; justify-content: center; position: relative;
+    width: 58px;
+    height: 58px;
+    background-color: #ffffff;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
+
+.slot.is-drag-over,
+.card-pool.is-drag-over,
+.test-zone.is-drag-over {
+    border-color: var(--bulma-primary, #0fbda3) !important;
+    background-color: var(--tp-accent-soft) !important;
+    box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.16);
+}
+
 /* --- RECHERCHE DES FAMILLES --- */
 .test-zone {
-    border: 3px solid var(--primary-color); background-color: #fff;
-    min-height: 100px; border-radius: 10px;
-    display: flex; justify-content: center; align-items: center;
-    flex-wrap: wrap; gap: 10px; padding: 15px;
+    border: 1.5px dashed #94a3b8 !important;
+    background-color: #f8fafc;
+    min-height: 96px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0.85rem;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* --- BOUTONS & FEEDBACK --- */
 #message-box { margin-top: 10px; font-weight: bold; min-height: 1.5em; }
-
-/* --- ORGANISATION DES FAMILLES TROUVÉES --- */
 
 .found-zone {
     display: flex;
-    flex-direction: row; /* <-- Change 'column' par 'row' */
-    flex-wrap: wrap;     /* <-- Ajoute ceci pour que ça passe à la ligne si l'écran est trop petit */
-    align-items: center; /* <-- C'est LA ligne magique pour centrer verticalement */
-    background: rgba(255,255,255,0.5);
-    padding: 15px;
-    border-radius: 8px;
-    border: 1px solid #ddd;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    background: var(--phyweb-surface-muted, #f8fafc);
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--phyweb-border, #e2e8f0);
 }
 
 .found-group {
-    display: flex;
+    display: inline-flex;
     flex-direction: row;
     align-items: center;
-    padding-left: 10px; /* Espace pour la première carte */
-    height: 48px;
+    height: 50px;
+    overflow: visible;
 }
 
-/* Effet de superposition des cartes */
-.found-group .element-card.locked {
-    margin-left: -25px; /* Les cartes se chevauchent */
+.found-group .element-card {
+    margin: 0 0 0 -22px !important;
     position: relative;
-    box-shadow: -3px 0 5px rgba(0,0,0,0.2);
+    box-shadow: -3px 0 6px rgba(15, 23, 42, 0.12) !important;
+    transition: transform 0.18s ease, z-index 0s;
     z-index: 1;
-    transition: transform 0.2s, z-index 0s;
 }
 
-/* La première carte de la ligne n'a pas de décalage */
-.found-group .element-card.locked:first-child {
-    margin-left: 0;
+.found-group .element-card:first-child {
+    margin-left: 0 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* Au survol d'une carte validée, elle passe devant */
-.found-group .element-card.locked:hover {
+.found-group .element-card:hover {
+    transform: translateY(-6px) scale(1.06);
     z-index: 10;
-    transform: scale(1.1) translateY(-5px);
     cursor: pointer;
 }
 
-/* Scrollbar discrète */
-.info-panel::-webkit-scrollbar { width: 6px; }
-.info-panel::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+/* =========================================
+   BOX DE CONSIGNE & OPTIONS QCM
+   ========================================= */
+.consigne-box {
+    background-color: #f0f9ff !important;
+    border: 1px solid #bae6fd !important;
+    border-left: 4px solid #0284c7 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
 
-/* --- Ajouts pour Partie 3 (Grille et Quiz) --- */
+.consigne-box .control label.radio {
+    display: flex !important;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 0.45rem !important;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    color: var(--phyweb-text, #1e293b);
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
 
-/* Zone Question (Intégrée dans game-area mais visuellement distincte) */
+.consigne-box .control label.radio:hover {
+    border-color: #7dd3fc;
+    background: #f8fafc;
+}
+
+.consigne-box .control label.radio:has(input:checked) {
+    border-color: #0284c7;
+    background: #e0f2fe;
+    color: #0c4a6e;
+    font-weight: 500;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.14);
+}
+
+.consigne-box .control label.radio input[type="radio"] {
+    accent-color: #0284c7;
+    margin: 0 !important;
+    flex-shrink: 0;
+}
 
 .consigne {
     font-weight: normal;
-    color: #666;
+    color: var(--phyweb-muted, #64748b);
     font-size: 1em;
     font-style: italic;
 }
 
 .highlight-vacantes {
-    color: #c92a2a;
-    background-color: #fff5f5;
-    padding: 0 4px;
+    color: #be123c;
+    background-color: #fff1f2;
+    padding: 0 5px;
     border-radius: 4px;
-    font-weight: bold;
+    font-weight: 700;
 }
 
-/* --- GRILLE MENDELEIEV --- */
+/* =========================================
+   GRILLE MENDELEIEV & PARTIE 3
+   ========================================= */
 .mendeleev-grid {
     display: grid;
-    /* Définition précise des colonnes pour respecter l'alignement */
-    /* Gr 1, 2 (60px) | Transition (flexible) | Gr 3, 4, 5, 6, 7 (60px) */
     grid-template-columns: repeat(2, 60px) 1fr repeat(5, 60px);
-    gap: 5px;
-    padding: 15px;
-    background-color: rgba(255, 255, 255, 0.6);
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
+    gap: 6px;
+    padding: 1rem;
+    background-color: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 10px;
     align-items: center;
     overflow-x: auto;
 }
 
-/* Bloc Transition (Ti...Zn) */
 .transition-container {
     display: flex;
     align-items: center;
-    /* On retire justify-content: center car le texte va gérer l'espacement */
-    gap: 4px; /* On peut augmenter légèrement l'écartement de base */
-    background-color: #e9ecef;
-    border-radius: 4px;
-    padding: 2px 6px; /* Un peu de padding horizontal pour ne pas coller aux bords */
+    gap: 4px;
+    background-color: #eef2f6;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 3px 8px;
     height: 100%;
-    white-space: nowrap; 
+    white-space: nowrap;
 }
 
 .transition-text {
-    flex-grow: 1;       /* LA LIGNE MAGIQUE : Le texte prend tout l'espace restant */
+    flex-grow: 1;
     font-size: 0.7rem;
     text-align: center;
-    color: #495057;
-    line-height: 1.2;
-    margin: 0 10px;     /* On écarte un peu le texte des cartes */
-    white-space: normal; /* Permet au texte de se comporter normalement */
+    color: var(--phyweb-muted, #64748b);
+    line-height: 1.25;
+    margin: 0 10px;
+    white-space: normal;
 }
 
-/* Pour réduire un peu la taille des cartes dans la transition si ça déborde */
 .transition-container .element-card {
     transform: scale(0.9);
     margin: 0;
 }
 
-/* Case vide (Le trou) */
 .hole-box {
-    grid-column: span 2; 
-    height: 60px;
+    grid-column: span 2;
+    height: 56px;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
-    background-color: #fff5f5;
-    border: 2px dashed #ffc9c9;
-    color: #e03131;
-    font-size: 0.8rem;
-    font-weight: bold;
-    border-radius: 4px;
-    line-height: 1.1;
-    padding: 2px;
+    background-color: #fff1f2;
+    border: 1.5px dashed #fda4af;
+    color: #be123c;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: 8px;
+    line-height: 1.15;
+    padding: 4px;
 }
 
-/* Style pour afficher le numéro atomique Z (en rouge) */
 .atomic-number {
     position: absolute;
-    top: 2px;
+    top: 3px;
     left: 5px;
-    font-size: 0.85em;
-    font-weight: bold;
-    color: var(--error-color); 
-    z-index: 10; /* S'assure qu'il est au-dessus */
+    font-size: 0.78em;
+    font-weight: 700;
+    color: var(--tp-error);
+    z-index: 10;
 }
 
-/* Styles pour les cartes avec Input (Ga et Ge) */
 .element-card.input-mode {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     padding: 2px;
-    background-color: #fff;
+    background-color: #ffffff;
 }
 
 .input-symbol {
-    font-weight: bold;
-    font-size: 1.1em;
+    font-weight: 700;
+    font-size: 1.05em;
     margin-bottom: 2px;
     line-height: 1;
-    color: var(--primary-color);
+    color: var(--tp-accent);
 }
 
-/* Le champ de saisie centré */
 .z-input {
-    width: 80%;
-    border: 1px solid var(--primary-color);
-    background-color: #f0f4f8; 
+    width: 78%;
+    border: 1.5px solid #94a3b8;
+    background-color: #f8fafc;
     text-align: center;
-    font-weight: bold;
-    font-size: 1rem;
-    color: var(--text-color);
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--phyweb-text, #1e293b);
     padding: 2px 0;
-    border-radius: 4px;
+    border-radius: 5px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-/* Ajustement du texte symbole pour ne pas chevaucher le Z */
+.z-input:focus {
+    outline: none;
+    border-color: var(--bulma-primary, #0fbda3);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(15, 189, 163, 0.2);
+}
+
 .element-card .symbol-text {
-    margin-top: 12px; 
-    font-weight: bold;
-    font-size: 1.2em;
+    margin-top: 12px;
+    font-weight: 700;
+    font-size: 1.15em;
 }
-
-/* --- Ajouts pour Partie 3_06 (Colonne manquante) --- */
 
 .grid-missing-col {
     display: grid;
-    /* 8 colonnes : 7 connues + 1 manquante */
-    grid-template-columns: repeat(8, 60px); 
-    gap: 5px;
-    margin: 20px auto;
+    grid-template-columns: repeat(8, 60px);
+    gap: 6px;
+    margin: 16px auto;
     justify-content: center;
-    padding: 15px;
-    background-color: rgba(255, 255, 255, 0.6);
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
+    padding: 1rem;
+    background-color: var(--phyweb-surface-muted, #f8fafc);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 10px;
     width: fit-content;
 }
 
-/* Style spécifique pour la case "?" */
 .element-card.missing {
-    background-color: #e9ecef;
-    border: 2px dashed #adb5bd;
-    color: #868e96;
-    font-size: 1.5rem;
-    font-weight: bold;
+    background-color: #f1f5f9;
+    border: 1.5px dashed #94a3b8;
+    border-top: 1.5px dashed #94a3b8;
+    color: #64748b;
+    font-size: 1.35rem;
+    font-weight: 700;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: help;
-    padding: 0; /* Annule le padding flex si nécessaire */
+    padding: 0;
+    box-shadow: none;
 }
 
-/* --- Ajout pour Partie 3_08 --- */
 .spacer-row1 {
-    grid-column: span 6; /* Prend la place de 6 colonnes */
+    grid-column: span 6;
 }
-
-/* --- Style pour les Inputs de Symboles (Partie 8) --- */
 
 .card-input {
-    width: 40px;          /* Largeur adaptée à la carte */
-    font-size: 1.1rem;    /* Taille de police proche des symboles normaux */
-    font-weight: bold;
+    width: 40px;
+    font-size: 1.02rem;
+    font-weight: 700;
     text-align: center;
-    color: var(--primary-color);
-    
-    /* Esthétique de la boite */
-    border: 1px solid #aaa;
-    border-radius: 4px;
-    background-color: #fcfcfc;
-    
-    /* Positionnement */
-    margin-top: 14px;     /* IMPORTANT : Décale l'input pour laisser la place au Z en haut */
+    color: var(--tp-accent);
+    border: 1.5px solid #94a3b8;
+    border-radius: 5px;
+    background-color: #f8fafc;
+    margin-top: 14px;
     padding: 2px 0;
     font-family: inherit;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-/* Effet quand on clique dedans */
 .card-input:focus {
-    border-color: var(--primary-color);
-    background-color: #fff;
-    box-shadow: 0 0 4px rgba(0, 102, 153, 0.3);
+    border-color: var(--bulma-primary, #0fbda3);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(15, 189, 163, 0.2);
     outline: none;
 }
 
-/* Nudge vertical pour corriger le décalage de la flèche de droite FontAwesome */
+/* =========================================
+   BARRE DE CONTRÔLES FLOTTANTE EN BAS
+   ========================================= */
 #global-btn-next .icon {
-    transform: translateY(1px); /* Ajustez à -2px si elle vous semble encore trop basse */
+    transform: translateY(1px);
 }
 
-/* Barre de navigation fixée en bas, mais centrée et de taille contenue */
 #global-controls {
     position: fixed;
-    bottom: 20px;          /* Laisse un petit espace esthétique en bas */
+    bottom: 16px;
     left: 0;
     right: 0;
-    margin: 0 auto !important; /* Centre la boîte horizontalement */
-    width: calc(100% - 3rem);  /* Garde les marges latérales sur petit écran */
-    max-width: 1344px;         /* Taille maximale du conteneur Bulma */
+    margin: 0 auto !important;
+    width: calc(100% - 3rem);
+    max-width: 1344px;
     z-index: 1000;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Belle ombre pour l'effet flottant */
+    padding: 0.7rem 1.1rem;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.18), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
 }
 
-/* On garde le padding sur le conteneur défilant pour que les dernières cartes ne soient pas cachées par la barre de contrôles fixe */
+/* Padding sur le conteneur défilant pour ne pas masquer le bas sous la barre flottante */
 .app-content {
-    padding-bottom: 100px; 
+    padding-bottom: 100px;
 }
 
 /* =========================================
-   BOX DE CONSIGNE (Actions de l'utilisateur)
+   COMPACTAGE VERTICAL (< 780px)
    ========================================= */
-.consigne-box {
-    background-color: #eef6fc !important; /* Correspond au info-light de Bulma */
-    border-left: 4px solid #3298dc !important; /* Bordure bleue de mise en évidence */
-}
-
-/* =========================================
-   MODIFICATIONS : CHEVAUCHEMENT ET HAUTEUR COMPACTE
-   ========================================= */
-
-/* 1. Chevauchement horizontal des familles identifiées */
-.found-group {
-    display: inline-flex;
-    align-items: center;
-    overflow: visible; /* Évite de couper les cartes au survol */
-}
-.found-group .element-card {
-    margin: 0 0 0 -25px !important; /* Marge négative pour le chevauchement */
-    position: relative;
-    box-shadow: -4px 0 6px rgba(0,0,0,0.15) !important; /* Ombre portée sur la gauche */
-    transition: transform 0.2s, z-index 0s;
-    z-index: 1;
-}
-.found-group .element-card:first-child {
-    margin-left: 0 !important;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-}
-.found-group .element-card:hover {
-    transform: translateY(-8px); /* Soulève la carte au survol */
-    z-index: 10; /* Passe au premier plan */
-}
-
-/* 2. Compactage de l'interface pour les écrans < 750px de haut */
 @media screen and (max-height: 780px) {
-    /* On force la réduction des paddings et margins imposés par Bulma */
-    .section { padding-top: 0rem !important; padding-bottom: 0.5rem !important; }
-    header.mb-5 { margin-bottom: 0.5rem !important; }
-    .title.is-2 { font-size: 1.5rem !important; margin-bottom: 0.5rem !important; }
-    .subtitle.is-4 { font-size: 1.1rem !important; }
-    
-    /* On compacte les boites et les textes */
-    .box { padding: 0.75rem !important; margin-bottom: 0.75rem !important; }
-    .content p, .content ul { margin-bottom: 0.5em !important; }
-    .game-area { padding: 0.75rem !important; }
-    
-    /* Footer et info-panel */
-    #global-controls { margin-top: 0.75rem !important; padding: 0.5rem !important; }
-    .info-panel { padding: 0.75rem !important; top: 10px !important; }
-    .info-header { margin-bottom: 0.5rem !important; padding-bottom: 0.25rem !important; }
-    .info-item { margin-bottom: 0.25rem !important; }
-    
-    /* Zones de drag & drop plus fines */
-    .card-pool { margin-bottom: 0.5rem !important; min-height: 70px; }
-    .test-zone { min-height: 80px !important; }
-
-    .found-group { margin-bottom: 0rem !important; }
-
+    .section { padding-top: 0.35rem !important; padding-bottom: 0.5rem !important; }
+    .box { padding: 0.7rem !important; margin-bottom: 0.65rem !important; }
+    .content p, .content ul { margin-bottom: 0.45em !important; }
+    .game-area { padding: 0.7rem !important; }
+    #global-controls { bottom: 10px; padding: 0.45rem 0.85rem !important; }
+    .info-panel { padding: 0.75rem !important; top: 10px !important; min-height: 290px; }
+    .info-header { margin-bottom: 0.5rem !important; padding-bottom: 0.45rem !important; }
+    .info-item { margin-bottom: 0.3rem !important; padding-bottom: 0.3rem !important; }
+    .card-pool { margin-bottom: 0.5rem !important; min-height: 70px; padding: 0.55rem; }
+    .test-zone { min-height: 74px !important; padding: 0.55rem; }
+    .consigne-box .control label.radio { padding: 0.38rem 0.7rem; margin-bottom: 0.3rem !important; }
 }
 
-/* Force container to fullhd size starting from 1364px width */
 @media screen and (min-width: 1364px) {
-  .container, #global-controls {
-    max-width: 1324px !important;
-  }
+    .container, #global-controls {
+        max-width: 1324px !important;
+    }
 }
 
-/* --- Améliorations --- */
 @keyframes feedback-pop {
     0% { transform: scale(0.98); opacity: 0.5; }
-    50% { transform: scale(1.02); opacity: 1; }
+    50% { transform: scale(1.015); opacity: 1; }
     100% { transform: scale(1); opacity: 1; }
 }
+
 .feedback-anim {
-    animation: feedback-pop 0.3s ease-out;
+    animation: feedback-pop 0.25s ease-out;
 }
 
-/* Modificateurs de grille (remplace le JS inline) */
 .grid-all-configs {
     grid-template-columns: repeat(8, 140px) !important;
     gap: 6px !important;

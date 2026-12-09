@@ -35,8 +35,37 @@ function showInfo(id) {
     setHTML('info-propChi', data.propChi); setHTML('info-composes', data.composes);
 }
 
-function commonAllowDrop(ev) { ev.preventDefault(); }
-function commonDragStart(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+function commonAllowDrop(ev) {
+    ev.preventDefault();
+    const zone = ev.currentTarget;
+    if (zone && !zone.classList.contains('is-drag-over')) {
+        zone.classList.add('is-drag-over');
+    }
+}
+
+function commonDragLeave(ev) {
+    const zone = ev.currentTarget;
+    if (zone && (!ev.relatedTarget || !zone.contains(ev.relatedTarget))) {
+        zone.classList.remove('is-drag-over');
+    }
+}
+
+function commonDragStart(ev) {
+    ev.dataTransfer.setData("text", ev.target.id);
+    ev.target.classList.add('is-dragging');
+}
+
+function commonDragEnd(ev) {
+    ev.target.classList.remove('is-dragging');
+    document.querySelectorAll('.is-drag-over').forEach(el => el.classList.remove('is-drag-over'));
+}
+
+function bindDropZone(zone) {
+    if (!zone) return;
+    zone.addEventListener('dragover', commonAllowDrop);
+    zone.addEventListener('dragleave', commonDragLeave);
+    zone.addEventListener('drop', handleCardDrop);
+}
 
 function createCard(elementData, isDraggable = true, options = {}) {
     const mode = options.mode || 'normal';
@@ -64,7 +93,11 @@ function createCard(elementData, isDraggable = true, options = {}) {
         div.appendChild(symboleSpan);
         if (mode !== 'atomic') { const masseDiv = document.createElement('div'); masseDiv.className = 'element-mass'; masseDiv.textContent = `m = ${elementData.masse}`; div.appendChild(masseDiv); }
     }
-    if (isDraggable && !mode.startsWith('input')) { div.draggable = true; div.addEventListener('dragstart', commonDragStart); }
+    if (isDraggable && !mode.startsWith('input')) {
+        div.draggable = true;
+        div.addEventListener('dragstart', commonDragStart);
+        div.addEventListener('dragend', commonDragEnd);
+    }
     div.addEventListener('mouseover', () => showInfo(elementData.id));
     return div;
 }
@@ -108,6 +141,7 @@ function renderMendeleevGrid(container, config = {}) {
 
 function handleCardDrop(ev) {
     ev.preventDefault();
+    document.querySelectorAll('.is-drag-over').forEach(el => el.classList.remove('is-drag-over'));
     const dataId = ev.dataTransfer.getData("text");
     const draggedCard = document.getElementById(dataId);
     if (!draggedCard || draggedCard.classList.contains('locked')) return;
@@ -193,10 +227,10 @@ const STRUCTURE_TP = {
                 elementsData.filter(el => el.famille).forEach(el => pool.appendChild(createCard(el, true)));
                 for (let i = 1; i <= 19; i++) {
                     const slot = document.createElement('div'); slot.className = 'slot';
-                    slot.addEventListener('dragover', commonAllowDrop); slot.addEventListener('drop', handleCardDrop);
+                    bindDropZone(slot);
                     slotsArea.appendChild(slot);
                 }
-                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('drop', handleCardDrop);
+                bindDropZone(pool);
             },
             validate: () => {
                 const slots = document.querySelectorAll('.slot'); let empty = 0; let cards = [];
@@ -242,8 +276,8 @@ const STRUCTURE_TP = {
             onLoad: () => {
                 const pool = document.getElementById('pool'); const testBox = document.getElementById('test-box');
                 ORDRE_MASSE.filter(id => id !== "H").forEach(id => pool.appendChild(createCard(elementsData.find(e=>e.id===id))));
-                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('drop', handleCardDrop);
-                testBox.addEventListener('dragover', commonAllowDrop); testBox.addEventListener('drop', handleCardDrop);
+                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('dragleave', commonDragLeave); pool.addEventListener('drop', handleCardDrop);
+                testBox.addEventListener('dragover', commonAllowDrop); testBox.addEventListener('dragleave', commonDragLeave); testBox.addEventListener('drop', handleCardDrop);
                 window.foundFamilies = new Set(); window.totalFamilies = Object.keys(FAMILLES).length;
             },
             actionLabel: "Vider la zone de test",
@@ -301,10 +335,10 @@ const STRUCTURE_TP = {
             onLoad: () => {
                 const pool = document.getElementById('pool'); const grid = document.getElementById('grid');
                 [...elementsData].sort((a,b) => parseFloat(a.masse.replace(',','.')) - parseFloat(b.masse.replace(',','.'))).forEach(el => { if(el.id !== "H" && el.famille) pool.appendChild(createCard(el)); });
-                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('drop', handleCardDrop);
+                bindDropZone(pool);
                 for(let i=8; i<32; i++) {
                     const slot = document.createElement('div'); slot.className = 'slot'; slot.setAttribute('data-index', i);
-                    slot.addEventListener('dragover', commonAllowDrop); slot.addEventListener('drop', handleCardDrop); grid.appendChild(slot);
+                    bindDropZone(slot); grid.appendChild(slot);
                 }
             },
             validate: () => {
@@ -334,15 +368,15 @@ const STRUCTURE_TP = {
             </div>`,
             onLoad: () => {
                 const pool = document.getElementById('pool'); const grid = document.getElementById('grid');
-                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('drop', handleCardDrop);
+                bindDropZone(pool);
                 for(let i=0; i<32; i++) {
                     const slot = document.createElement('div'); slot.className = 'slot'; slot.setAttribute('data-index', i);
-                    slot.addEventListener('dragover', commonAllowDrop); slot.addEventListener('drop', handleCardDrop); grid.appendChild(slot);
+                    bindDropZone(slot); grid.appendChild(slot);
                 }
                 elementsData.forEach(el => {
                     if (el.id === "H") { pool.appendChild(createCard(el, true)); showInfo("H"); }
                     else {
-                        const card = createCard(el, false); card.style.backgroundColor = "#eee"; card.style.color = "#888"; card.style.cursor = "default"; card.style.boxShadow = "none";
+                        const card = createCard(el, false); card.classList.add('is-fixed-reference');
                         const slot = grid.querySelector(`.slot[data-index='${el.pos}']`); if(slot) slot.appendChild(card);
                     }
                 });
@@ -784,8 +818,8 @@ const STRUCTURE_TP = {
                 updates.forEach(u => { const idx = elementsData.findIndex(e=>e.id===u.id); if(idx!==-1) elementsData[idx]=u; else elementsData.push(u); });
                 ['As', 'Se', 'Br'].forEach(id => { const s = document.getElementById('slot-'+id); const d = elementsData.find(e=>e.id===id); if(d&&s){ const c = createCard(d, false); c.style.margin="0"; s.appendChild(c); }});
                 ["Sb", "I", "Te"].forEach(id => { const d = elementsData.find(e=>e.id===id); if(d) pool.appendChild(createCard(d, true)); });
-                ['zone-1','zone-2','zone-3'].forEach(id => { const z = document.getElementById(id); z.addEventListener('dragover',commonAllowDrop); z.addEventListener('drop',handleCardDrop); });
-                pool.addEventListener('dragover', commonAllowDrop); pool.addEventListener('drop', handleCardDrop);
+                ['zone-1','zone-2','zone-3'].forEach(id => bindDropZone(document.getElementById(id)));
+                bindDropZone(pool);
             },
             validate: () => {
                 document.querySelectorAll('.element-card').forEach(c => c.classList.remove('correct', 'incorrect'));
@@ -912,66 +946,156 @@ const STRUCTURE_TP = {
 // ==========================================
 // MOTEUR SPA (ROUTEUR avec Bulma)
 // ==========================================
+const PART_LABELS = {
+    partie1: "Partie 1",
+    partie2: "Partie 2",
+    partie3: "Partie 3"
+};
+
+function updateNavbarProgress(stepInfo) {
+    const nav = document.querySelector('#navbar-container .navbar');
+    if (!nav) return;
+
+    let item = document.getElementById('tp-nav-progress');
+    let bar = document.getElementById('tp-nav-progress-bar');
+
+    if (!item) {
+        const navStart = nav.querySelector('.navbar-start');
+        if (navStart) {
+            item = document.createElement('div');
+            item.id = 'tp-nav-progress';
+            item.className = 'navbar-item tp-nav-progress is-hidden';
+            item.innerHTML = `
+                <span class="tp-part-badge" id="tp-nav-part"></span>
+                <span class="tp-nav-step-title" id="tp-nav-title"></span>
+                <span class="tp-step-counter" id="tp-nav-counter"></span>
+                <button type="button" class="button is-small is-light" id="tp-nav-home-btn" title="Retour au sommaire">
+                    <span class="icon is-small"><i class="fas fa-list-ul"></i></span>
+                    <span>Sommaire</span>
+                </button>`;
+            navStart.appendChild(item);
+            item.querySelector('#tp-nav-home-btn').addEventListener('click', () => renderHome());
+        }
+    }
+
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'tp-nav-progress-bar';
+        bar.className = 'tp-nav-progress-bar is-hidden';
+        bar.setAttribute('role', 'progressbar');
+        bar.innerHTML = '<div class="tp-progress-fill" id="tp-nav-progress-fill"></div>';
+        nav.appendChild(bar);
+    }
+
+    if (!stepInfo) {
+        if (item) item.classList.add('is-hidden');
+        if (bar) bar.classList.add('is-hidden');
+        return;
+    }
+
+    if (item) {
+        item.classList.remove('is-hidden');
+        item.querySelector('#tp-nav-part').textContent = stepInfo.partLabel;
+        item.querySelector('#tp-nav-title').textContent = stepInfo.title;
+        item.querySelector('#tp-nav-counter').textContent = `${stepInfo.index + 1} / ${stepInfo.total}`;
+    }
+
+    if (bar) {
+        bar.classList.remove('is-hidden');
+        bar.setAttribute('aria-valuemin', '1');
+        bar.setAttribute('aria-valuemax', String(stepInfo.total));
+        bar.setAttribute('aria-valuenow', String(stepInfo.index + 1));
+        bar.querySelector('#tp-nav-progress-fill').style.width = `${Math.round(((stepInfo.index + 1) / stepInfo.total) * 100)}%`;
+    }
+}
+
 function renderHome() {
-    currentPart = ""; document.getElementById('global-controls').style.display = 'none';
+    currentPart = "";
+    document.getElementById('global-controls').style.display = 'none';
+    updateNavbarProgress(null);
     document.getElementById('spa-container').innerHTML = `
-        <div class="columns is-desktop is-variable is-4">
-            
+        <div class="columns is-desktop is-variable is-5">
             <div class="column is-7">
-                <div class="box content is-medium" style="min-height: 100%;">
-                    <img src="assets/portrait.jpg" alt="Portrait de Mendeleiev" class="box p-1" style="max-width: 140px; float: left; margin: 0 20px 10px 0;">
-                    <p>Vous connaissez tous les classifications périodiques qui ornent les murs de tous les laboratoires de chimie.</p>
-                    <p class="mb-5"> Dans ce grand tableau sont rangés tous les éléments chimiques, qu'ils existent dans la nature ou qu'ils aient été synthétisés dans les accélérateurs de particules.</p>
-                    <p class="has-text-weight-bold has-text-primary has-text-centered mt-4" style="clear: both;">Comment ce tableau a-t-il été initialement conçu ?</p>
-                    <p class="has-text-weight-bold has-text-primary has-text-centered mt-4">Comment est-il construit aujourd'hui ?</p>
-                    <p>Le TP qui suit va vous permettre de répondre à ces questions en reconstruisant la démarche historique de son créateur.</p>
+                <div class="box content tp-home-intro">
+                    <div class="tp-home-portrait-row">
+                        <img src="assets/portrait.jpg" alt="Portrait de Mendeleïev" class="tp-portrait">
+                        <div>
+                            <p class="mb-3">Vous connaissez tous les classifications périodiques qui ornent les murs des laboratoires de chimie.</p>
+                            <p class="mb-0">Dans ce grand tableau sont rangés tous les éléments chimiques, qu'ils existent dans la nature ou qu'ils aient été synthétisés dans les accélérateurs de particules.</p>
+                        </div>
+                    </div>
+                    <div class="tp-home-questions">
+                        <p class="tp-home-question-item"><i class="fas fa-circle-question"></i><span>Comment ce tableau a-t-il été initialement conçu ?</span></p>
+                        <p class="tp-home-question-item"><i class="fas fa-circle-question"></i><span>Comment est-il construit aujourd'hui ?</span></p>
+                    </div>
+                    <p class="mb-0">Le TP qui suit va vous permettre de répondre à ces questions en reconstituant la démarche historique de son créateur, Dmitri Mendeleïev.</p>
                 </div>
             </div>
 
             <div class="column is-5">
-                <h3 class="title is-4 mb-3 has-text-grey-dark"><i class="fas fa-list-ul mr-2"></i> Sommaire du TP</h3>
-                <div class="is-flex is-flex-direction-column" style="gap: 12px;">
-                    
-                    <button class="button is-link is-light is-justify-content-flex-start is-flex-wrap-wrap h-auto p-4" style="height: auto; white-space: normal;" onclick="startPart('partie1')">
-                        <div class="has-text-left w-full" style="width: 100%;">
-                            <strong class="is-block mb-1 is-size-5"><i class="fas fa-play-circle mr-2"></i>1. La démarche historique</strong>
-                            <span class="is-size-7 is-block">Reconstituez la démarche de Mendeleïev pour créer le premier tableau.</span>
+                <div class="tp-section-label"><i class="fas fa-compass"></i><span>Sommaire du TP</span></div>
+                <div class="tp-chapter-list">
+                    <button type="button" class="tp-chapter-card" onclick="startPart('partie1')">
+                        <span class="tp-chapter-num">1</span>
+                        <div class="tp-chapter-body">
+                            <div class="tp-chapter-title">
+                                <span>La démarche historique</span>
+                                <span class="tp-chapter-steps">${STRUCTURE_TP.partie1.length} étapes</span>
+                            </div>
+                            <div class="tp-chapter-desc">Reconstituez la démarche de Mendeleïev pour créer le premier tableau.</div>
                         </div>
+                        <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
-                    
-                    <button class="button is-link is-light is-justify-content-flex-start is-flex-wrap-wrap h-auto p-4" style="height: auto; white-space: normal;" onclick="startPart('partie2')">
-                        <div class="has-text-left w-full" style="width: 100%;">
-                            <strong class="is-block mb-1 is-size-5"><i class="fas fa-play-circle mr-2"></i>2. Les critères actuels</strong>
-                            <span class="is-size-7 is-block">Comprendre le rangement moderne des éléments.</span>
+
+                    <button type="button" class="tp-chapter-card" onclick="startPart('partie2')">
+                        <span class="tp-chapter-num">2</span>
+                        <div class="tp-chapter-body">
+                            <div class="tp-chapter-title">
+                                <span>Les critères actuels</span>
+                                <span class="tp-chapter-steps">${STRUCTURE_TP.partie2.length} étapes</span>
+                            </div>
+                            <div class="tp-chapter-desc">Comprendre le rangement moderne des éléments et leur structure électronique.</div>
                         </div>
+                        <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
-                    
-                    <button class="button is-link is-light is-justify-content-flex-start is-flex-wrap-wrap h-auto p-4" style="height: auto; white-space: normal;" onclick="startPart('partie3')">
-                        <div class="has-text-left w-full" style="width: 100%;">
-                            <strong class="is-block mb-1 is-size-5"><i class="fas fa-play-circle mr-2"></i>3. Comparaison</strong>
-                            <span class="is-size-7 is-block">Le génie de Mendeleïev face à la science moderne.</span>
+
+                    <button type="button" class="tp-chapter-card" onclick="startPart('partie3')">
+                        <span class="tp-chapter-num">3</span>
+                        <div class="tp-chapter-body">
+                            <div class="tp-chapter-title">
+                                <span>Comparaison</span>
+                                <span class="tp-chapter-steps">${STRUCTURE_TP.partie3.length} étapes</span>
+                            </div>
+                            <div class="tp-chapter-desc">Le génie de Mendeleïev face à la science moderne (prévisions, exceptions, gaz nobles).</div>
                         </div>
+                        <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
-                    
                 </div>
-                
-                <div class="box mt-5 has-background-white-ter border-left-danger" style="border-left: 4px solid #f14668;">
-                    <h3 class="title is-5 mb-2"><i class="fas fa-file-pdf has-text-danger mr-2"></i>Documents PDF</h3>
-                    <div class="is-flex is-flex-direction-column" style="gap: 8px;">
-                        <a href="assets/cartes.pdf" target="_blank" class="has-text-link is-size-7" disabled><i class="fas fa-download mr-1"></i> Cartes à imprimer</a>
-                        <!-- <a href="images/Etude_classif_periodique.pdf" target="_blank" class="has-text-link is-size-7"><i class="fas fa-download mr-1"></i> Énoncé complet du TP</a> -->
-                        <a href="assets/tableau_simplifie.pdf" target="_blank" class="has-text-link is-size-7"><i class="fas fa-download mr-1"></i> Tableau simplifié</a>
+
+                <div class="tp-resources-card">
+                    <div class="tp-section-label mb-2"><i class="fas fa-file-pdf"></i><span>Documents PDF</span></div>
+                    <div class="tp-pdf-links">
+                        <a href="assets/cartes.pdf" target="_blank" class="tp-pdf-link"><i class="fas fa-file-pdf"></i><span>Cartes à imprimer</span></a>
+                        <a href="assets/tableau_simplifie.pdf" target="_blank" class="tp-pdf-link"><i class="fas fa-file-pdf"></i><span>Tableau simplifié</span></a>
                     </div>
                 </div>
             </div>
-
         </div>`;
 }
 
 function startPart(partKey) { currentPart = partKey; currentStepIndex = 0; renderStep(); }
 
 function renderStep() {
-    const step = STRUCTURE_TP[currentPart][currentStepIndex];
+    const steps = STRUCTURE_TP[currentPart];
+    const step = steps[currentStepIndex];
+
+    updateNavbarProgress({
+        partLabel: PART_LABELS[currentPart] || currentPart,
+        title: step.title,
+        index: currentStepIndex,
+        total: steps.length
+    });
+
     document.getElementById('spa-container').innerHTML = step.html;
     
     const ctrl = document.getElementById('global-controls'); ctrl.style.display = 'block';
