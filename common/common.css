@@ -906,3 +906,205 @@ html.is-electron .window-control:not(.is-hidden) {
   border-color: #e03156;
   color: #a80c2b !important;
 }
+
+/*----------------------------------------------------------------------------------------------
+------------------------CONTRÔLES DE FORMULAIRE MODERNISÉS (SWITCH, CHECKBOX, SLIDER)-----------
+----------------------------------------------------------------------------------------------*/
+
+/* --- Interrupteurs (bulma-switch) --- */
+.switch input[type="checkbox"] + .check {
+  width: 2.35em;
+  height: 1.35em;
+  padding: 0.175em;
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.switch input[type="checkbox"] + .check::before {
+  width: 1em;
+  height: 1em;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.switch:hover input[type="checkbox"] + .check {
+  background-color: #94a3b8;
+}
+
+.switch input[type="checkbox"]:checked + .check {
+  background-color: var(--bulma-primary, #0fbda3);
+}
+
+.switch:hover input[type="checkbox"]:checked + .check {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), calc(var(--bulma-primary-l, 40%) - 4%), 1);
+}
+
+.switch input[type="checkbox"]:focus-visible + .check {
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
+}
+
+/* --- Cases à cocher (bulma-checkbox) --- */
+.b-checkbox.checkbox input[type="checkbox"] + .check {
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 5px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.b-checkbox.checkbox:hover input[type="checkbox"]:not(:disabled) + .check {
+  border-color: var(--bulma-primary, #0fbda3);
+}
+
+.b-checkbox.checkbox input[type="checkbox"]:checked + .check {
+  background-color: var(--bulma-primary, #0fbda3);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E");
+  background-size: 0.78em 0.78em;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-color: var(--bulma-primary, #0fbda3);
+}
+
+.b-checkbox.checkbox input[type="checkbox"]:focus + .check,
+.b-checkbox.checkbox input[type="checkbox"]:focus:checked + .check {
+  box-shadow: none;
+}
+
+.b-checkbox.checkbox input[type="checkbox"]:focus-visible + .check {
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
+}
+
+/* --- Curseurs simples (bulma-slider) --- */
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 20px;
+}
+
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  border: none;
+}
+
+input[type="range"].slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  border: none;
+}
+
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--bulma-primary, #0fbda3);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"].slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bulma-primary, #0fbda3);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"].slider.is-link::-webkit-slider-thumb {
+  background: var(--bulma-link, #3273dc);
+}
+
+input[type="range"].slider.is-link::-moz-range-thumb {
+  background: var(--bulma-link, #3273dc);
+}
+
+input[type="range"].slider:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.2);
+}
+
+input[type="range"].slider.is-link:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px hsla(var(--bulma-link-h, 233deg), var(--bulma-link-s, 100%), var(--bulma-link-l, 63%), 0.2);
+}
+
+input[type="range"].slider:hover::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.2);
+}
+
+input[type="range"].slider.is-link:hover::-moz-range-thumb {
+  box-shadow: 0 0 0 4px hsla(var(--bulma-link-h, 233deg), var(--bulma-link-s, 100%), var(--bulma-link-l, 63%), 0.2);
+}
+
+/* --- Curseurs double borne (noUiSlider) --- */
+body .noUi-target {
+  background: #e2e8f0;
+  border: none;
+  border-radius: 9999px;
+  box-shadow: none;
+}
+
+body .noUi-horizontal {
+  height: 6px;
+  margin-top: 10px;
+}
+
+body .noUi-connects {
+  border-radius: 9999px;
+}
+
+body .noUi-connect {
+  background: var(--bulma-primary, #0fbda3) !important;
+}
+
+body .noUi-horizontal .noUi-handle {
+  width: 18px;
+  height: 18px;
+  top: -6px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--bulma-primary, #0fbda3);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.24);
+  cursor: ew-resize;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+body .noUi-horizontal .noUi-handle-lower {
+  right: 0 !important;
+}
+
+body .noUi-horizontal .noUi-handle-upper {
+  right: -18px !important;
+}
+
+body .noUi-handle::before,
+body .noUi-handle::after {
+  display: none;
+}
+
+body .noUi-horizontal .noUi-handle:hover,
+body .noUi-horizontal .noUi-handle.noUi-active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.22);
+}
+
+body .noUi-horizontal .noUi-handle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.32);
+}
