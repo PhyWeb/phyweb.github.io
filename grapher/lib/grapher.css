@@ -1221,3 +1221,17 @@ fieldset[disabled] .button {
   gap: 0.35rem;
   margin-left: auto;
 }
+
+/* Thème Handsontable synchronisé avec la palette PhyWeb (évite de patcher ht-theme-horizon.css à chaque mise à jour) */
+.ht-theme-horizon {
+  --ht-colors-primary-500: var(--primary-color, #0fbda3);
+  --ht-cell-success-background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
+  --ht-header-active-border-color: var(--primary-color, #0fbda3);
+  --ht-header-active-background-color: var(--primary-color, #0fbda3);
+  --ht-header-row-active-background-color: var(--primary-color, #0fbda3);
+  --ht-notification-success-accent: var(--primary-color, #0fbda3);
+  --ht-border-color: var(--phyweb-border, #e2e8f0);
+  --ht-background-secondary-color: var(--phyweb-surface-muted, #f8fafc);
+  --ht-foreground-color: var(--phyweb-text, #1e293b);
+  --ht-foreground-secondary-color: var(--phyweb-muted, #64748b);
+}
