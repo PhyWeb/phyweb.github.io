@@ -6,6 +6,7 @@ import {
   normalizeWebUrl,
   cleanCurrentWebUrl,
   normalizeInternalLinks,
+  initWebAnalytics,
   NavigationManager
 } from '../../common/common.js';
 import ExchangeManager from '../../common/modules/ExchangeManager.js';
@@ -242,5 +243,49 @@ describe('URLs propres sans index.html en mode Web (compatibilité Electron pré
 
     await ExchangeManager.sendToGrapher('{"version":"3.0"}', '../grapher/index.html');
     assert.strictEqual(fakeTab.location.href, '../grapher/');
+  });
+
+  it('injecte Cloudflare Web Analytics uniquement sur phyweb.fr (une seule fois, jamais en localhost ni Electron)', () => {
+    const createMockDoc = () => {
+      const appended = [];
+      return {
+        appended,
+        head: { appendChild: (el) => appended.push(el) },
+        querySelector: (sel) => (sel === 'script[data-cf-beacon]' ? appended.find((el) => el.attrs['data-cf-beacon']) || null : null),
+        createElement: (tag) => {
+          const el = {
+            tagName: tag.toUpperCase(),
+            type: '',
+            src: '',
+            attrs: {},
+            setAttribute(k, v) { this.attrs[k] = v; }
+          };
+          return el;
+        }
+      };
+    };
+
+    // 1. Production phyweb.fr -> injecte exactement une fois
+    const prodDoc = createMockDoc();
+    global.window.location = { protocol: 'https:', hostname: 'phyweb.fr', origin: 'https://phyweb.fr', href: 'https://phyweb.fr/grapher/' };
+    assert.strictEqual(initWebAnalytics(prodDoc), true);
+    assert.strictEqual(initWebAnalytics(prodDoc), false, 'ne doit pas injecter le script en double');
+    assert.strictEqual(prodDoc.appended.length, 1);
+    assert.strictEqual(prodDoc.appended[0].type, 'module');
+    assert.strictEqual(prodDoc.appended[0].src, 'https://static.cloudflareinsights.com/beacon.min.js');
+    assert.deepStrictEqual(JSON.parse(prodDoc.appended[0].attrs['data-cf-beacon']), { token: '76492ba8e4944cb2910e24449e9b0a0a' });
+
+    // 2. Localhost -> ignoré
+    const localDoc = createMockDoc();
+    global.window.location = { protocol: 'http:', hostname: 'localhost', origin: 'http://localhost:8080', href: 'http://localhost:8080/' };
+    assert.strictEqual(initWebAnalytics(localDoc), false);
+    assert.strictEqual(localDoc.appended.length, 0);
+
+    // 3. Electron -> ignoré
+    const electronDoc = createMockDoc();
+    global.window.location = { protocol: 'https:', hostname: 'phyweb.fr', origin: 'https://phyweb.fr', href: 'https://phyweb.fr/' };
+    global.window.electronAPI = {};
+    assert.strictEqual(initWebAnalytics(electronDoc), false);
+    assert.strictEqual(electronDoc.appended.length, 0);
   });
 });

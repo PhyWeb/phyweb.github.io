@@ -22,6 +22,7 @@ class Common {
 
     cleanCurrentWebUrl();
     normalizeInternalLinks();
+    initWebAnalytics();
     includeLogos();
     electronSetup();
 
@@ -133,6 +134,30 @@ export function normalizeInternalLinks(root = document) {
       link.setAttribute('href', normalized);
     }
   });
+}
+
+const CLOUDFLARE_BEACON_TOKEN = '76492ba8e4944cb2910e24449e9b0a0a';
+const ANALYTICS_ALLOWED_HOSTS = new Set(['phyweb.fr', 'www.phyweb.fr']);
+
+export function initWebAnalytics(doc = document) {
+  if (!isWebEnvironment() || !doc || typeof doc.createElement !== 'function') return false;
+
+  const hostname = (window.location.hostname || '').toLowerCase();
+  if (!ANALYTICS_ALLOWED_HOSTS.has(hostname)) return false;
+
+  if (typeof doc.querySelector === 'function' && doc.querySelector('script[data-cf-beacon]')) {
+    return false;
+  }
+
+  const container = doc.head || doc.body;
+  if (!container || typeof container.appendChild !== 'function') return false;
+
+  const script = doc.createElement('script');
+  script.type = 'module';
+  script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  script.setAttribute('data-cf-beacon', JSON.stringify({ token: CLOUDFLARE_BEACON_TOKEN }));
+  container.appendChild(script);
+  return true;
 }
 
 export function isNumber(str) {
