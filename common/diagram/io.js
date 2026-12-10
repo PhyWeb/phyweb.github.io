@@ -1,6 +1,6 @@
 // Contrôleur d'entrées/sorties partagé entre les éditeurs de schémas PhyWeb
 // (session, navbar + titre + menu, sauvegarde/chargement .pws, glisser-déposer, Electron, exports rapides PNG/SVG)
-import { alertModal, FileDropManager } from '../common.js';
+import { alertModal, FileDropManager, normalizeWebUrl } from '../common.js';
 import { downloadBlob, escHtml } from './utils.js';
 
 export function createSharedIOController(ctx, adapters) {
@@ -126,11 +126,12 @@ export function createSharedIOController(ctx, adapters) {
             window.location.href = wrongAppBridge.targetUrl;
             return;
         }
+        const targetUrl = normalizeWebUrl(wrongAppBridge.targetUrl);
         const opened = typeof window.open === 'function'
-            ? window.open(wrongAppBridge.targetUrl, '_blank')
+            ? window.open(targetUrl, '_blank')
             : null;
         if (!opened && window.location) {
-            window.location.href = wrongAppBridge.targetUrl;
+            window.location.href = targetUrl;
         }
     }
 

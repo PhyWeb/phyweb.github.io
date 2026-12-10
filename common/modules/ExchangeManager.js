@@ -1,4 +1,4 @@
-import { showToast } from '../common.js';
+import { showToast, normalizeWebUrl } from '../common.js';
 
 /**
  * Module responsable de l'échange de données entre les applications (Tracker/Audio -> Grapher).
@@ -62,10 +62,11 @@ export default class ExchangeManager {
         });
 
         // Une fois l'écriture terminée, on redirige l'onglet ouvert (ou on tente une ouverture directe)
+        const targetUrl = normalizeWebUrl(relativePathToGrapher);
         if (newTab && !newTab.closed) {
-          newTab.location.href = relativePathToGrapher;
+          newTab.location.href = targetUrl;
         } else {
-          const fallbackTab = window.open(relativePathToGrapher, '_blank');
+          const fallbackTab = window.open(targetUrl, '_blank');
           if (!fallbackTab) {
             showToast("L'ouverture de Grapher a été bloquée par votre navigateur. Veuillez autoriser les fenêtres pop-up pour ce site.", "is-warning", 6000);
           }

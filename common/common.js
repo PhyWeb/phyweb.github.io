@@ -20,6 +20,8 @@ class Common {
       this.FullscreenManager = new FullscreenManager($("#expand-button"),$("#compress-button"));
     }
 
+    cleanCurrentWebUrl();
+    normalizeInternalLinks();
     includeLogos();
     electronSetup();
 
@@ -56,6 +58,81 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function isWebEnvironment() {
+  return typeof window !== 'undefined' &&
+    !window.electronAPI &&
+    Boolean(window.location) &&
+    (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+}
+
+export function normalizeWebUrl(url) {
+  if (typeof url !== 'string' || !isWebEnvironment()) {
+    return url;
+  }
+
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('?')) {
+    return url;
+  }
+
+  if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmed) || trimmed.startsWith('//')) {
+    try {
+      const parsed = new URL(trimmed, window.location.href);
+      if (parsed.origin !== window.location.origin) {
+        return url;
+      }
+      if (/\/index\.html$/i.test(parsed.pathname)) {
+        parsed.pathname = parsed.pathname.replace(/\/index\.html$/i, '/');
+        return parsed.toString();
+      }
+    } catch (_) {
+      return url;
+    }
+    return url;
+  }
+
+  const match = trimmed.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
+  if (!match) return url;
+
+  const [, pathPart, searchPart = '', hashPart = ''] = match;
+  if (/^index\.html$/i.test(pathPart)) {
+    return `./${searchPart}${hashPart}`;
+  }
+  if (/\/index\.html$/i.test(pathPart)) {
+    return `${pathPart.replace(/\/index\.html$/i, '/')}${searchPart}${hashPart}`;
+  }
+  return url;
+}
+
+export function cleanCurrentWebUrl() {
+  if (!isWebEnvironment()) return;
+  if (typeof window.history?.replaceState !== 'function') return;
+
+  const pathname = window.location.pathname || '';
+  if (!/\/index\.html$/i.test(pathname)) return;
+
+  const cleanPath = pathname.replace(/\/index\.html$/i, '/');
+  const nextUrl = `${cleanPath}${window.location.search || ''}${window.location.hash || ''}`;
+  try {
+    window.history.replaceState(window.history.state, '', nextUrl);
+  } catch (_) {
+    // Ignore si replaceState est restreint par l'environnement
+  }
+}
+
+export function normalizeInternalLinks(root = document) {
+  if (!isWebEnvironment() || !root || typeof root.querySelectorAll !== 'function') return;
+
+  (root.querySelectorAll('a[href]') || []).forEach((link) => {
+    const href = link.getAttribute?.('href');
+    if (!href) return;
+    const normalized = normalizeWebUrl(href);
+    if (normalized !== href) {
+      link.setAttribute('href', normalized);
+    }
+  });
 }
 
 export function isNumber(str) {
@@ -986,7 +1063,7 @@ async function aboutModal(_app){
       `
       break;
     case "Tracker":
-      description = "Outil de pointage et d'analyse vidéo pour l'étude cinématique du mouvement. Idéal pour extraire et modéliser des trajectoires à partir de vidéos. Une <a href='../assets/notices/tracker/index.html' target='_blank' rel='noopener noreferrer'>notice d'utilisation</a> à imprimer est disponible."
+      description = `Outil de pointage et d'analyse vidéo pour l'étude cinématique du mouvement. Idéal pour extraire et modéliser des trajectoires à partir de vidéos. Une <a href='${normalizeWebUrl('../assets/notices/tracker/index.html')}' target='_blank' rel='noopener noreferrer'>notice d'utilisation</a> à imprimer est disponible.`
       break;
     case "Audio":
       description = `<div class="content">
@@ -1463,8 +1540,9 @@ export class NavigationManager {
    * @param {string} path Le chemin de destination.
    */
   confirmAndNavigate(path) {
+    const targetPath = normalizeWebUrl(path);
     if (!this.hasDataCallback()) {
-      window.location.href = path;
+      window.location.href = targetPath;
       return;
     }
 
@@ -1477,7 +1555,7 @@ export class NavigationManager {
         type: 'danger',
         cb: () => {
           this.isNavigationConfirmed = true; // Empêche beforeunload de se déclencher
-          window.location.href = path;
+          window.location.href = targetPath;
         }
       },
       cancel: 'Annuler',
