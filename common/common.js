@@ -1529,6 +1529,13 @@ export class NavigationManager {
   addLink(element, path) {
     if (!element) return;
     element.addEventListener('click', (event) => {
+      // Laisse le navigateur gérer Ctrl+clic / Cmd+clic / Shift+clic / clic molette sur un vrai lien <a href>
+      if (
+        element.hasAttribute?.('href') &&
+        (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0))
+      ) {
+        return;
+      }
       event.preventDefault(); // On empêche la navigation immédiate
       this.confirmAndNavigate(path);
     });

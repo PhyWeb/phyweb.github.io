@@ -177,6 +177,41 @@ describe('URLs propres sans index.html en mode Web (compatibilité Electron pré
     }
   });
 
+  it('laisse Ctrl+clic / Cmd+clic ouvrir un lien <a href> dans un nouvel onglet sans bloquer dans NavigationManager.addLink', () => {
+    const originalAddEventListener = global.window.addEventListener;
+    global.window.addEventListener = () => {};
+    global.window.location = {
+      protocol: 'https:',
+      hostname: 'phyweb.fr',
+      origin: 'https://phyweb.fr',
+      href: 'https://phyweb.fr/grapher/'
+    };
+
+    try {
+      let clickHandler = null;
+      const fakeLink = {
+        hasAttribute: (name) => name === 'href',
+        addEventListener: (type, fn) => { if (type === 'click') clickHandler = fn; }
+      };
+      const nav = new NavigationManager(() => true);
+      let modalOpened = false;
+      nav.alertModal = () => { modalOpened = true; };
+      nav.addLink(fakeLink, '../tracker/index.html');
+
+      let prevented = false;
+      clickHandler({
+        ctrlKey: true,
+        button: 0,
+        preventDefault: () => { prevented = true; }
+      });
+
+      assert.strictEqual(prevented, false, 'Ctrl+clic ne doit pas appeler preventDefault');
+      assert.strictEqual(modalOpened, false, 'Ctrl+clic ne doit pas afficher la modale de sortie');
+    } finally {
+      global.window.addEventListener = originalAddEventListener;
+    }
+  });
+
   it('ouvre ../grapher/ (sans index.html) dans ExchangeManager.sendToGrapher en mode Web', async () => {
     global.window.location = {
       protocol: 'https:',
