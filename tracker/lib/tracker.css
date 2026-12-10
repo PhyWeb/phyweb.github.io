@@ -17,7 +17,8 @@
 #videoContainer canvas {
   display: none;
   position:absolute;
-  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.08);
   cursor: crosshair;
 }
 
@@ -149,15 +150,15 @@ table{
 #table.table tbody tr.is-selected,
 #table.table.is-striped tbody tr.is-selected:nth-child(even),
 #table.table.is-hoverable tbody tr.is-selected:hover {
-  background-color: rgba(0, 209, 178, 0.14);
-  color: #1f2937;
+  background-color: rgba(15, 189, 163, 0.14);
+  color: #1e293b;
 }
 
 #table.table tbody tr.is-selected td,
 #table.table tbody tr.is-selected th {
-  color: #1f2937;
+  color: #1e293b;
   font-weight: 600;
-  border-color: rgba(0, 209, 178, 0.35);
+  border-color: rgba(15, 189, 163, 0.35);
 }
 
 #table.table tbody tr.is-selected > :first-child {
@@ -213,14 +214,14 @@ table{
 
 #frame-scrubber::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 0 4px rgba(0, 209, 178, 0.22);
+  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.22);
 }
 
 #frame-scrubber::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--primary-color, #00d1b2);
+  background: var(--primary-color, #0fbda3);
   border: 2px solid #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   cursor: pointer;
@@ -229,7 +230,7 @@ table{
 
 #frame-scrubber::-moz-range-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 0 4px rgba(0, 209, 178, 0.22);
+  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.22);
 }
 
 #frame-scrubber-origin-marker {
