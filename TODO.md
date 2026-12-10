@@ -4,8 +4,6 @@
 
     quand on ouvre un .pw, mettre un spinner (sur desktop ca va. tester sur un ordi faible)
 
-    Si tu veux quand même tout aligner au pixel près lors d'une prochaine release Store/Electron, il suffira de remplacer rgb(0, 209, 178) par rgb(15, 189, 163) dans assets/icons/phyweb2.svg et de réexporter tes .ico / .png.
-
 # ELECTRON
 
 # Home
