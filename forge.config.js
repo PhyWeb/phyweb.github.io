@@ -28,6 +28,8 @@ module.exports = {
       /^\/generate-appx-assets\.js$/,
       /^\/404\.html$/,
       /^\/CNAME$/,
+      /^\/robots\.txt$/,
+      /^\/sitemap\.xml$/,
       /^\/appxmanifest\.xml$/,
       /^\/forge\.config\.js$/,
       /^\/assets\/splash\.bmp$/,

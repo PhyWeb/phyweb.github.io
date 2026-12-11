@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /tests/
+Disallow: /test/
+Disallow: /scripts/
 
 Sitemap: https://phyweb.fr/sitemap.xml
