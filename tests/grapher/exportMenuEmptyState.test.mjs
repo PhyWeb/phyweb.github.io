@@ -71,11 +71,20 @@ describe('Exportation et Sauvegarde - État vide / session non ouverte', () => {
     toasts = [];
     tabClickCount = 0;
 
+    const collectText = (node) => {
+      if (!node) return '';
+      return [
+        node.innerHTML || '',
+        node.textContent || '',
+        ...(node.children || []).map(collectText)
+      ].filter(Boolean).join(' ');
+    };
+
     const toastContainer = createMockElement('div');
     toastContainer.appendChild = (child) => {
       toasts.push({
         className: child.className || '',
-        innerHTML: child.innerHTML || ''
+        text: collectText(child)
       });
       return child;
     };
@@ -202,7 +211,7 @@ describe('Exportation et Sauvegarde - État vide / session non ouverte', () => {
     // Vérifie qu\'un toast d\'avertissement approprié a été affiché
     assert.strictEqual(toasts.length, 1, 'Un toast doit être affiché');
     assert.ok(toasts[0].className.includes('is-warning'));
-    assert.match(toasts[0].innerHTML, /Aucune donnée à exporter/);
+    assert.match(toasts[0].text, /Aucune donnée à exporter/);
   });
 
   it('ne doit pas ouvrir la modale de sauvegarde si l\'écran d\'accueil (empty-state) est actif', () => {
@@ -213,7 +222,7 @@ describe('Exportation et Sauvegarde - État vide / session non ouverte', () => {
     assert.strictEqual(openedModals.length, 0, 'La modale de téléchargement ne doit pas s\'ouvrir');
     assert.strictEqual(toasts.length, 1, 'Un toast doit être affiché');
     assert.ok(toasts[0].className.includes('is-warning'));
-    assert.match(toasts[0].innerHTML, /Aucune donnée à sauvegarder/);
+    assert.match(toasts[0].text, /Aucune donnée à sauvegarder/);
   });
 
   it('ne doit pas ouvrir la modale d\'export si une session est ouverte mais ne contient aucune grandeur ni calcul', () => {
@@ -227,7 +236,7 @@ describe('Exportation et Sauvegarde - État vide / session non ouverte', () => {
     assert.strictEqual(tabClickCount, 0, 'grapheur-tab ne doit pas être cliqué');
     assert.strictEqual(openedModals.length, 0);
     assert.strictEqual(toasts.length, 1);
-    assert.match(toasts[0].innerHTML, /Aucune donnée à exporter/);
+    assert.match(toasts[0].text, /Aucune donnée à exporter/);
   });
 
   it('doit basculer vers l\'onglet graphe et ouvrir la modale d\'export quand une session contient des grandeurs', (t, done) => {

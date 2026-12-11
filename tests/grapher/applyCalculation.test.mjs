@@ -18,20 +18,36 @@ describe('App - applyCalculation() et interdiction de redéfinir les grandeurs e
       return null;
     };
 
+    const collectText = (node) => {
+      if (!node) return '';
+      return [
+        node.innerHTML || '',
+        node.textContent || '',
+        ...(node.children || []).map(collectText)
+      ].filter(Boolean).join(' ');
+    };
+
     // Capture des toasts créés via document.createElement
     global.__createElementOverride = (tag) => {
+      const children = [];
       const el = {
         tagName: tag,
         className: '',
+        textContent: '',
         innerHTML: '',
+        children,
         style: {},
         appendChild: (child) => {
-          if (child && child.innerHTML) {
-            toastLog.push({
-              className: child.className,
-              innerHTML: child.innerHTML
-            });
+          if (child && typeof child === 'object') {
+            children.push(child);
+            if (el.className === 'toast-container') {
+              toastLog.push({
+                className: child.className,
+                innerHTML: collectText(child)
+              });
+            }
           }
+          return child;
         },
         remove: () => {}
       };

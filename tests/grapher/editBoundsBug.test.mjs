@@ -121,18 +121,37 @@ describe('Correction Bug C - Mode edit-bounds (suppression modèle, bornes inval
       };
     };
 
-    global.__createElementOverride = (tag) => ({
-      tagName: tag,
-      className: '',
-      innerHTML: '',
-      style: {},
-      appendChild: (child) => {
-        if (child && child.innerHTML) {
-          toastLog.push({ className: child.className, innerHTML: child.innerHTML });
-        }
-      },
-      remove: () => {}
-    });
+    const collectText = (node) => {
+      if (!node) return '';
+      return [
+        node.innerHTML || '',
+        node.textContent || '',
+        ...(node.children || []).map(collectText)
+      ].filter(Boolean).join(' ');
+    };
+
+    global.__createElementOverride = (tag) => {
+      const children = [];
+      const el = {
+        tagName: tag,
+        className: '',
+        textContent: '',
+        innerHTML: '',
+        children,
+        style: {},
+        appendChild: (child) => {
+          if (child && typeof child === 'object') {
+            children.push(child);
+            if (el.className === 'toast-container') {
+              toastLog.push({ className: child.className, innerHTML: collectText(child) });
+            }
+          }
+          return child;
+        },
+        remove: () => {}
+      };
+      return el;
+    };
 
     global.__getElementByIdOverride = () => ({
       classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },

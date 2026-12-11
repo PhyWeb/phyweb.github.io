@@ -1,20 +1,35 @@
-const createMockElement = () => ({
-  value: '',
-  textContent: '',
-  style: {},
-  classList: {
-    add: () => {},
-    remove: () => {},
-    toggle: () => {},
-    contains: () => false
-  },
-  addEventListener: () => {},
-  removeEventListener: () => {},
-  setAttribute: () => {},
-  removeAttribute: () => {},
-  appendChild: () => {},
-  remove: () => {}
-});
+const createMockElement = () => {
+  const children = [];
+  const el = {
+    value: '',
+    textContent: '',
+    innerHTML: '',
+    style: {},
+    children,
+    parentElement: null,
+    classList: {
+      add: () => {},
+      remove: () => {},
+      toggle: () => {},
+      contains: () => false
+    },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    setAttribute: () => {},
+    removeAttribute: () => {},
+    appendChild: (child) => {
+      if (child && typeof child === 'object') {
+        child.parentElement = el;
+        children.push(child);
+      }
+      return child;
+    },
+    remove: () => {
+      el.parentElement = null;
+    }
+  };
+  return el;
+};
 
 const docEventTarget = new EventTarget();
 

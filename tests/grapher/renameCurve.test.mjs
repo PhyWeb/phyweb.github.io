@@ -101,6 +101,15 @@ describe('App - renameCurve (Mise à jour automatique des formules)', () => {
     updatedEditorContent = null;
     updateCalculationUICalled = 0;
 
+    const collectText = (node) => {
+      if (!node) return '';
+      return [
+        node.innerHTML || '',
+        node.textContent || '',
+        ...(node.children || []).map(collectText)
+      ].filter(Boolean).join(' ');
+    };
+
     // Intercepter la création des toasts
     global.__querySelectorOverride = (sel) => {
       if (sel === '.toast-container') {
@@ -108,7 +117,7 @@ describe('App - renameCurve (Mise à jour automatique des formules)', () => {
           appendChild: (el) => {
             toasts.push({
               className: el.className,
-              innerHTML: el.innerHTML
+              text: collectText(el)
             });
           }
         };
@@ -185,8 +194,8 @@ describe('App - renameCurve (Mise à jour automatique des formules)', () => {
     assert.equal(updatedEditorContent, 'x_new + 2', 'L\'éditeur doit contenir la formule mise à jour');
     assert.equal(toasts.length, 1, 'Il doit y avoir un toast d\'information');
     assert.ok(toasts[0].className.includes('is-info'), 'Le toast doit être de type is-info');
-    assert.ok(toasts[0].innerHTML.includes('Les formules utilisant &quot;x&quot; ont été mises à jour avec &quot;x_new&quot;.') ||
-              toasts[0].innerHTML.includes('Les formules utilisant "x" ont été mises à jour avec "x_new".'),
+    assert.ok(toasts[0].text.includes('Les formules utilisant &quot;x&quot; ont été mises à jour avec &quot;x_new&quot;.') ||
+              toasts[0].text.includes('Les formules utilisant "x" ont été mises à jour avec "x_new".'),
               'Le toast doit contenir le message de confirmation');
     assert.ok(updateCalculationUICalled >= 2, 'updateCalculationUI doit être appelé pour rafraîchir l\'éditeur');
   });
@@ -237,8 +246,8 @@ describe('App - renameCurve (Mise à jour automatique des formules)', () => {
 
     assert.equal(updatedEditorContent, 'v_m/s = diff(d, t) # vitesse en m/s');
     assert.equal(toasts.length, 1);
-    assert.ok(toasts[0].innerHTML.includes('Les formules utilisant &quot;s&quot; ont été mises à jour avec &quot;d&quot;.') ||
-              toasts[0].innerHTML.includes('Les formules utilisant "s" ont été mises à jour avec "d".'));
+    assert.ok(toasts[0].text.includes('Les formules utilisant &quot;s&quot; ont été mises à jour avec &quot;d&quot;.') ||
+              toasts[0].text.includes('Les formules utilisant "s" ont été mises à jour avec "d".'));
   });
 
   it('ne fait rien si oldTitle === newTitle', () => {
@@ -312,12 +321,12 @@ describe('App - renameCurve (Mise à jour automatique des formules)', () => {
     app.renameCurve('v', 'e', 'm/s');
     assert.equal(curve.title, 'v');
     assert.equal(toasts.length, 1);
-    assert.match(toasts[0].innerHTML, /mot réservé/i);
+    assert.match(toasts[0].text, /mot réservé/i);
 
     app.renameCurve('v', 'sin', 'm/s');
     assert.equal(curve.title, 'v');
     assert.equal(toasts.length, 2);
-    assert.match(toasts[1].innerHTML, /mot réservé/i);
+    assert.match(toasts[1].text, /mot réservé/i);
   });
 
   it('met à jour uniquement l\'unité dans l\'éditeur de calculs lors de la modification d\'unité d\'une grandeur calculée', () => {

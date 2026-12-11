@@ -207,12 +207,21 @@ describe('AddCurveModal - Grandeur Intégrée (integrate-curve)', () => {
         }
       };
 
+      const collectText = (node) => {
+        if (!node) return '';
+        return [
+          node.innerHTML || '',
+          node.textContent || '',
+          ...(node.children || []).map(collectText)
+        ].filter(Boolean).join(' ');
+      };
+
       const toastContainer = createMockDOMElement();
       toastContainer.appendChild = (child) => {
         toastContainer.children.push(child);
         toasts.push({
           className: child.className || '',
-          innerHTML: child.innerHTML || ''
+          innerHTML: collectText(child)
         });
         return child;
       };

@@ -308,7 +308,7 @@ describe('UIManager - État de #new-file-modal lors des erreurs de chargement', 
     assert.equal(showTabsCalls, 0);
     assert.equal(markAsSavedCalls, 0);
 
-    const errorToast = createdElements.find((el) => el.innerHTML?.includes('Payload PW invalide'));
+    const errorToast = createdElements.find((el) => el.classList.contains('notification') && collectText(el).includes('Payload PW invalide'));
     assert.ok(errorToast, 'Un toast d\'erreur doit être affiché');
     assert.equal(errorToast.classList.contains('is-danger'), true);
   });
@@ -322,7 +322,7 @@ describe('UIManager - État de #new-file-modal lors des erreurs de chargement', 
     assert.equal(markAsSavedCalls, 0);
     assert.equal(resetSavedStateCalls, 1);
 
-    const successToast = createdElements.find((el) => el.innerHTML?.includes('Données importées avec succès'));
+    const successToast = createdElements.find((el) => el.classList.contains('notification') && collectText(el).includes('Données importées avec succès'));
     assert.ok(successToast);
     assert.equal(successToast.classList.contains('is-success'), true);
   });
