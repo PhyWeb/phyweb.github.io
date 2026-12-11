@@ -748,14 +748,26 @@ sub {
   border-bottom-color: transparent;
 }
 
-#model-list .model-color-dot {
+#model-list .model-color-dot,
+#edit-model-color-dot {
   width: 10px;
   height: 10px;
   border-radius: 9999px;
   background-color: var(--model-color);
   border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--model-color) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--model-color) 22%, transparent);
   flex-shrink: 0;
+}
+
+#edit-model-modal-head {
+  --model-color: #2caffe;
+  background: linear-gradient(
+    145deg,
+    var(--phyweb-surface, #ffffff) 62%,
+    color-mix(in srgb, var(--model-color) 11%, var(--phyweb-surface, #ffffff))
+  );
+  border-bottom-color: color-mix(in srgb, var(--model-color) 20%, var(--phyweb-border, #e2e8f0));
+  transition: border-color 0.18s ease;
 }
 
 #model-list .model-title {

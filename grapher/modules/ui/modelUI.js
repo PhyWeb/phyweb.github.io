@@ -458,12 +458,30 @@ export default class ModelUI {
     if (maxX === -Infinity) maxX = 0;
 
     // Réinitialisation des menus déroulants et attribution des valeurs actuelles
+    const editModalHead = $('#edit-model-modal-head');
+    const editModalColorDot = $('#edit-model-color-dot');
+    const applyEditModalColor = (color) => {
+      if (!color) return;
+      if (editModalHead && editModalHead.style) {
+        if (typeof editModalHead.style.setProperty === 'function') {
+          editModalHead.style.setProperty('--model-color', color);
+        } else {
+          editModalHead.style['--model-color'] = color;
+        }
+      }
+      if (editModalColorDot && editModalColorDot.style) {
+        editModalColorDot.style.backgroundColor = color;
+      }
+    };
+
     populateColorSelect(colorPicker);
     colorPicker.onchange = function () {
       this.style.color = this.value;
+      applyEditModalColor(this.value);
     };
     colorPicker.value = model.color;
     colorPicker.style.color = model.color; // Met à jour la couleur du sélecteur
+    applyEditModalColor(model.color);
     populateModelLineWidthSelect(lineWidthSelect);
     lineWidthSelect.value = model.lineWidth;
     $('#model-edit-linestyle-select').value = model.lineStyle;
