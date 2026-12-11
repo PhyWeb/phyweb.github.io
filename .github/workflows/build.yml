@@ -67,7 +67,6 @@ jobs:
     - name: Build app
       run: npm run make
       env:
-        DEBUG: '*'
         CI: true
 
     - name: Upload artifacts
