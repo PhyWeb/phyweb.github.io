@@ -3,6 +3,13 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import Data from '../../grapher/modules/data.js';
 import Grapher from '../../grapher/modules/grapher.js';
+import {
+  PADDING,
+  PADDING_MAX_X,
+  PADDING_MAX_Y,
+  ARROW_CLEARANCE_PX,
+  computeAutoZoomPaddingRatio
+} from '../../grapher/modules/grapher/highchartsSetup.js';
 
 describe('Grapher - Prise en compte de "inclure l\'origine" lors du premier tracé et du zoom automatique', () => {
   let data;
@@ -225,5 +232,133 @@ describe('Grapher - Prise en compte de "inclure l\'origine" lors du premier trac
     grapher.hasUserZoom = true;
     grapher.deleteAllCurves();
     assert.equal(grapher.hasUserZoom, false, 'deleteAllCurves doit réinitialiser hasUserZoom à false');
+  });
+
+  it('computeAutoZoomPaddingRatio garantit un dégagement minimal en pixels côté flèche et un repli sûr', () => {
+    // Sans hauteur connue -> repli sur le ratio de base
+    assert.equal(computeAutoZoomPaddingRatio(PADDING_MAX_Y, undefined, ARROW_CLEARANCE_PX, 0), PADDING_MAX_Y);
+    assert.equal(computeAutoZoomPaddingRatio(PADDING_MAX_Y, 0, ARROW_CLEARANCE_PX, 0), PADDING_MAX_Y);
+
+    // Sur un graphe bas (300px), le ratio augmente pour préserver 24px de dégagement en haut
+    const smallHeightRatio = computeAutoZoomPaddingRatio(PADDING_MAX_Y, 300, ARROW_CLEARANCE_PX, 0);
+    const smallHeightClearancePx = (smallHeightRatio / (1 + smallHeightRatio)) * 300;
+    assert.ok(Math.abs(smallHeightClearancePx - ARROW_CLEARANCE_PX) < 1e-9);
+
+    // Avec padding des deux côtés (includeOrigin = false), le dégagement haut reste >= 24px
+    const bothSidesRatio = computeAutoZoomPaddingRatio(PADDING_MAX_Y, 300, ARROW_CLEARANCE_PX, PADDING);
+    const bothSidesClearancePx = (bothSidesRatio / (1 + PADDING + bothSidesRatio)) * 300;
+    assert.ok(Math.abs(bothSidesClearancePx - ARROW_CLEARANCE_PX) < 1e-9);
+
+    // Sur un grand graphe (700px), le ratio proportionnel de base (6%) prend le relais
+    assert.equal(computeAutoZoomPaddingRatio(PADDING_MAX_Y, 700, ARROW_CLEARANCE_PX, 0), PADDING_MAX_Y);
+
+    // Sur un conteneur anormalement petit (80px), le ratio reste borné (<= 20%)
+    const tinyRatio = computeAutoZoomPaddingRatio(PADDING_MAX_Y, 80, ARROW_CLEARANCE_PX, 0);
+    assert.ok(tinyRatio <= 0.2 + 1e-12);
+  });
+
+  it('laisse suffisamment de marge verticale et horizontale côté flèche quand le premier point est en (0, yMax)', () => {
+    const decData = new Data({ significantDigits: 4 });
+    const t = decData.addCurve('t', 's');
+    t.push(0, 1, 2, 3);
+    const u = decData.addCurve('u', 'V');
+    u.push(10, 6, 3, 0);
+
+    const decGrapher = new Grapher(decData, {
+      grapherGrid: true,
+      minorGrid: false,
+      includeOriginOnAutoZoom: true
+    });
+    const decChart = createMockChartWithAxes();
+    decChart.plotWidth = 500;
+    decChart.plotHeight = 320;
+    decChart.options.customGrapherInstance = decGrapher;
+    decGrapher.chart = decChart;
+    decGrapher.currentXCurve = 't';
+
+    decGrapher.updateChart();
+
+    const cx = decChart.xAxis[0];
+    const cy = decChart.yAxis[0];
+
+    // L'origine reste exactement à 0 sur X et Y
+    assert.equal(cx.min, 0);
+    assert.equal(cy.min, 0);
+
+    // Distance en pixels entre yMax (10) et le bord supérieur du graphe (pointe de la flèche Y = 10px)
+    const topMarginPx = ((cy.max - 10) / (cy.max - cy.min)) * decChart.plotHeight;
+    assert.ok(
+      topMarginPx >= ARROW_CLEARANCE_PX - 1e-6,
+      `La marge haute (${topMarginPx.toFixed(1)}px) doit être >= ${ARROW_CLEARANCE_PX}px pour dégager la flèche Y`
+    );
+
+    // Distance en pixels entre xMax (3) et le bord droit du graphe (flèche X = 10px)
+    const rightMarginPx = ((cx.max - 3) / (cx.max - cx.min)) * decChart.plotWidth;
+    assert.ok(
+      rightMarginPx >= ARROW_CLEARANCE_PX - 1e-6,
+      `La marge droite (${rightMarginPx.toFixed(1)}px) doit être >= ${ARROW_CLEARANCE_PX}px pour dégager la flèche X`
+    );
+
+    // Sans plotWidth/plotHeight, les ratios minimaux PADDING_MAX_X / PADDING_MAX_Y s'appliquent
+    delete decChart.plotWidth;
+    delete decChart.plotHeight;
+    decGrapher.resetZoom();
+    assert.ok(Math.abs(cy.max - 10 * (1 + PADDING_MAX_Y)) < 1e-9);
+    assert.ok(Math.abs(cx.max - 3 * (1 + PADDING_MAX_X)) < 1e-9);
+  });
+
+  it('refreshAutoZoomIfNeeded() recadre uniquement si les ratios changent (ex. sortie de display:none) et ne fait rien sinon', () => {
+    let redrawCount = 0;
+    mockChart.redraw = () => { redrawCount++; };
+
+    // 1. Chargement initial pendant que le panneau est masqué (taille de repli ~530x280)
+    mockChart.plotWidth = 530;
+    mockChart.plotHeight = 280;
+    grapher.updateChart();
+    const hiddenXMax = xAxis.max;
+    const hiddenYMax = yAxis.max;
+
+    // 2. Passage à la taille réelle visible (1100x650) -> doit recadrer une seule fois
+    mockChart.plotWidth = 1100;
+    mockChart.plotHeight = 650;
+    xAxis.calls = [];
+    yAxis.calls = [];
+    redrawCount = 0;
+
+    const refreshed = grapher.refreshAutoZoomIfNeeded();
+    assert.equal(refreshed, true);
+    assert.equal(xAxis.calls.length, 1);
+    assert.equal(yAxis.calls.length, 1);
+    assert.equal(redrawCount, 1);
+    assert.notEqual(xAxis.max, hiddenXMax);
+    assert.notEqual(yAxis.max, hiddenYMax);
+
+    // Un clic ultérieur sur Auto doit donner exactement les mêmes bornes (zéro décalage)
+    const syncedXMax = xAxis.max;
+    const syncedYMax = yAxis.max;
+    grapher.resetZoom();
+    assert.equal(xAxis.max, syncedXMax);
+    assert.equal(yAxis.max, syncedYMax);
+
+    // 3. Deuxième appel (changement d'onglet ou resize sur grand écran où les ratios 3%/6% ne changent pas) -> 0 calcul
+    mockChart.plotWidth = 1000;
+    mockChart.plotHeight = 550;
+    xAxis.calls = [];
+    yAxis.calls = [];
+    redrawCount = 0;
+
+    assert.equal(grapher.refreshAutoZoomIfNeeded(), false);
+    assert.equal(xAxis.calls.length, 0);
+    assert.equal(yAxis.calls.length, 0);
+    assert.equal(redrawCount, 0);
+
+    // 4. Avec un zoom manuel actif -> toujours ignoré même si la fenêtre rapetisse
+    grapher.hasUserZoom = true;
+    mockChart.plotWidth = 400;
+    mockChart.plotHeight = 250;
+    assert.equal(grapher.refreshAutoZoomIfNeeded(), false);
+    assert.equal(xAxis.calls.length, 0);
+    assert.equal(yAxis.calls.length, 0);
+    assert.equal(redrawCount, 0);
   });
 });

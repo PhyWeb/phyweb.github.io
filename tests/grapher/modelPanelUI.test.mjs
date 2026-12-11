@@ -171,8 +171,7 @@ describe('UIManager - Interface de modélisation (tests de caractérisation)', (
 
     assert.equal(modelList.children.length, 1);
     assert.equal(article.dataset.modelId, model.id);
-    assert.equal(header.style.backgroundColor, '#000000');
-    assert.equal(header.style.color, '#ffffff');
+    assert.equal(article.style['--model-color'], '#000000');
     assert.equal(titleEl.textContent, 'd = f(t)');
     assert.ok(nameEl.innerHTML.includes('Linéaire'));
     assert.ok(eqEl.innerHTML.includes('d = a·t'));
@@ -215,8 +214,7 @@ describe('UIManager - Interface de modélisation (tests de caractérisation)', (
 
     ui.updateModelPanel(model);
 
-    assert.equal(header.style.backgroundColor, '#ffffff');
-    assert.equal(header.style.color, '#1f2937');
+    assert.equal(panel.style['--model-color'], '#ffffff');
     assert.equal(titleEl.textContent, 'd = f(t)');
     assert.ok(eqEl.innerHTML.includes('d = k·t'));
     assert.equal(ul1.children.length, 1);

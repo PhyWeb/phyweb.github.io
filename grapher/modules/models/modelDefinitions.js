@@ -1,10 +1,23 @@
+import { CUSTOM_MODEL_TYPE, formatCustomEquationHTML } from './customModel.js';
+
 export const DEFAULT_MODEL_RESOLUTION = 400; // Nombre de points pour le tracé du modèle
+
+export { CUSTOM_MODEL_TYPE };
 
 export const SUPPORTED_MODEL_TYPES = new Set([
   "linear", "affine", "quadratic", "power",
   "exp1", "exp2", "ln", "log",
   "sin", "cos", "dampedsin", "dampedcos"
 ]);
+
+/**
+ * Indique si un type de modèle (prédéfini ou personnalisé) est pris en charge.
+ * @param {string} type
+ * @returns {boolean}
+ */
+export function isSupportedModelType(type) {
+  return type === CUSTOM_MODEL_TYPE || SUPPORTED_MODEL_TYPES.has(type);
+}
 
 /**
  * Retourne le nombre de paramètres attendus pour un type de modèle donné.
@@ -59,6 +72,8 @@ export function getModelName(type) {
       return "Sin amorti";
     case "dampedcos":
       return "Cos amorti";
+    case "custom":
+      return "Personnalisé";
     default:
       return "Modèle inconnu";
   }
@@ -72,7 +87,10 @@ export function getModelName(type) {
  * @param {Array<{name: string}>} parameters
  * @returns {string}
  */
-export function getModelEquationString(type, xTitle, yTitle, parameters) {
+export function getModelEquationString(type, xTitle, yTitle, parameters, customExpression = null) {
+  if (type === "custom") {
+    return formatCustomEquationHTML(yTitle, customExpression);
+  }
   switch (type) {
     case "linear":
       return `${yTitle} = ${parameters[0].name}·${xTitle}`;

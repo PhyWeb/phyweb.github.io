@@ -1,5 +1,5 @@
 import { Curve, Model, COLOR_LIST } from '../data.js';
-import { sanitizeSymbol, sanitizeUnit, updateFormulasReferences } from './formulaUtils.js';
+import { sanitizeSymbol, sanitizeUnit, updateFormulasReferences, replaceVariablesInExpression } from './formulaUtils.js';
 import { normalizeTextAnnotationStyle } from '../grapher/annotationInteractionUI.js';
 
 /**
@@ -30,6 +30,7 @@ export function generatePW(app) {
       xTitle: m.x.title,
       yTitle: m.y.title,
       type: m.type,
+      ...(m.type === 'custom' && m.customExpression ? { customExpression: m.customExpression } : {}),
       visible: m.visible,
       color: m.color,
       lineWidth: m.lineWidth,
@@ -243,6 +244,13 @@ export async function restorePWState(app, state) {
         });
       }
 
+      if (model.type === 'custom' && typeof savedModel.customExpression === 'string') {
+        model.customExpression = replaceVariablesInExpression(savedModel.customExpression, nameMap);
+        if (typeof model.compileCustomExpression === 'function') {
+          model.compileCustomExpression();
+        }
+      }
+
       app.data.models.push(model);
       app.grapher.addModelSeries(model);
       app.uiManager.createModelPanel(model.id);
@@ -334,6 +342,23 @@ export async function restorePWState(app, state) {
 
   // Restauration de l'état de Zoom
   const autoZoomBtn = typeof document !== 'undefined' ? document.querySelector("#auto-zoom-button") : null;
+  const syncAutoZoomButton = (active) => {
+    if (typeof app.grapher.updateAutoZoomButtonVisibility === 'function') {
+      app.grapher.updateAutoZoomButtonVisibility();
+      return;
+    }
+    if (autoZoomBtn && autoZoomBtn.classList) {
+      if (active) {
+        autoZoomBtn.classList.add("is-info");
+        autoZoomBtn.classList.add("is-light");
+        autoZoomBtn.classList.remove("is-white");
+      } else {
+        autoZoomBtn.classList.remove("is-info");
+        autoZoomBtn.classList.remove("is-light");
+        autoZoomBtn.classList.add("is-white");
+      }
+    }
+  };
   if (state.grapher && state.grapher.zoom) {
     const z = state.grapher.zoom;
     app.grapher.chart.xAxis[0].setExtremes(z.xUserMin ?? null, z.xUserMax ?? null, false);
@@ -342,10 +367,10 @@ export async function restorePWState(app, state) {
     const hasManualZoom = z.xUserMin !== null || z.xUserMax !== null || z.yUserMin !== null || z.yUserMax !== null;
     if (hasManualZoom) {
       app.grapher.hasUserZoom = true;
-      if (autoZoomBtn) autoZoomBtn.classList.remove("is-hidden");
+      syncAutoZoomButton(true);
     } else {
       app.grapher.hasUserZoom = false;
-      if (autoZoomBtn) autoZoomBtn.classList.add("is-hidden");
+      syncAutoZoomButton(false);
       app.uiManager.resetZoomUI();
     }
     if (app.grapher.orthonormal) {
@@ -354,7 +379,7 @@ export async function restorePWState(app, state) {
     app.grapher.chart.redraw();
   } else {
     app.grapher.resetZoom();
-    if (autoZoomBtn) autoZoomBtn.classList.add("is-hidden");
+    syncAutoZoomButton(false);
   }
 
   console.log("Session .pw (v3.0) restaurée avec succès.");

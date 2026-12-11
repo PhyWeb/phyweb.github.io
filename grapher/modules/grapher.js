@@ -1,7 +1,9 @@
 import {
   ANIMATION_FLAG,
+  ARROW_CLEARANCE_PX,
   ZERO_PLOT_LINE,
   GRID_STYLE,
+  computeAutoZoomPaddingRatio,
   computeOrthonormalBounds,
   computeSharedTickInterval,
   installHighchartsPatches,
@@ -183,6 +185,8 @@ setVisibilityFromList(titles) {
       this.updateChart(null, false);
 
       this.resetZoom(true); // Redessine après le reset zoom
+    } else {
+      this.updateAutoZoomButtonVisibility();
     }
   }
 
@@ -204,9 +208,11 @@ setVisibilityFromList(titles) {
       } else{
         this.currentXCurve = null;
         this.hasUserZoom = false;
+        this.updateAutoZoomButtonVisibility();
       }
     } else if (this.data.curves.length === 0) {
       this.hasUserZoom = false;
+      this.updateAutoZoomButtonVisibility();
     }
 
     this.uiManager?.updateClearAnnotationsButtonVisibility();
@@ -219,6 +225,7 @@ setVisibilityFromList(titles) {
     this.chart.redraw(); // Un seul redessin à la fin
     this.currentXCurve = null;
     this.hasUserZoom = false;
+    this.updateAutoZoomButtonVisibility();
     this.orthonormal = false;
     this.syncOrthonormalTickInterval(false);
     this.updateOrthonormalButtonUI();
@@ -615,13 +622,16 @@ updateChart(yCurveTitles, redraw = true) {
   }
 
   /**
-   * Synchronise la visibilité du bouton Zoom auto et l'indicateur du bouton Bornes
-   * avec l'état `hasUserZoom`.
+   * Synchronise l'état visuel du bouton Zoom auto (toujours visible, mis en évidence si zoom manuel)
+   * et l'indicateur du bouton Bornes avec l'état `hasUserZoom`.
    */
   updateAutoZoomButtonVisibility() {
     const autoZoomBtn = $("#auto-zoom-button");
-    if (autoZoomBtn) {
-      autoZoomBtn.classList.toggle("is-hidden", !this.hasUserZoom);
+    if (autoZoomBtn && autoZoomBtn.classList) {
+      const active = Boolean(this.hasUserZoom);
+      autoZoomBtn.classList.toggle("is-info", active);
+      autoZoomBtn.classList.toggle("is-light", active);
+      autoZoomBtn.classList.toggle("is-white", !active);
     }
 
     const axisBoundsBtn = $("#axis-bounds-button");
@@ -657,6 +667,55 @@ updateChart(yCurveTitles, redraw = true) {
     
     // Mise à jour UI
     this.uiManager?.resetZoomUI();
+  }
+
+  /**
+   * Recalcule les bornes automatiques uniquement si les dimensions visibles du graphe
+   * modifient réellement le ratio de marge côté flèche (ou le cadrage orthonormé 1:1).
+   * Coût quasi nul (O(1), aucun redessin) si l'utilisateur a un zoom manuel ou si les ratios sont inchangés.
+   * @param {boolean} [redraw=true]
+   * @returns {boolean} true si un recadrage a été effectué.
+   */
+  refreshAutoZoomIfNeeded(redraw = true) {
+    if (this.hasUserZoom || !this.chart?.xAxis?.[0] || !this.chart?.yAxis?.[0]) {
+      return false;
+    }
+
+    const xAxis = this.chart.xAxis[0];
+    const yAxis = this.chart.yAxis[0];
+    const plotWidth = Number.isFinite(xAxis.len) && xAxis.len > 0 ? xAxis.len : this.chart.plotWidth;
+    const plotHeight = Number.isFinite(yAxis.len) && yAxis.len > 0 ? yAxis.len : this.chart.plotHeight;
+
+    if (!Number.isFinite(plotWidth) || plotWidth <= 0 || !Number.isFinite(plotHeight) || plotHeight <= 0) {
+      return false;
+    }
+
+    const needsAxisRefresh = (axis, axisLength) => {
+      const last = axis._lastAutoPadding;
+      if (!last) return false;
+      const nextRatio = computeAutoZoomPaddingRatio(last.baseRatio, axisLength, ARROW_CLEARANCE_PX, last.otherSide);
+      return Math.abs(nextRatio - last.ratio) > 1e-4;
+    };
+
+    const refreshX = needsAxisRefresh(xAxis, plotWidth);
+    const refreshY = needsAxisRefresh(yAxis, plotHeight);
+
+    if (!refreshX && !refreshY) {
+      if (this.orthonormal) {
+        return this.applyOrthonormalBounds(redraw);
+      }
+      return false;
+    }
+
+    if (refreshX) xAxis.setExtremes(null, null, false);
+    if (refreshY) yAxis.setExtremes(null, null, false);
+    if (this.orthonormal) {
+      this.applyOrthonormalBounds(false);
+    }
+    if (redraw) {
+      this.chart.redraw();
+    }
+    return true;
   }
 
   /**

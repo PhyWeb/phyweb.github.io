@@ -52,6 +52,7 @@ export default class SessionUI {
       const models = (this.ui.data?.models || []).map(m => ({
         id: m.id,
         type: m.type,
+        ...(m.type === 'custom' && m.customExpression ? { customExpression: m.customExpression } : {}),
         x: m.x?.title,
         y: m.y?.title,
         visible: m.visible,
@@ -171,6 +172,12 @@ export default class SessionUI {
       // Désélectionne toute cellule sélectionnée dans le tableur
       if (this.ui.spreadsheet && this.ui.spreadsheet.hot) {
         this.ui.spreadsheet.hot.deselectCell();
+      }
+
+      // Met à jour la taille réelle du graphe et ajuste le zoom auto si les bornes ont été calculées panneau masqué
+      if (this.ui.grapher?.chart) {
+        this.ui.grapher.chart.reflow?.();
+        this.ui.grapher.refreshAutoZoomIfNeeded?.();
       }
     });
 

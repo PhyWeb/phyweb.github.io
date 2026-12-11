@@ -447,6 +447,7 @@ export default class GrapherControlsUI {
     $("#auto-zoom-button").addEventListener("click", () => {
       this.ui.grapher.resetZoom();
     });
+    this.ui.grapher?.updateAutoZoomButtonVisibility?.();
 
     $("#zoom-in-button").addEventListener("click", () => {
       this.ui.clearActiveTool();

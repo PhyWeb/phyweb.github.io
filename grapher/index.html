@@ -447,6 +447,12 @@
                 </svg>
               </span>
             </button>
+            <button class="button is-white" id="auto-zoom-button" type="button" title="Zoom automatique (0)">
+              <span class="icon">
+                <i class="fa-solid fa-maximize"></i>
+              </span>
+              <span class="auto-zoom-label">Auto</span>
+            </button>
             <div class="dropdown" id="axis-bounds-dropdown">
               <div class="dropdown-trigger">
                 <button class="button is-white" id="axis-bounds-button" type="button" title="Définir les bornes des axes" aria-label="Définir les bornes des axes" aria-haspopup="true" aria-controls="axis-bounds-popover">
@@ -504,13 +510,6 @@
               </span>
             </button>
           </div>
-          <button class="button is-info is-light is-hidden" id="auto-zoom-button" type="button" title="Zoom automatique (0)">
-            <span class="icon">
-              <i class="fa-solid fa-maximize"></i>
-            </span>
-            <span class="auto-zoom-label-full">Zoom auto</span>
-            <span class="auto-zoom-label-short">Auto</span>
-          </button>
         </div>
         <!-- Right side -->
         <div class="grapher-toolbar-right">
@@ -1498,135 +1497,170 @@
           </div>
         </div>
         <div class="field">
-          <label class="label">Type de modèle</label>
-          <div id="model-type-container" class="model-type-grid">
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="linear">
-              <span class="icon is-large has-text-info">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 42 L42 6"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Linéaire</p>
-              <p class="is-size-7">y = a·x</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="affine">
-              <span class="icon is-large has-text-info">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 30 L42 12"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Affine</p>
-              <p class="is-size-7">y = a·x + b</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="quadratic">
-              <span class="icon is-large has-text-info">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 36 Q24 6 42 36"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Parabole</p>
-              <p class="is-size-7">y = a·x² + b·x + c</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="power">
-            <span class="icon is-large has-text-info">
-              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 42 C18 42 30 30 42 6"/>
-              </svg>
-            </span>
-            <p class="has-text-weight-semibold mt-2">Puissance</p>
-            <p class="is-size-7">y = a·x^b</p>
+          <div class="model-mode-switcher mb-4">
+            <div class="model-mode-pills" id="add-model-mode-tabs" role="tablist" aria-label="Mode de modélisation">
+              <button type="button" class="model-mode-pill is-active" id="model-tab-predefined" data-model-tab="predefined" role="tab" aria-selected="true" aria-controls="model-predefined-panel">
+                <span class="icon is-small"><i class="fa-solid fa-shapes" aria-hidden="true"></i></span>
+                <span>Modèles prédéfinis</span>
+              </button>
+              <button type="button" class="model-mode-pill" id="model-tab-custom" data-model-tab="custom" role="tab" aria-selected="false" aria-controls="model-custom-panel">
+                <span class="icon is-small"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span>
+                <span>Modèle personnalisé</span>
+              </button>
             </div>
           </div>
-          <div class="more-models-container model-type-grid is-hidden">
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="exp1">
-              <span class="icon is-large has-text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6" />
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 8,8 c 3.56,32 15.4,32 34,32" />
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Exponentielle 1</p>
-              <p class="is-size-7">y = a·e<sup>-x/b</sup></p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="exp2">
-              <span class="icon is-large has-text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 40 Q 10 8 42 8"/>
-                </svg>        
-              </span>
-              <p class="has-text-weight-semibold mt-2">Exponentielle 2</p>
-              <p class="is-size-7">y = a·(1-e<sup>-x/b</sup>)</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="ln">
-              <span class="icon is-large has-text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+
+          <div id="model-predefined-panel" role="tabpanel" aria-labelledby="model-tab-predefined">
+            <div id="model-type-container" class="model-type-grid">
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="linear">
+                <span class="icon is-large has-text-info">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
                     <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 42 Q 10 10 42 8"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Log népérien</p>
-              <p class="is-size-7">y = a·ln(x) + b</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="log">
-              <span class="icon is-large has-text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 42 L42 6"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Linéaire</p>
+                <p class="is-size-7">y = a·x</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="affine">
+                <span class="icon is-large has-text-info">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
                     <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
-                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 42 Q 15 15 42 12"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Log décimal</p>
-              <p class="is-size-7">y = a·log(x) + b</p>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 30 L42 12"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Affine</p>
+                <p class="is-size-7">y = a·x + b</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="quadratic">
+                <span class="icon is-large has-text-info">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 36 Q24 6 42 36"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Parabole</p>
+                <p class="is-size-7">y = a·x² + b·x + c</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="power">
+                <span class="icon is-large has-text-info">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 42 C18 42 30 30 42 6"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Puissance</p>
+                <p class="is-size-7">y = a·x^b</p>
+              </div>
+            </div>
+            <div class="more-models-container model-type-grid is-hidden">
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="exp1">
+                <span class="icon is-large has-text-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6" />
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 8,8 c 3.56,32 15.4,32 34,32" />
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Exponentielle 1</p>
+                <p class="is-size-7">y = a·e<sup>-x/b</sup></p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="exp2">
+                <span class="icon is-large has-text-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 40 Q 10 8 42 8"/>
+                  </svg>        
+                </span>
+                <p class="has-text-weight-semibold mt-2">Exponentielle 2</p>
+                <p class="is-size-7">y = a·(1-e<sup>-x/b</sup>)</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="ln">
+                <span class="icon is-large has-text-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                      <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
+                      <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 42 Q 10 10 42 8"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Log népérien</p>
+                <p class="is-size-7">y = a·ln(x) + b</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="log">
+                <span class="icon is-large has-text-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                      <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 42 L42 42 M6 42 L6 6"/>
+                      <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 42 Q 15 15 42 12"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Log décimal</p>
+                <p class="is-size-7">y = a·log(x) + b</p>
+              </div>
+            </div>
+            <div class="more-models-container model-type-grid is-hidden">
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="sin">
+                <span class="icon is-large has-text-warning">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 24,42 V 6"/>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,24 c 0,0 2.2917961,18 9,18 6.708204,0 9,-18 9,-18 0,0 2.291796,-18 9,-18 6.708204,0 9,18 9,18"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Sinus</p>
+                <p class="is-size-7">y = a·sin(b·x + c) + d</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="cos">
+                <span class="icon is-large has-text-warning">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 24,42 V 6"/>
+                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,42 c 6.708204,0 9,-18 9,-18 0,0 2.291796,-18 9,-18 6.708204,0 9,18 9,18 0,0 2.291796,18 9,18"/>
+                  </svg>        
+                </span>
+                <p class="has-text-weight-semibold mt-2">Cosinus</p>
+                <p class="is-size-7">y = a·cos(b·x + c) + d</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="dampedsin">
+                <span class="icon is-large has-text-warning">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                      <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 6,42 V 6"/>
+                      <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,24 c 0,0 0.1989585,-18 6,-18 5.801041,0 6,18 6,18 0,0 0.489799,12 6,12 5.510201,0 6,-12 6,-12 0,0 0.955145,-6 6,-6 5.044855,0 6,6 6,6"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Sin amorti</p>
+                <p class="is-size-7">y = a·sin(b·x+c)·e<sup>-x/d</sup> + e</p>
+              </div>
+              <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="dampedcos">
+                <span class="icon is-large has-text-warning">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                      <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 6,42 V 6"/>
+                      <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,6 c 5.161192,0.1163363 6,18 6,18 0,0 1.128235,14.060347 6,14 4.871765,-0.06035 6,-14 6,-14 0,0 0.838808,-8 6,-8 5.161192,0 6,8 6,8 0,0 1.012974,6 6,6"/>
+                  </svg>
+                </span>
+                <p class="has-text-weight-semibold mt-2">Cos amorti</p>
+                <p class="is-size-7">y = a·cos(b·x+c)·e<sup>-x/d</sup> + e</p>
+              </div>
+            </div>
+            <div class="is-flex is-flex-wrap-wrap is-fullwidth">
+              <button class="button is-fullwidth is-white" id="show-more-models-button" type="button">Afficher plus de modèles</button>
             </div>
           </div>
-          <div class="more-models-container model-type-grid is-hidden">
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="sin">
-              <span class="icon is-large has-text-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 24,42 V 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,24 c 0,0 2.2917961,18 9,18 6.708204,0 9,-18 9,-18 0,0 2.291796,-18 9,-18 6.708204,0 9,18 9,18"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Sinus</p>
-              <p class="is-size-7">y = a·sin(b·x + c) + d</p>
+
+          <div id="model-custom-panel" class="is-hidden" role="tabpanel" aria-labelledby="model-tab-custom">
+            <label class="label is-small" for="custom-model-expression-input">Expression du modèle</label>
+            <div class="field has-addons mb-2">
+              <p class="control">
+                <span class="button is-static custom-model-lhs" id="custom-model-lhs-prefix">y =</span>
+              </p>
+              <p class="control is-expanded">
+                <input class="input" type="text" id="custom-model-expression-input" autocomplete="off" spellcheck="false" placeholder="Ex : a*x + b" aria-describedby="custom-model-syntax-hint">
+              </p>
             </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="cos">
-              <span class="icon is-large has-text-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 24,42 V 6"/>
-                  <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,42 c 6.708204,0 9,-18 9,-18 0,0 2.291796,-18 9,-18 6.708204,0 9,18 9,18 0,0 2.291796,18 9,18"/>
-                </svg>        
-              </span>
-              <p class="has-text-weight-semibold mt-2">Cosinus</p>
-              <p class="is-size-7">y = a·cos(b·x + c) + d</p>
+            <p class="help is-danger is-hidden mb-2" id="custom-model-error" role="alert"></p>
+            <div class="custom-model-preview is-hidden mb-2" id="custom-model-preview">
+              <div class="custom-model-preview-equation" id="custom-model-preview-equation"></div>
+              <div class="custom-model-preview-tags" id="custom-model-preview-tags"></div>
             </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="dampedsin">
-              <span class="icon is-large has-text-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 6,42 V 6"/>
-                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,24 c 0,0 0.1989585,-18 6,-18 5.801041,0 6,18 6,18 0,0 0.489799,12 6,12 5.510201,0 6,-12 6,-12 0,0 0.955145,-6 6,-6 5.044855,0 6,6 6,6"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Sin amorti</p>
-              <p class="is-size-7">y = a·sin(b·x+c)·e<sup>-x/d</sup> + e</p>
-            </div>
-            <div class="model-type-item box is-clickable p-3 has-text-centered" data-model-type="dampedcos">
-              <span class="icon is-large has-text-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-                    <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M 6,24 H 42 M 6,42 V 6"/>
-                    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="m 6,6 c 5.161192,0.1163363 6,18 6,18 0,0 1.128235,14.060347 6,14 4.871765,-0.06035 6,-14 6,-14 0,0 0.838808,-8 6,-8 5.161192,0 6,8 6,8 0,0 1.012974,6 6,6"/>
-                </svg>
-              </span>
-              <p class="has-text-weight-semibold mt-2">Cos amorti</p>
-              <p class="is-size-7">y = a·cos(b·x+c)·e<sup>-x/d</sup> + e</p>
-            </div>
-          </div>
-          <div class="is-flex is-flex-wrap-wrap is-fullwidth">
-            <button class="button is-fullwidth is-white" id="show-more-models-button">Afficher plus de modèles</button>
+            <p class="help has-text-grey" id="custom-model-syntax-hint">
+              Utilisez <code>*</code> pour multiplier (ex. <code>a*x + b</code> ou <code>A*exp(-t/tau)</code>), <code>^</code> ou <code>²</code> pour les puissances.
+              Fonctions : <code>exp</code>, <code>ln</code>, <code>log</code>, <code>sqrt</code>, <code>sin</code>, <code>cos</code>, <code>abs</code> (radians) · Constante : <code>pi</code> (et <code>e^(...)</code> pour l'exponentielle).
+            </p>
           </div>
         </div>
       </section>
@@ -1694,6 +1728,20 @@
           </div>
         </div>
 
+        <div id="model-edit-custom-expression-section" class="is-hidden mt-4">
+          <p class="title is-6 mb-2">Expression du modèle</p>
+          <div class="field has-addons mb-1">
+            <p class="control">
+              <span class="button is-static custom-model-lhs" id="model-edit-custom-lhs-prefix">y =</span>
+            </p>
+            <p class="control is-expanded">
+              <input class="input" type="text" id="model-edit-custom-expression-input" autocomplete="off" spellcheck="false">
+            </p>
+          </div>
+          <p class="help is-danger is-hidden mb-1" id="model-edit-custom-error" role="alert"></p>
+          <div class="custom-model-preview-tags mt-1" id="model-edit-custom-tags"></div>
+        </div>
+
         <p class="title is-6 mt-4">Paramètres</p>
         <div id="model-edit-parameters-container"></div>
 
@@ -1737,35 +1785,36 @@
   <!----------------------------------------------TEMPLATE MODEL PANEL------------------------------------------>
   <!------------------------------------------------------------------------------------------------------------>
   <template id="template-model-panel">
-    <article class="message is-light mb-2">
+    <article class="message model-card mb-2">
       <div class="message-header model-toggle is-active">
+        <span class="model-color-dot" aria-hidden="true"></span>
         <p class="model-title"></p>
         <span class="icon toggle-icon toggle-up"><i class="fa-solid fa-angle-up"></i></span>
         <span class="icon toggle-icon toggle-down is-hidden"><i class="fa-solid fa-angle-down"></i></span>
       </div>
-      <div class="message-body model-content pt-2">
+      <div class="message-body model-content">
         <p class="has-text-centered model-name"></p>
         <p class="has-text-centered model-equation"></p>
-        <div class="is-flex is-justify-content-space-around mt-2">
-          <button class="button is-light toggle-visibility-button" title="Afficher/Masquer">
+        <div class="model-actions is-flex is-justify-content-space-between">
+          <button type="button" class="button is-light toggle-visibility-button" title="Afficher/Masquer">
             <span class="icon"><i class="fas fa-eye"></i></span>
           </button>
-          <button class="button is-light edit-model-button" title="Modifier le modèle">
+          <button type="button" class="button is-light edit-model-button" title="Modifier le modèle">
             <span class="icon"><i class="fas fa-pencil-alt"></i></span>
           </button>
-          <button class="button is-light edit-bounds-button" title="Ajuster le domaine d'étude (bornes)">
+          <button type="button" class="button is-light edit-bounds-button" title="Ajuster le domaine d'étude (bornes)">
             <span class="icon"><i class="fa-solid fa-arrows-left-right-to-line"></i></span>
           </button>
-          <button class="button is-light delete-model-button" title="Supprimer le modèle">
+          <button type="button" class="button is-light is-danger-hover delete-model-button" title="Supprimer le modèle">
             <span class="icon"><i class="fas fa-trash"></i></span>
           </button>
-          <button class="button is-light compute-model-button" title="Calculer une valeur à l'aide du modèle">
+          <button type="button" class="button is-light compute-model-button" title="Calculer une valeur à l'aide du modèle">
             <span class="icon"><i class="fas fa-calculator"></i></span>
           </button>
         </div>
-        <p class="mt-2"><strong>Paramètres :</strong></p>
+        <p class="model-section-label">Paramètres</p>
         <ul class="parameters-list"></ul>
-        <p class="mt-2"><strong>Qualité de l'ajustement</strong></p>
+        <p class="model-section-label model-section-divider">Qualité de l'ajustement</p>
         <ul class="quality-list"></ul>
       </div>
     </article>

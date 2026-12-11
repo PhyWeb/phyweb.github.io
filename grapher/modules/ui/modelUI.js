@@ -1,6 +1,9 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
 import { showToast } from '../../../common/common.js';
 import { getContrastingTextColor, populateColorSelect } from './colorPicker.js';
+import { parseCustomModelExpression, formatCustomEquationHTML } from '../models/customModel.js';
+import { replaceVariablesInExpression } from '../io/formulaUtils.js';
+import { parseCellValue } from '../models/parseCellValue.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -44,6 +47,26 @@ export default class ModelUI {
   }
 
   /**
+   * Applique la couleur d'accent d'un modèle sur sa carte (via variable CSS douce).
+   * @param {HTMLElement} article
+   * @param {string} color
+   */
+  _applyModelCardColor(article, color) {
+    if (!article || !color) return;
+    if (article.style) {
+      if (typeof article.style.setProperty === 'function') {
+        article.style.setProperty('--model-color', color);
+      } else {
+        article.style['--model-color'] = color;
+      }
+    }
+    const colorDot = article.querySelector?.('.model-color-dot');
+    if (colorDot && colorDot.style) {
+      colorDot.style.backgroundColor = color;
+    }
+  }
+
+  /**
    * Met à jour le panneau d'un modèle spécifique avec ses paramètres et son état de visibilité.
    * @param {Object} model - L'objet modèle à mettre à jour.
    */
@@ -54,13 +77,8 @@ export default class ModelUI {
 
     const significantDigits = this.ui.data?.settings?.significantDigits ?? 4;
 
-    // Mise à jour des couleurs et du style du panneau
-    const header = panel.querySelector('.message-header');
-    if (header) {
-      header.style.backgroundColor = model.color;
-      header.style.color = getContrastingTextColor(model.color);
-    }
-    panel.style.border = `1px solid ${model.color}`;
+    // Mise à jour de la teinte douce de la carte
+    this._applyModelCardColor(panel, model.color);
 
     const modelTitleText = `${model.y.title} = f(${model.x.title})`;
     const titleEl = panel.querySelector('.message-header p');
@@ -68,7 +86,10 @@ export default class ModelUI {
       titleEl.textContent = modelTitleText;
       titleEl.title = modelTitleText;
     }
-    panel.querySelector('.message-body p:nth-of-type(2)').innerHTML = model.getEquationString();
+    const eqEl = panel.querySelector('.model-equation') || panel.querySelector('.message-body p:nth-of-type(2)');
+    if (eqEl) {
+      eqEl.innerHTML = model.getEquationString();
+    }
     const ul = panel.querySelector('ul');
     ul.innerHTML = '';
 
@@ -352,6 +373,59 @@ export default class ModelUI {
   }
 
   /**
+   * Affiche les badges de variable d'abscisse et de paramètres détectés dans un conteneur.
+   * @param {HTMLElement|null} container
+   * @param {string} xTitle
+   * @param {string[]} paramNames
+   */
+  _renderCustomPreviewTags(container, xTitle, paramNames) {
+    if (!container) return;
+    container.innerHTML = '';
+
+    const xTag = document.createElement('span');
+    xTag.className = 'tag is-success is-light';
+    xTag.textContent = `Abscisse : ${xTitle}`;
+    container.appendChild(xTag);
+
+    if (Array.isArray(paramNames) && paramNames.length > 0) {
+      const label = document.createElement('span');
+      label.className = 'is-size-7 has-text-grey';
+      label.textContent = paramNames.length > 1 ? 'Paramètres :' : 'Paramètre :';
+      container.appendChild(label);
+
+      paramNames.forEach(name => {
+        const tag = document.createElement('span');
+        tag.className = 'tag is-info is-light';
+        tag.textContent = name;
+        container.appendChild(tag);
+      });
+    }
+  }
+
+  /**
+   * Compte le nombre de points (x, y) valides pour un couple de courbes dans un intervalle optionnel.
+   * @param {Array} xCurve
+   * @param {Array} yCurve
+   * @param {number|null} [minX=null]
+   * @param {number|null} [maxX=null]
+   * @returns {number}
+   */
+  _countValidPoints(xCurve, yCurve, minX = null, maxX = null) {
+    if (!xCurve || !yCurve) return 0;
+    const len = Math.min(xCurve.length, yCurve.length);
+    let count = 0;
+    for (let i = 0; i < len; i++) {
+      const numX = parseCellValue(xCurve[i]);
+      const numY = parseCellValue(yCurve[i]);
+      if (numX === null || numY === null) continue;
+      if (minX !== null && numX < minX) continue;
+      if (maxX !== null && numX > maxX) continue;
+      count++;
+    }
+    return count;
+  }
+
+  /**
    * Ouvre la modale d'édition pour un modèle donné.
    * @param {Object} model - Le modèle à éditer.
    */
@@ -407,6 +481,41 @@ export default class ModelUI {
     borneDebutInput.placeholder = `Min: ${formatNumber(minX, 4)}`;
     borneFinInput.placeholder = `Max: ${formatNumber(maxX, 4)}`;
 
+    // Gestion de la section d'expression personnalisée dans la modale d'édition
+    const customSection = $('#model-edit-custom-expression-section');
+    const customLhsPrefix = $('#model-edit-custom-lhs-prefix');
+    const customExprInput = $('#model-edit-custom-expression-input');
+    const customErrorEl = $('#model-edit-custom-error');
+    const customTagsEl = $('#model-edit-custom-tags');
+    const isCustomModel = model.type === 'custom';
+    const initialCustomExpr = isCustomModel ? (model.customExpression || '') : '';
+
+    if (customSection && customSection.classList) {
+      if (isCustomModel) {
+        customSection.classList.remove('is-hidden');
+      } else {
+        customSection.classList.add('is-hidden');
+      }
+    }
+    if (customLhsPrefix) {
+      customLhsPrefix.textContent = `${model.y?.title || 'y'} =`;
+    }
+    if (customExprInput) {
+      customExprInput.value = initialCustomExpr;
+      customExprInput.classList?.remove?.('is-danger');
+    }
+    if (customErrorEl) {
+      customErrorEl.textContent = '';
+      customErrorEl.classList?.add?.('is-hidden');
+    }
+    if (customTagsEl) {
+      if (isCustomModel) {
+        this._renderCustomPreviewTags(customTagsEl, model.x?.title || 'x', model.parameters.map(p => p.name));
+      } else {
+        customTagsEl.innerHTML = '';
+      }
+    }
+
     // Déclaration de la variable parametersContainer ici pour qu'elle soit accessible
     const parametersContainer = $('#model-edit-parameters-container');
     parametersContainer.innerHTML = '';
@@ -444,6 +553,39 @@ export default class ModelUI {
       `;
       parametersContainer.appendChild(field);
     });
+
+    if (isCustomModel && customExprInput) {
+      customExprInput.oninput = () => {
+        const raw = (customExprInput.value || '').trim();
+        const exprChanged = raw !== initialCustomExpr;
+        const nameInputs = parametersContainer.querySelectorAll('input[data-old-name]');
+        nameInputs.forEach(inp => {
+          inp.disabled = exprChanged;
+        });
+
+        // Retire l'état d'erreur visuel dès que l'utilisateur modifie sa saisie
+        customExprInput.classList?.remove?.('is-danger');
+        if (customErrorEl) {
+          customErrorEl.textContent = '';
+          customErrorEl.classList?.add?.('is-hidden');
+        }
+
+        const parsed = parseCustomModelExpression(raw, {
+          xTitle: model.x?.title,
+          yTitle: model.y?.title,
+          symbolValidator: this.ui.app?.symbolValidator,
+          ignoreSymbols: model.parameters.map(p => p.name)
+        });
+
+        if (parsed.isValid) {
+          this._renderCustomPreviewTags(customTagsEl, model.x?.title || 'x', parsed.paramNames);
+        } else {
+          if (customTagsEl) customTagsEl.innerHTML = '';
+        }
+      };
+    } else if (customExprInput) {
+      customExprInput.oninput = null;
+    }
 
     // Gère l'activation/désactivation des champs de bornes
     borneToutCheckbox.onchange = () => {
@@ -519,7 +661,7 @@ export default class ModelUI {
         newBorneFin = newBorneFinStr === '' ? null : parseFloat(newBorneFinStr.replace(',', '.'));
       }
 
-      // Validation : s'il y a des bornes, on vérifie qu'il y a au moins 2 points dans l'intervalle
+      // Validation : s'il y a des bornes, on vérifie qu'il y a assez de points dans l'intervalle
       const pointsDansIntervalle = model.x.filter(val => {
         if (val === null || !isFinite(val)) return false;
         const estApresDebut = (newBorneDebut === null) || (val >= newBorneDebut);
@@ -527,43 +669,46 @@ export default class ModelUI {
         return estApresDebut && estAvantFin;
       }).length;
 
-      if (pointsDansIntervalle < 2) {
+      const ignoreList = model.parameters.map(p => p.name);
+      const editedCustomExprRaw = (isCustomModel && customExprInput)
+        ? (customExprInput.value || '').trim()
+        : initialCustomExpr;
+      const customExprChanged = isCustomModel && editedCustomExprRaw !== initialCustomExpr;
+      let parsedEditedCustom = null;
+
+      if (customExprChanged) {
+        parsedEditedCustom = parseCustomModelExpression(editedCustomExprRaw, {
+          xTitle: model.x?.title,
+          yTitle: model.y?.title,
+          symbolValidator: this.ui.app?.symbolValidator,
+          ignoreSymbols: ignoreList
+        });
+
+        if (!parsedEditedCustom.isValid) {
+          customExprInput?.classList?.add?.('is-danger');
+          if (customErrorEl) {
+            customErrorEl.textContent = parsedEditedCustom.error || 'Expression de modèle invalide.';
+            customErrorEl.classList?.remove?.('is-hidden');
+          }
+          showToast(parsedEditedCustom.error || 'Expression de modèle invalide.', "is-danger");
+          return;
+        }
+      }
+
+      const requiredPoints = customExprChanged
+        ? Math.max(2, parsedEditedCustom.paramNames.length)
+        : (isCustomModel ? Math.max(2, model.parameters.length) : 2);
+
+      if (pointsDansIntervalle < requiredPoints) {
         showToast("L'intervalle de calcul sélectionné ne contient pas assez de points pour réaliser une modélisation.", "is-warning");
         return; // On arrête la sauvegarde sans fermer la modale ni muter le modèle
       }
 
       const inputs = parametersContainer.querySelectorAll('input[data-old-name]');
-
-      // Collecte tous les nouveaux noms et vérifie les doublons internes
-      const newNamesSet = new Set();
-      for (const input of inputs) {
-        const newName = input.value.trim();
-        if (newNamesSet.has(newName)) {
-          showToast(`Le nom "${newName}" est utilisé plusieurs fois dans ce modèle.`, "is-warning");
-          return; // Arrête la sauvegarde
-        }
-        newNamesSet.add(newName);
-      }
-
-      // Valide chaque nouveau nom avec le SymbolValidator
-      const ignoreList = model.parameters.map(p => p.name);
       const newParamNames = {}; // Fait correspondre les anciens noms aux nouveaux
       const newParamUnits = {}; // Fait correspondre les anciens noms aux nouvelles unités
 
-      for (const input of inputs) {
-        const oldName = input.dataset.oldName;
-        const newName = input.value.trim();
-
-        // On passe la liste des anciens noms pour permettre le renommage
-        const validationResult = this.ui.app.symbolValidator.validate(newName, { ignoreList });
-
-        if (!validationResult.isValid) {
-          showToast(validationResult.message, "is-danger");
-          return; // Arrête la sauvegarde
-        }
-
-        newParamNames[oldName] = newName;
-
+      const findUnitFor = (oldName, input) => {
         let unitInput = null;
         if (typeof parametersContainer.querySelector === 'function') {
           unitInput = parametersContainer.querySelector(`input[data-unit-for="${oldName}"]`);
@@ -580,11 +725,44 @@ export default class ModelUI {
         if (!unitInput && typeof input.closest === 'function') {
           unitInput = input.closest('.field.is-horizontal')?.querySelector?.('input[data-unit-for]');
         }
-
         if (unitInput) {
-          newParamUnits[oldName] = unitInput.value.trim();
-        } else {
-          newParamUnits[oldName] = this.ui.data.parameters[oldName]?.unit ?? '';
+          return unitInput.value.trim();
+        }
+        return this.ui.data.parameters[oldName]?.unit ?? '';
+      };
+
+      if (!customExprChanged) {
+        // Collecte tous les nouveaux noms et vérifie les doublons internes
+        const newNamesSet = new Set();
+        for (const input of inputs) {
+          const newName = input.value.trim();
+          if (newNamesSet.has(newName)) {
+            showToast(`Le nom "${newName}" est utilisé plusieurs fois dans ce modèle.`, "is-warning");
+            return; // Arrête la sauvegarde
+          }
+          newNamesSet.add(newName);
+        }
+
+        // Valide chaque nouveau nom avec le SymbolValidator
+        for (const input of inputs) {
+          const oldName = input.dataset.oldName;
+          const newName = input.value.trim();
+
+          // On passe la liste des anciens noms pour permettre le renommage
+          const validationResult = this.ui.app.symbolValidator.validate(newName, { ignoreList });
+
+          if (!validationResult.isValid) {
+            showToast(validationResult.message, "is-danger");
+            return; // Arrête la sauvegarde
+          }
+
+          newParamNames[oldName] = newName;
+          newParamUnits[oldName] = findUnitFor(oldName, input);
+        }
+      } else {
+        for (const input of inputs) {
+          const oldName = input.dataset.oldName;
+          newParamUnits[oldName] = findUnitFor(oldName, input);
         }
       }
 
@@ -604,13 +782,33 @@ export default class ModelUI {
         model.minX = newBorneDebut;
         model.maxX = newBorneFin;
 
-        {
+        if (customExprChanged) {
+          // Conserve les unités saisies pour les paramètres conservant leur nom
+          model.parameters.forEach(param => {
+            if (newParamUnits[param.name] !== undefined) {
+              if (newParamUnits[param.name]) {
+                param.unit = newParamUnits[param.name];
+              } else {
+                delete param.unit;
+              }
+            }
+          });
+          model.setCustomExpression(parsedEditedCustom.expression, {
+            symbolValidator: this.ui.app?.symbolValidator,
+            ignoreSymbols: ignoreList
+          });
+          await model.fit();
+        } else {
           const updatedParams = {};
+          const renameMap = {};
+          let hasParamRename = false;
           model.parameters.forEach(param => {
             const oldName = param.name;
             const newName = newParamNames[oldName] || oldName;
             if (oldName !== newName) {
               delete this.ui.data.parameters[oldName];
+              renameMap[oldName] = newName;
+              hasParamRename = true;
             }
             param.name = newName;
             const newUnit = newParamUnits[oldName] !== undefined
@@ -625,10 +823,15 @@ export default class ModelUI {
           });
 
           Object.assign(this.ui.data.parameters, updatedParams);
-        }
 
-        if (boundsChanged) {
-          await model.fit();
+          if (isCustomModel && hasParamRename && model.customExpression) {
+            model.customExpression = replaceVariablesInExpression(model.customExpression, renameMap);
+            model.compileCustomExpression();
+          }
+
+          if (boundsChanged) {
+            await model.fit();
+          }
         }
 
         const series = this.ui.grapher.chart.get(`model-${model.id}`);
@@ -721,14 +924,168 @@ export default class ModelUI {
     const addModelConfirmButton = $('#add-model-confirm-button');
     const noCurveMessage = $('#no-curve-to-model-message');
 
+    const predefinedTab = $('#model-tab-predefined');
+    const customTab = $('#model-tab-custom');
+    const predefinedPanel = $('#model-predefined-panel');
+    const customPanel = $('#model-custom-panel');
+    const customLhsPrefix = $('#custom-model-lhs-prefix');
+    const customExprInput = $('#custom-model-expression-input');
+    const customErrorEl = $('#custom-model-error');
+    const customPreviewEl = $('#custom-model-preview');
+    const customPreviewEqEl = $('#custom-model-preview-equation');
+    const customPreviewTagsEl = $('#custom-model-preview-tags');
+
     let selectedModelType = null;
+    let activeTab = 'predefined';
+    let customValidationState = { isValid: false, expression: '', paramNames: [], error: null };
 
     // Met à jour l'état du bouton de confirmation
     const updateConfirmButtonState = () => {
       const isCurveSelected = modelCurveSelect.value !== '';
-      const isModelTypeSelected = selectedModelType !== null;
-      addModelConfirmButton.disabled = !(isCurveSelected && isModelTypeSelected);
+      if (activeTab === 'custom') {
+        const hasExpressionText = Boolean(customExprInput && (customExprInput.value || '').trim() !== '');
+        addModelConfirmButton.disabled = !(isCurveSelected && hasExpressionText);
+      } else {
+        const isModelTypeSelected = selectedModelType !== null;
+        addModelConfirmButton.disabled = !(isCurveSelected && isModelTypeSelected);
+      }
     };
+
+    const updateCustomModelContext = () => {
+      const xTitle = this.ui.grapher.currentXCurve || 'x';
+      const yTitle = modelCurveSelect.value || 'y';
+      if (customLhsPrefix) {
+        customLhsPrefix.textContent = `${yTitle} =`;
+      }
+      if (customExprInput) {
+        customExprInput.placeholder = `Ex : a*${xTitle} + b  ou  k*${xTitle}²`;
+      }
+    };
+
+    const clearCustomErrorUI = () => {
+      customExprInput?.classList?.remove?.('is-danger');
+      customErrorEl?.classList?.add?.('is-hidden');
+      if (customErrorEl) customErrorEl.textContent = '';
+    };
+
+    const showCustomErrorUI = (message) => {
+      customExprInput?.classList?.add?.('is-danger');
+      if (customErrorEl) {
+        customErrorEl.textContent = message || 'Expression invalide.';
+        customErrorEl.classList?.remove?.('is-hidden');
+      }
+      customPreviewEl?.classList?.add?.('is-hidden');
+    };
+
+    const validateCustomModelInput = ({ showErrors = false } = {}) => {
+      const xTitle = this.ui.grapher.currentXCurve;
+      const yTitle = modelCurveSelect.value;
+      const raw = customExprInput ? (customExprInput.value || '') : '';
+
+      if (!raw.trim()) {
+        customValidationState = { isValid: false, expression: '', paramNames: [], error: 'Veuillez saisir une expression mathématique.' };
+        if (showErrors) {
+          showCustomErrorUI(customValidationState.error);
+        } else {
+          clearCustomErrorUI();
+          customPreviewEl?.classList?.add?.('is-hidden');
+        }
+        updateConfirmButtonState();
+        return;
+      }
+
+      if (!xTitle || !yTitle) {
+        customValidationState = { isValid: false, expression: '', paramNames: [], error: 'Veuillez sélectionner une courbe à modéliser.' };
+        if (showErrors) {
+          showCustomErrorUI(customValidationState.error);
+        } else {
+          clearCustomErrorUI();
+          customPreviewEl?.classList?.add?.('is-hidden');
+        }
+        updateConfirmButtonState();
+        return;
+      }
+
+      const parsed = parseCustomModelExpression(raw, {
+        xTitle,
+        yTitle,
+        symbolValidator: this.ui.app?.symbolValidator
+      });
+
+      if (!parsed.isValid) {
+        customValidationState = parsed;
+        if (showErrors) {
+          showCustomErrorUI(parsed.error);
+        } else {
+          clearCustomErrorUI();
+          customPreviewEl?.classList?.add?.('is-hidden');
+        }
+        updateConfirmButtonState();
+        return;
+      }
+
+      const xCurve = this.ui.data?.getCurveByTitle?.(xTitle);
+      const yCurve = this.ui.data?.getCurveByTitle?.(yTitle);
+      const validPoints = this._countValidPoints(xCurve, yCurve);
+      const requiredPoints = Math.max(2, parsed.paramNames.length);
+      if (xCurve && yCurve && validPoints < requiredPoints) {
+        const errMsg = `Pas assez de points valides (${validPoints}) pour ajuster ${parsed.paramNames.length} paramètre(s).`;
+        customValidationState = { ...parsed, isValid: false, error: errMsg };
+        if (showErrors) {
+          showCustomErrorUI(errMsg);
+        } else {
+          clearCustomErrorUI();
+          customPreviewEl?.classList?.add?.('is-hidden');
+        }
+        updateConfirmButtonState();
+        return;
+      }
+
+      customValidationState = parsed;
+      clearCustomErrorUI();
+
+      if (customPreviewEqEl) {
+        customPreviewEqEl.innerHTML = formatCustomEquationHTML(yTitle, parsed.expression);
+      }
+      this._renderCustomPreviewTags(customPreviewTagsEl, xTitle, parsed.paramNames);
+      customPreviewEl?.classList?.remove?.('is-hidden');
+
+      updateConfirmButtonState();
+    };
+
+    const setActiveTab = (tab) => {
+      activeTab = tab === 'custom' ? 'custom' : 'predefined';
+      const isCustom = activeTab === 'custom';
+
+      // Synchronise la hauteur minimale du panneau personnalisé sur celle du panneau prédéfini pour éviter tout saut visuel
+      if (isCustom && predefinedPanel && customPanel && !predefinedPanel.classList?.contains?.('is-hidden')) {
+        const predefinedHeight = predefinedPanel.offsetHeight;
+        if (typeof predefinedHeight === 'number' && predefinedHeight > 0 && customPanel.style) {
+          customPanel.style.minHeight = `${predefinedHeight}px`;
+        }
+      }
+
+      predefinedTab?.classList?.toggle?.('is-active', !isCustom);
+      customTab?.classList?.toggle?.('is-active', isCustom);
+
+      predefinedTab?.setAttribute?.('aria-selected', String(!isCustom));
+      customTab?.setAttribute?.('aria-selected', String(isCustom));
+
+      predefinedPanel?.classList?.toggle?.('is-hidden', isCustom);
+      customPanel?.classList?.toggle?.('is-hidden', !isCustom);
+
+      if (isCustom) {
+        updateCustomModelContext();
+        validateCustomModelInput({ showErrors: false });
+        customExprInput?.focus?.();
+      } else {
+        updateConfirmButtonState();
+      }
+    };
+
+    predefinedTab?.addEventListener?.('click', () => setActiveTab('predefined'));
+    customTab?.addEventListener?.('click', () => setActiveTab('custom'));
+    customExprInput?.addEventListener?.('input', () => validateCustomModelInput({ showErrors: false }));
 
     let openAddModelModal = () => {
       let availableCurvesCount = 0;
@@ -760,11 +1117,21 @@ export default class ModelUI {
         noCurveMessage.classList.add('is-hidden');
       }
 
-      // Réinitialise la sélection de tous les modèles
+      // Réinitialise la sélection de tous les modèles et l'onglet personnalisé
       addModelModal.querySelectorAll('.model-type-item').forEach(item => {
         item.classList.remove('is-active', 'has-background-primary-light');
       });
       selectedModelType = null;
+      if (customExprInput) {
+        customExprInput.value = '';
+        customExprInput.classList?.remove?.('is-danger');
+      }
+      customValidationState = { isValid: false, expression: '', paramNames: [], error: null };
+      customErrorEl?.classList?.add?.('is-hidden');
+      if (customErrorEl) customErrorEl.textContent = '';
+      customPreviewEl?.classList?.add?.('is-hidden');
+      updateCustomModelContext();
+      setActiveTab('predefined');
 
       // Met à jour l'état du bouton de confirmation
       updateConfirmButtonState();
@@ -807,7 +1174,12 @@ export default class ModelUI {
      * Gère la sélection d'une courbe dans la modale.
      */
     modelCurveSelect.addEventListener('change', () => {
-      updateConfirmButtonState();
+      updateCustomModelContext();
+      if (activeTab === 'custom') {
+        validateCustomModelInput();
+      } else {
+        updateConfirmButtonState();
+      }
     });
 
     /**
@@ -833,6 +1205,32 @@ export default class ModelUI {
      */
     addModelConfirmButton.addEventListener('click', async () => {
       const curveToModel = $('#model-curve-select').value;
+
+      if (activeTab === 'custom') {
+        validateCustomModelInput({ showErrors: true });
+        if (!curveToModel || !customValidationState.isValid) {
+          return;
+        }
+
+        this.ui.common.modalManager.closeAllModals();
+        this.ui.grapher.showLoading('Calcul du modèle en cours...', 500, true);
+
+        try {
+          const model = await this.ui.app.addModel(
+            this.ui.grapher.currentXCurve,
+            curveToModel,
+            'custom',
+            { customExpression: customValidationState.expression }
+          );
+          this.ui.createModelPanel(model.id);
+        } catch (error) {
+          console.error("Échec de la modélisation :", error);
+          showToast(`Le calcul n'a pas pu aboutir : ${error.message}`, "is-warning");
+        } finally {
+          this.ui.grapher.hideLoading();
+        }
+        return;
+      }
 
       if (curveToModel && selectedModelType) {
         // Fermeture de la modale
@@ -881,13 +1279,8 @@ export default class ModelUI {
     const article = panelClone.querySelector('article');
     article.dataset.modelId = model.id;
 
-    // Appliquer la couleur du modèle à l'en-tête et à la bordure de l'article
-    const header = article.querySelector('.message-header');
-    if (header) {
-      header.style.backgroundColor = model.color;
-      header.style.color = getContrastingTextColor(model.color);
-    }
-    article.style.border = `1px solid ${model.color}`;
+    // Appliquer la teinte douce du modèle à la carte
+    this._applyModelCardColor(article, model.color);
 
     const modelTitleText = `${model.y.title} = f(${model.x.title})`;
     const titleEl = panelClone.querySelector('.model-title');

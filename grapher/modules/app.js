@@ -1,4 +1,5 @@
 import IOManager, { updateFormulasReferences, updateFormulaUnit } from './ioManager.js';
+import { replaceVariablesInExpression } from './io/formulaUtils.js';
 import { stripInlineComment } from './calculation.js';
 import { showToast } from '../../common/common.js';
 import SymbolValidator from './symbolValidator.js';
@@ -100,8 +101,16 @@ export default class App {
 
     // Mettre à jour les modèles qui utilisent cette courbe
     this.data.models.forEach(model => {
-        if (model.x.title === oldTitle) model.x.title = newTitle;
-        if (model.y.title === oldTitle) model.y.title = newTitle;
+        if (model.x === curve || model.x.title === oldTitle) {
+          model.x.title = newTitle;
+          if (model.type === 'custom' && model.customExpression && oldTitle !== newTitle) {
+            model.customExpression = replaceVariablesInExpression(model.customExpression, { [oldTitle]: newTitle });
+            if (typeof model.compileCustomExpression === 'function') {
+              model.compileCustomExpression();
+            }
+          }
+        }
+        if (model.y === curve || model.y.title === oldTitle) model.y.title = newTitle;
     });
 
     // Mettre à jour les annotations associées à cette courbe
@@ -226,8 +235,13 @@ export default class App {
     }
   }
 
-  async addModel(x, y, type) {
-    let model = await this.data.addModel(x, y, type);
+  async addModel(x, y, type, options) {
+    const modelOptions = type === 'custom'
+      ? { ...(options || {}), symbolValidator: this.symbolValidator }
+      : options;
+    let model = modelOptions !== undefined
+      ? await this.data.addModel(x, y, type, modelOptions)
+      : await this.data.addModel(x, y, type);
 
     if (model) {
       this.grapher.addModelSeries(model);

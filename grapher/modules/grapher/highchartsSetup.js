@@ -7,7 +7,29 @@ import {
 } from './axisFormatting.js';
 
 export const ANIMATION_FLAG = false; // Désactiver les animations pour de meilleures performances
-export const PADDING = 0.02; // 2% de padding pour le zoom auto
+export const PADDING = 0.02; // 2% de padding de base pour le zoom auto (côtés sans flèche)
+export const PADDING_MAX_X = 0.03; // 3% de padding minimal côté flèche X (droite)
+export const PADDING_MAX_Y = 0.06; // 6% de padding minimal côté flèche Y (haut)
+export const ARROW_CLEARANCE_PX = 24; // Dégagement minimal en px côté flèche (flèche 10px + marqueur + marge)
+const MAX_ARROW_PADDING_RATIO = 0.2;
+
+/**
+ * Calcule le ratio de padding à appliquer sur une borne d'axe afin de garantir
+ * à la fois une marge proportionnelle minimale et un dégagement en pixels suffisant
+ * (notamment pour éviter qu'un point extrême ne passe sous la flèche d'un axe).
+ * @param {number} baseRatio - Ratio proportionnel minimal (ex. 0.06 pour 6%).
+ * @param {number} [axisLength] - Longueur utile de l'axe en pixels (plotWidth ou plotHeight).
+ * @param {number} [minPixels=0] - Dégagement minimal souhaité en pixels.
+ * @param {number} [otherSideRatio=0] - Ratio de padding appliqué sur l'autre borne du même axe.
+ * @returns {number}
+ */
+export function computeAutoZoomPaddingRatio(baseRatio, axisLength, minPixels = 0, otherSideRatio = 0) {
+  if (!Number.isFinite(axisLength) || axisLength <= minPixels || minPixels <= 0) {
+    return baseRatio;
+  }
+  const pixelRatio = (minPixels * (1 + otherSideRatio)) / (axisLength - minPixels);
+  return Math.min(MAX_ARROW_PADDING_RATIO, Math.max(baseRatio, pixelRatio));
+}
 export const ZERO_PLOT_LINE = {
   id: 'zero-line',
   value: 0,
@@ -147,25 +169,47 @@ export function installHighchartsPatches(H) {
           let finalMin;
           let finalMax;
 
+          const axisLength = (Number.isFinite(this.len) && this.len > 0)
+            ? this.len
+            : (isXAxis ? chart.plotWidth : chart.plotHeight);
+          const baseMaxPadding = isXAxis ? PADDING_MAX_X : PADDING_MAX_Y;
+          let appliedMaxPadding = null;
+          let otherSidePadding = 0;
+
           if (includeOrigin) {
             if (globalDataMin >= 0) {
               finalMin = 0;
               const range = globalDataMax - 0;
-              finalMax = range > 0 ? globalDataMax + range * PADDING : 1;
+              const maxPadding = computeAutoZoomPaddingRatio(baseMaxPadding, axisLength, ARROW_CLEARANCE_PX, 0);
+              finalMax = range > 0 ? globalDataMax + range * maxPadding : 1;
+              if (range > 0 && maxIsAuto) {
+                appliedMaxPadding = maxPadding;
+                otherSidePadding = 0;
+              }
             } else if (globalDataMax <= 0) {
               finalMax = 0;
               const range = 0 - globalDataMin;
               finalMin = range > 0 ? globalDataMin - range * PADDING : -1;
             } else {
               const range = globalDataMax - globalDataMin;
+              const maxPadding = computeAutoZoomPaddingRatio(baseMaxPadding, axisLength, ARROW_CLEARANCE_PX, PADDING);
               finalMin = globalDataMin - range * PADDING;
-              finalMax = globalDataMax + range * PADDING;
+              finalMax = globalDataMax + range * maxPadding;
+              if (maxIsAuto) {
+                appliedMaxPadding = maxPadding;
+                otherSidePadding = minIsAuto ? PADDING : 0;
+              }
             }
           } else {
             const range = globalDataMax - globalDataMin;
             if (range > 0) {
+              const maxPadding = computeAutoZoomPaddingRatio(baseMaxPadding, axisLength, ARROW_CLEARANCE_PX, PADDING);
               finalMin = globalDataMin - range * PADDING;
-              finalMax = globalDataMax + range * PADDING;
+              finalMax = globalDataMax + range * maxPadding;
+              if (maxIsAuto) {
+                appliedMaxPadding = maxPadding;
+                otherSidePadding = minIsAuto ? PADDING : 0;
+              }
             } else {
               finalMin = globalDataMin - 1;
               finalMax = globalDataMax + 1;
@@ -183,11 +227,16 @@ export function installHighchartsPatches(H) {
             }
           }
 
+          this._lastAutoPadding = appliedMaxPadding !== null
+            ? { ratio: appliedMaxPadding, otherSide: otherSidePadding, baseRatio: baseMaxPadding }
+            : null;
           proceed.call(this, targetMin, targetMax, redraw, animation, eventArgs);
         } else {
+          this._lastAutoPadding = null;
           proceed.call(this, minIsAuto ? null : newMin, maxIsAuto ? null : newMax, redraw, animation, eventArgs);
         }
       } else {
+        this._lastAutoPadding = null;
         proceed.call(this, newMin, newMax, redraw, animation, eventArgs);
       }
     });

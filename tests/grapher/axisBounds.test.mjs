@@ -115,8 +115,8 @@ describe('Grapher - Bornes numériques des axes (parse, format, setAxisBounds, p
       assert.ok(yAxis.min < -10, `yAxis.min (${yAxis.min}) doit être strictement inférieur à yMax`);
     });
 
-    it('réinitialise le zoom lorsque toutes les bornes sont null et masque le bouton Zoom auto', () => {
-      const classes = new Set();
+    it('réinitialise le zoom lorsque toutes les bornes sont null et désactive la mise en évidence du bouton Auto', () => {
+      const classes = new Set(['is-white']);
       global.__querySelectorOverride = (sel) => {
         if (sel === '#auto-zoom-button') {
           return {
@@ -135,11 +135,17 @@ describe('Grapher - Bornes numériques des axes (parse, format, setAxisBounds, p
       };
 
       grapher.setAxisBounds({ xMin: 5, xMax: 25, yMin: 0, yMax: 20 });
-      assert.equal(classes.has('is-hidden'), false, 'Zoom auto doit être visible quand des bornes manuelles sont actives');
+      assert.equal(classes.has('is-hidden'), false, 'Auto doit toujours rester visible');
+      assert.equal(classes.has('is-info'), true, 'Auto doit être mis en évidence quand des bornes manuelles sont actives');
+      assert.equal(classes.has('is-light'), true);
+      assert.equal(classes.has('is-white'), false);
 
       grapher.setAxisBounds({ xMin: null, xMax: null, yMin: null, yMax: null });
       assert.equal(grapher.hasUserZoom, false);
-      assert.equal(classes.has('is-hidden'), true, 'Zoom auto doit être masqué après réinitialisation');
+      assert.equal(classes.has('is-hidden'), false, 'Auto doit toujours rester visible après réinitialisation');
+      assert.equal(classes.has('is-info'), false, 'Auto ne doit plus être mis en évidence après réinitialisation');
+      assert.equal(classes.has('is-light'), false);
+      assert.equal(classes.has('is-white'), true);
       assert.equal(xAxis.min, 0);
       assert.equal(yAxis.min, 0);
     });

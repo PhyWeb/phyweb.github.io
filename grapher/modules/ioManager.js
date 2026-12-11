@@ -274,7 +274,12 @@ export default class IOManager {
       const yNow = cleanGraphY.filter(t => existingTitles.includes(t));
       this.app.grapher.updateChart();
       this.app.grapher.reorderLegendByVisibility();
-      if (yNow.length) this.app.grapher.setVisibilityFromList(yNow);
+      if (yNow.length) {
+        this.app.grapher.setVisibilityFromList(yNow);
+        if (!this.app.grapher.hasUserZoom) {
+          this.app.grapher.resetZoom?.(true);
+        }
+      }
 
       // Y à activer plus tard (courbes calculées absentes pour l'instant)
       this.app.pendingRW3 = {

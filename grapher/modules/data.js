@@ -99,10 +99,10 @@ export default class Data {
     });
   }
 
-  async addModel(xName, yName, type) {
+  async addModel(xName, yName, type, options = {}) {
     let x = this.getCurveByTitle(xName);
     let y = this.getCurveByTitle(yName);
-    let model = new Model(x, y, type, this, y.color, true, 2, "Dash");
+    let model = new Model(x, y, type, this, y.color, true, 2, "Dash", options);
     model.visible = true;
     await model.fit();
     this.models.push(model);

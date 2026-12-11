@@ -98,7 +98,7 @@ describe('IOManager - Sauvegarde et Restauration des sessions .pw (v3.0)', () =>
     editorValue = '';
     autoZoomButton = {
       classList: {
-        classes: new Set(['is-hidden']),
+        classes: new Set(['is-white']),
         add(c) { this.classes.add(c); },
         remove(c) { this.classes.delete(c); },
         contains(c) { return this.classes.has(c); }
@@ -668,13 +668,17 @@ describe('IOManager - Sauvegarde et Restauration des sessions .pw (v3.0)', () =>
       await ioManager._processPWState(state);
 
       assert.equal(app.grapher.hasUserZoom, true, 'hasUserZoom doit être vrai si au moins une borne est définie');
-      assert.equal(autoZoomButton.classList.contains('is-hidden'), false, 'Le bouton Zoom auto doit être visible');
+      assert.equal(autoZoomButton.classList.contains('is-info'), true, 'Le bouton Auto doit être mis en évidence');
+      assert.equal(autoZoomButton.classList.contains('is-light'), true);
+      assert.equal(autoZoomButton.classList.contains('is-white'), false);
       assert.equal(xAxis.userMax, 5.5);
     });
 
-    it('doit cacher le bouton zoom auto si aucun zoom manuel n\'est présent dans le fichier', async () => {
-      // Bouton visible au départ
-      autoZoomButton.classList.remove('is-hidden');
+    it('doit laisser le bouton Auto en état neutre si aucun zoom manuel n\'est présent dans le fichier', async () => {
+      // Bouton mis en évidence au départ
+      autoZoomButton.classList.add('is-info');
+      autoZoomButton.classList.add('is-light');
+      autoZoomButton.classList.remove('is-white');
 
       const state = {
         version: '3.0',
@@ -696,7 +700,9 @@ describe('IOManager - Sauvegarde et Restauration des sessions .pw (v3.0)', () =>
       await ioManager._processPWState(state);
 
       assert.equal(app.grapher.hasUserZoom, false);
-      assert.equal(autoZoomButton.classList.contains('is-hidden'), true, 'Le bouton Zoom auto doit être masqué');
+      assert.equal(autoZoomButton.classList.contains('is-info'), false, 'Le bouton Auto ne doit plus être mis en évidence');
+      assert.equal(autoZoomButton.classList.contains('is-light'), false);
+      assert.equal(autoZoomButton.classList.contains('is-white'), true);
     });
 
     it('doit afficher les courbes par repli sur curves[0].title si state.grapher est absent ou null', async () => {

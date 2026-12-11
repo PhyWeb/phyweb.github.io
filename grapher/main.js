@@ -56,10 +56,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Gestion du redimensionnement de la fenêtre
+  let autoZoomResizeTimer = null;
   function resize(){
     let newHeight = $("#table-container").offsetHeight;
     spreadsheet.hot.updateSettings({ height: newHeight })
     grapher.chart.reflow();
+    clearTimeout(autoZoomResizeTimer);
+    autoZoomResizeTimer = setTimeout(() => {
+      grapher.refreshAutoZoomIfNeeded?.();
+    }, 150);
   }
 
   // Ajustement initial des dimensions
