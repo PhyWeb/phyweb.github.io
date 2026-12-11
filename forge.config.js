@@ -38,7 +38,7 @@ module.exports = {
       config: {
         artifactName: 'phyweb.exe',
         icon: './assets/icons/phyweb.png',
-        compression: 'store',
+        compression: 'normal',
         portable: {
           useZip: true
         }
