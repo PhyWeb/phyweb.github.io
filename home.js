@@ -55,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Gestion de l'installation PWA (Chrome / Edge / Android / ChromeOS)
   let deferredInstallPrompt = null;
+  let isStoreAppInstalled = false;
   const pwaInstallBtn = document.getElementById('pwa-install-button');
   const pwaInstallHint = document.getElementById('pwa-install-hint');
   const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
@@ -65,8 +66,28 @@ document.addEventListener('DOMContentLoaded', () => {
     pwaInstallHint.innerHTML = 'Sur iPad / iPhone (Safari) : touchez le bouton <strong>Partager</strong> puis <strong>« Sur l\'écran d\'accueil »</strong>.';
   }
 
+  // Détecte si l'application Microsoft Store est déjà installée sur ce PC Windows
+  if (!window.electronAPI && typeof navigator.getInstalledRelatedApps === 'function') {
+    navigator.getInstalledRelatedApps().then((relatedApps) => {
+      const hasStoreApp = Array.isArray(relatedApps) && relatedApps.some(
+        (app) => app.platform === 'windows' && String(app.id || '').startsWith('PhyWeb.PhyWeb_drg11535729nw')
+      );
+      if (hasStoreApp) {
+        isStoreAppInstalled = true;
+        deferredInstallPrompt = null;
+        if (pwaTabBtn) pwaTabBtn.classList.add('is-hidden');
+        if (pwaInstallBtn) pwaInstallBtn.classList.add('is-hidden');
+        if (pwaInstallHint) {
+          pwaInstallHint.textContent = 'PhyWeb est déjà installé via le Microsoft Store sur cet ordinateur.';
+          pwaInstallHint.classList.remove('is-hidden');
+        }
+      }
+    }).catch(() => {});
+  }
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
+    if (isStoreAppInstalled) return;
     deferredInstallPrompt = event;
     if (pwaInstallBtn) pwaInstallBtn.classList.remove('is-hidden');
     if (pwaInstallHint) pwaInstallHint.classList.add('is-hidden');

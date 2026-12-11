@@ -15,5 +15,13 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "windows",
+      "id": "PhyWeb.PhyWeb_drg11535729nw!PhyWeb",
+      "url": "ms-windows-store://pdp/?ProductId=9n7j35642kv5"
+    }
   ]
 }

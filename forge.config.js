@@ -32,6 +32,7 @@ module.exports = {
       /^\/sitemap\.xml$/,
       /^\/manifest\.webmanifest$/,
       /^\/sw\.js$/,
+      /^\/windows-app-web-link$/,
       /^\/appxmanifest\.xml$/,
       /^\/forge\.config\.js$/,
       /^\/assets\/splash\.bmp$/,
