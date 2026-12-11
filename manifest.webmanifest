@@ -1,0 +1,19 @@
+{
+  "name": "PhyWeb — Applications scientifiques",
+  "short_name": "PhyWeb",
+  "description": "Suite gratuite d'outils numériques pour la physique-chimie : tableur-grapheur, pointage vidéo, analyse sonore et schémas.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#0fbda3",
+  "icons": [
+    {
+      "src": "./assets/icons/phyweb.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

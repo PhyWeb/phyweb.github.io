@@ -23,6 +23,7 @@ class Common {
     cleanCurrentWebUrl();
     normalizeInternalLinks();
     initWebAnalytics();
+    registerServiceWorker();
     includeLogos();
     electronSetup();
 
@@ -157,6 +158,17 @@ export function initWebAnalytics(doc = document) {
   script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
   script.setAttribute('data-cf-beacon', JSON.stringify({ token: CLOUDFLARE_BEACON_TOKEN }));
   container.appendChild(script);
+  return true;
+}
+
+export function registerServiceWorker(win = (typeof window !== 'undefined' ? window : null)) {
+  if (!win || win.electronAPI) return false;
+  const proto = win.location?.protocol || '';
+  if (proto !== 'https:') return false;
+  const sw = win.navigator?.serviceWorker;
+  if (!sw || typeof sw.register !== 'function') return false;
+
+  sw.register('/sw.js').catch(() => {});
   return true;
 }
 

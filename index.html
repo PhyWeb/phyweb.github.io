@@ -33,6 +33,8 @@
       }
     </script>
     <link rel="icon" href="./assets/favicons/phyweb.ico" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icons/phyweb.png" />
     <link rel="stylesheet" href="./common/bulma/bulma.min.css">
     <link rel="stylesheet" href="./common/common.css">
     <link rel="stylesheet" href="home.css">
@@ -333,6 +335,12 @@
               </span>
               <span>Linux</span>
             </button>
+            <button class="button os-tab" id="pwa-tab-button" data-target="pwa-content">
+              <span class="icon">
+                <i class="fa-solid fa-globe"></i>
+              </span>
+              <span>App Web (PWA)</span>
+            </button>
           </div>
         </div>
 
@@ -362,10 +370,16 @@
         <div id="macos-content" class="os-content is-hidden">
           <article class="message mb-4">
             <div class="message-body">
-              <strong>Pas encore disponible !</strong><br>
-              La version native de PhyWeb pour MacOS n'est pas encore prête. En attendant, vous pouvez continuer à utiliser la version web !
+              <strong>Version native macOS non disponible</strong><br>
+              En attendant, vous pouvez installer PhyWeb directement en tant qu'<strong>application web hors-ligne (PWA)</strong> depuis Safari, Chrome ou Edge : démarrage instantané et aucune installation lourde !
             </div>
           </article>
+          <div class="is-flex is-justify-content-center">
+            <button type="button" class="button is-primary is-light" id="macos-to-pwa-button">
+              <span class="icon"><i class="fa-solid fa-globe"></i></span>
+              <span>Voir l'installation Application Web</span>
+            </button>
+          </div>
         </div>
         <div id="linux-content" class="os-content is-hidden">
           <article class="message mb-4">
@@ -388,6 +402,24 @@
               </span>
               <span>Fichier (.flatpak)</span>
             </a>
+          </div>
+        </div>
+        <div id="pwa-content" class="os-content is-hidden">
+          <article class="message mb-4">
+            <div class="message-body">
+              Installez PhyWeb directement depuis votre navigateur (<strong>Windows, macOS, Linux, Chromebook, iPad / Android</strong>) : léger (~5 Mo), démarrage instantané, <strong>fonctionne hors-ligne</strong> une fois mis en cache, et se met à jour automatiquement dès que vous retrouvez Internet.
+            </div>
+          </article>
+          <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">
+            <button type="button" class="button is-primary is-hidden" id="pwa-install-button" style="height: 54px;">
+              <span class="icon">
+                <i class="fa-solid fa-download"></i>
+              </span>
+              <span>Installer PhyWeb (App Web)</span>
+            </button>
+            <p class="has-text-grey is-size-6 has-text-centered" id="pwa-install-hint">
+              Ouvrez ce site avec Chrome ou Edge, puis cliquez sur l'icône d'installation dans la barre d'adresse (ou sur Safari / iPad : <strong>Partager → Sur l'écran d'accueil</strong>).
+            </p>
           </div>
         </div>
 

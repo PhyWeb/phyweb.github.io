@@ -46,6 +46,57 @@ document.addEventListener('DOMContentLoaded', () => {
     switchTab(tabToSelect);
   }
 
+  // Bouton de redirection depuis l'onglet macOS vers l'onglet Application Web (PWA)
+  const macosToPwaBtn = document.getElementById('macos-to-pwa-button');
+  const pwaTabBtn = document.getElementById('pwa-tab-button');
+  if (macosToPwaBtn && pwaTabBtn) {
+    macosToPwaBtn.addEventListener('click', () => switchTab(pwaTabBtn));
+  }
+
+  // Gestion de l'installation PWA (Chrome / Edge / Android / ChromeOS)
+  let deferredInstallPrompt = null;
+  const pwaInstallBtn = document.getElementById('pwa-install-button');
+  const pwaInstallHint = document.getElementById('pwa-install-hint');
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+
+  if (isStandalone && pwaInstallHint) {
+    pwaInstallHint.textContent = 'PhyWeb est déjà installé en tant qu\'application web sur cet appareil.';
+  } else if (isIOS && pwaInstallHint) {
+    pwaInstallHint.innerHTML = 'Sur iPad / iPhone (Safari) : touchez le bouton <strong>Partager</strong> puis <strong>« Sur l\'écran d\'accueil »</strong>.';
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (pwaInstallBtn) pwaInstallBtn.classList.remove('is-hidden');
+    if (pwaInstallHint) pwaInstallHint.classList.add('is-hidden');
+  });
+
+  if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted' && pwaInstallHint) {
+          pwaInstallBtn.classList.add('is-hidden');
+          pwaInstallHint.textContent = 'PhyWeb a été installé avec succès !';
+          pwaInstallHint.classList.remove('is-hidden');
+        }
+      } catch (_) {}
+      deferredInstallPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (pwaInstallBtn) pwaInstallBtn.classList.add('is-hidden');
+    if (pwaInstallHint) {
+      pwaInstallHint.textContent = 'PhyWeb est installé en tant qu\'application web.';
+      pwaInstallHint.classList.remove('is-hidden');
+    }
+  });
+
   // Vérification discrète de mise à jour (Electron portable / Flatpak uniquement)
   if (window.electronAPI && typeof window.electronAPI.checkForUpdate === 'function') {
     window.electronAPI.checkForUpdate().then((updateInfo) => {

@@ -30,6 +30,8 @@ module.exports = {
       /^\/CNAME$/,
       /^\/robots\.txt$/,
       /^\/sitemap\.xml$/,
+      /^\/manifest\.webmanifest$/,
+      /^\/sw\.js$/,
       /^\/appxmanifest\.xml$/,
       /^\/forge\.config\.js$/,
       /^\/assets\/splash\.bmp$/,
