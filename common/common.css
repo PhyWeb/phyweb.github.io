@@ -2,7 +2,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: block;
   src: url('./assets/fonts/InterVariable.woff2') format('woff2');
 }
 
@@ -10,7 +10,7 @@
   font-family: 'Inter';
   font-style: italic;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: block;
   src: url('./assets/fonts/InterVariable-Italic.woff2') format('woff2');
 }
 
@@ -18,7 +18,7 @@
   font-family: 'InterVariable';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: block;
   src: url('./assets/fonts/InterVariable.woff2') format('woff2');
 }
 
@@ -26,7 +26,7 @@
   font-family: 'InterVariable';
   font-style: italic;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: block;
   src: url('./assets/fonts/InterVariable-Italic.woff2') format('woff2');
 }
 
