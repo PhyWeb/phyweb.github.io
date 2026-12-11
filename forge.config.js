@@ -26,6 +26,7 @@ module.exports = {
       /^\/CNAME$/,
       /^\/appxmanifest\.xml$/,
       /^\/forge\.config\.js$/,
+      /^\/assets\/splash\.bmp$/,
     ],
     icon: './assets/icons/phyweb'
   },
@@ -40,7 +41,8 @@ module.exports = {
         icon: './assets/icons/phyweb.png',
         compression: 'normal',
         portable: {
-          useZip: true
+          useZip: true,
+          splashImage: './assets/splash.bmp'
         }
       },
     },
