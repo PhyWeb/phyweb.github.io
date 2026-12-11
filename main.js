@@ -147,25 +147,30 @@ const createWindow = (winPath) => {
     windowState = { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT };
   }
 
-  // Crée la fenêtre
+  // Crée la fenêtre (masquée jusqu'au premier rendu pour éviter le flash blanc)
   const win = new BrowserWindow({
     x: windowState.x,
     y: windowState.y,
     width: windowState.width,
     height: windowState.height,
+    show: false,
+    backgroundColor: '#f5f5f5',
     frame: false,
     icon: process.windowsStore ? undefined : path.join(__dirname, 'assets/icons/phyweb.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,  
-      nodeIntegration: false,  
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
     }
   });
 
-  // Restaure l'état maximisé s'il l'était
-  if (windowState.isMaximized) {
-    win.maximize();
-  }
+  win.once('ready-to-show', () => {
+    if (windowState.isMaximized) {
+      win.maximize();
+    }
+    win.show();
+  });
 
   // Intercepte toutes les tentatives d'ouverture de nouvelles fenêtres
   win.webContents.setWindowOpenHandler((details) => {

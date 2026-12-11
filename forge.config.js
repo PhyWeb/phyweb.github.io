@@ -1,5 +1,9 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
+
+const KEEP_LOCALES = new Set(['fr.pak', 'en-US.pak']);
 
 const isCI = process.env.CI === 'true';
 
@@ -27,6 +31,8 @@ module.exports = {
       /^\/appxmanifest\.xml$/,
       /^\/forge\.config\.js$/,
       /^\/assets\/splash\.bmp$/,
+      /^\/assets\/appx(\/|$)/,
+      /^\/assets\/icons\/phyweb2\.svg$/,
     ],
     icon: './assets/icons/phyweb'
   },
@@ -99,12 +105,19 @@ module.exports = {
     )
   ],
 
-  plugins: [
-    {
-      name: '@electron-forge/plugin-auto-unpack-natives',
-      config: {},
+  hooks: {
+    packageAfterExtract: async (_config, buildPath) => {
+      const localesDir = path.join(buildPath, 'locales');
+      if (!fs.existsSync(localesDir)) return;
+      for (const file of fs.readdirSync(localesDir)) {
+        if (!KEEP_LOCALES.has(file)) {
+          fs.rmSync(path.join(localesDir, file), { force: true });
+        }
+      }
     },
+  },
 
+  plugins: [
     new FusesPlugin({
       version: FuseVersion.V1,
       [FuseV1Options.RunAsNode]: false,
