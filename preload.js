@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron/renderer')
 
 contextBridge.exposeInMainWorld('electronAPI', {
   getVersion: () => ipcRenderer.invoke('get-version'),
+  checkForUpdate: () => ipcRenderer.invoke('check-for-update'),
   close: () => ipcRenderer.send('close'),
   onCloseRequested: (callback) => {
     ipcRenderer.send('register-close-guard');

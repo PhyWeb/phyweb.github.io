@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, shell, screen, systemPreferences } = require('electron/main')
+const { app, BrowserWindow, dialog, shell, screen, systemPreferences, net } = require('electron/main')
 const { ipcMain, session } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -484,6 +484,82 @@ if (!gotTheLock) {
   });
 
   ipcMain.handle('get-version', () => app.getVersion());
+
+  let cachedUpdateResult = null;
+  let pendingUpdateCheck = null;
+
+  const isNewerSemver = (latest, current) => {
+    const parse = (v) => String(v || '').replace(/^v/i, '').split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
+    const a = parse(latest);
+    const b = parse(current);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+      const diff = (a[i] || 0) - (b[i] || 0);
+      if (diff !== 0) return diff > 0;
+    }
+    return false;
+  };
+
+  ipcMain.handle('check-for-update', async () => {
+    // Les mises à jour du Microsoft Store sont gérées automatiquement par Windows
+    if (process.windowsStore) {
+      return { hasUpdate: false };
+    }
+    if (cachedUpdateResult) return cachedUpdateResult;
+    if (pendingUpdateCheck) return pendingUpdateCheck;
+
+    const currentVersion = app.getVersion();
+    const releaseFallbackUrl = 'https://github.com/PhyWeb/phyweb.github.io/releases/latest';
+
+    pendingUpdateCheck = (async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      try {
+        const response = await net.fetch('https://api.github.com/repos/PhyWeb/phyweb.github.io/releases/latest', {
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'User-Agent': `PhyWeb/${currentVersion}`
+          },
+          signal: controller.signal
+        });
+        if (!response.ok) return { hasUpdate: false };
+        const data = await response.json();
+        const latestVersion = String(data?.tag_name || '').replace(/^v/i, '').trim();
+        if (!latestVersion || !isNewerSemver(latestVersion, currentVersion)) {
+          cachedUpdateResult = { hasUpdate: false, currentVersion, latestVersion };
+          return cachedUpdateResult;
+        }
+
+        const releaseUrl = (typeof data?.html_url === 'string' && data.html_url.startsWith('https://github.com/'))
+          ? data.html_url
+          : releaseFallbackUrl;
+
+        let downloadUrl = releaseUrl;
+        if (process.platform === 'win32') {
+          downloadUrl = 'https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/phyweb.exe';
+        } else if (process.platform === 'linux') {
+          downloadUrl = 'https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/io.github.phyweb_stable_x86_64.flatpak';
+        }
+
+        cachedUpdateResult = {
+          hasUpdate: true,
+          currentVersion,
+          latestVersion,
+          downloadUrl,
+          releaseUrl
+        };
+        return cachedUpdateResult;
+      } catch (_) {
+        // Silencieux si hors-ligne, proxy bloquant ou timeout
+        return { hasUpdate: false };
+      } finally {
+        clearTimeout(timeout);
+        pendingUpdateCheck = null;
+      }
+    })();
+
+    return pendingUpdateCheck;
+  });
 
   ipcMain.handle('isFullscreen', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);

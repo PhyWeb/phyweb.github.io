@@ -1025,10 +1025,44 @@ function shortcutsModal(config = {}) {
   });
 }
 
+function openUpdateConfirmModal(updateInfo) {
+  if (!updateInfo || !updateInfo.hasUpdate || !updateInfo.downloadUrl) return;
+  const latest = escapeShortcutHtml(updateInfo.latestVersion || '');
+  const current = escapeShortcutHtml(updateInfo.currentVersion || '');
+  const releaseUrl = typeof updateInfo.releaseUrl === 'string' && updateInfo.releaseUrl.startsWith('https://')
+    ? updateInfo.releaseUrl
+    : 'https://github.com/PhyWeb/phyweb.github.io/releases/latest';
+
+  alertModal({
+    id: 'update-confirm-modal',
+    title: `Mise à jour disponible (v${latest})`,
+    delete: true,
+    width: '40rem',
+    body: `
+      <div class="content">
+        <p>Une nouvelle version de <strong>PhyWeb (v${latest})</strong> est disponible${current ? ` <span class="has-text-grey">(version actuelle : v${current})</span>` : ''}.</p>
+        <p>Voulez-vous télécharger la nouvelle version ?</p>
+        <p class="is-size-7 mt-3">
+          <a href="${escapeShortcutHtml(releaseUrl)}" target="_blank" rel="noopener noreferrer">Voir les nouveautés sur GitHub</a>
+        </p>
+      </div>
+    `,
+    confirm: {
+      label: 'Télécharger',
+      type: 'primary',
+      cb: () => {
+        window.open(updateInfo.downloadUrl, '_blank', 'noopener,noreferrer');
+      }
+    },
+    cancel: 'Annuler'
+  });
+}
+
 async function aboutModal(_app){
   // Environnement Electron
   let version = "";
   let platformInfo = "";
+  let updateInfo = null;
 
   if(window.electronAPI){
     if (typeof window.electronAPI.getVersion === "function") {
@@ -1039,8 +1073,34 @@ async function aboutModal(_app){
         }
       } catch (_) {}
     }
+    if (typeof window.electronAPI.checkForUpdate === "function") {
+      try {
+        const res = await window.electronAPI.checkForUpdate();
+        if (res && res.hasUpdate) {
+          updateInfo = res;
+        }
+      } catch (_) {}
+    }
+    const updateBlock = updateInfo ? `
+        <div class="field is-horizontal">
+          <div class="field-label is-flex-grow-0">
+            <label class="label">
+              <span class="icon is-large has-text-primary"><i class="fa-solid fa-circle-arrow-up fa-2xl"></i></span>
+            </label>
+          </div>
+          <div class="field-body">
+            <div class="field">
+              <div class="content pt-2">
+                <p>
+                  Une nouvelle version <strong>v${escapeShortcutHtml(updateInfo.latestVersion)}</strong> est disponible.
+                  <button type="button" class="button is-primary is-light is-small ml-2" id="about-update-button">Télécharger</button>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>` : "";
     // Affichage spécifique à l'application Electron
-    platformInfo = `
+    platformInfo = updateBlock + `
         <div class="field is-horizontal">
           <div class="field-label is-flex-grow-0">
             <label class="label">
@@ -1208,6 +1268,16 @@ async function aboutModal(_app){
           </div>
         </div>`,
   });
+
+  // MISE À JOUR DISPONIBLE
+  if (updateInfo) {
+    const aboutUpdateBtn = $("#about-update-button");
+    if (aboutUpdateBtn) {
+      aboutUpdateBtn.addEventListener("click", () => {
+        openUpdateConfirmModal(updateInfo);
+      });
+    }
+  }
 
   // LICENCE
   $("#licence-header").addEventListener("click", ()=>{
@@ -2447,4 +2517,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, shortcutsModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};

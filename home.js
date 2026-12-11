@@ -1,4 +1,4 @@
-import { Common, NavigationManager } from "./common/common.js";
+import { Common, NavigationManager, openUpdateConfirmModal } from "./common/common.js";
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialisation commune
@@ -44,5 +44,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (tabToSelect) {
     switchTab(tabToSelect);
+  }
+
+  // Vérification discrète de mise à jour (Electron portable / Flatpak uniquement)
+  if (window.electronAPI && typeof window.electronAPI.checkForUpdate === 'function') {
+    window.electronAPI.checkForUpdate().then((updateInfo) => {
+      if (!updateInfo || !updateInfo.hasUpdate) return;
+      const updateNavItem = document.getElementById('update-nav-item');
+      const updateButton = document.getElementById('update-button');
+      const updateLabel = document.getElementById('update-button-label');
+      if (!updateNavItem || !updateButton) return;
+
+      if (updateLabel && updateInfo.latestVersion) {
+        updateLabel.textContent = `Mise à jour v${updateInfo.latestVersion}`;
+      }
+      updateNavItem.classList.remove('is-hidden');
+      updateButton.addEventListener('click', () => {
+        openUpdateConfirmModal(updateInfo);
+      });
+    }).catch(() => {});
   }
 });
