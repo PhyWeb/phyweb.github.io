@@ -20,7 +20,7 @@ jobs:
         node-version: 22
 
     - name: Run unit tests
-      run: npm test
+      run: node --test --test-reporter=spec
 
   build:
     needs: test
