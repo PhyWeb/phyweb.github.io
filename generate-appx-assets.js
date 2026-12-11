@@ -111,7 +111,6 @@ async function generatePortableSplashBmp() {
   const splashSvg = Buffer.from(`
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
       <rect width="${w}" height="${h}" fill="#ffffff" />
-      <rect x="0" y="0" width="${w}" height="5" fill="#0fbda3" />
       <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" fill="none" stroke="#cbd5e1" stroke-width="1" />
       <text x="${w / 2}" y="192" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="700" fill="#1f2937">PhyWeb</text>
       <text x="${w / 2}" y="224" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#64748b">Chargement en cours…</text>

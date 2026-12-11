@@ -35,7 +35,7 @@ module.exports = {
 
   makers: [
     {
-      name: '@rabbitholesyndrome/electron-forge-maker-portable',
+      name: './scripts/maker-portable.js',
       config: {
         artifactName: 'phyweb.exe',
         icon: './assets/icons/phyweb.png',
