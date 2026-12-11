@@ -34,6 +34,7 @@ module.exports = {
       /^\/forge\.config\.js$/,
       /^\/assets\/splash\.bmp$/,
       /^\/assets\/appx(\/|$)/,
+      /^\/assets\/flatpak(\/|$)/,
       /^\/assets\/icons\/phyweb2\.svg$/,
     ],
     icon: './assets/icons/phyweb'
@@ -84,6 +85,10 @@ module.exports = {
                   productName: 'PhyWeb',
                   icon: './assets/icons/phyweb.png',
                   categories: ['Education', 'Science'],
+                  mimeType: ['application/x-phyweb', 'application/x-phyweb-schema'],
+                  files: [
+                    ['./assets/flatpak/io.github.phyweb.xml', '/share/mime/packages/io.github.phyweb.xml']
+                  ],
                   runtimeVersion: '24.08',
                   base: 'org.electronjs.Electron2.BaseApp',
                   baseVersion: '24.08',

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-phyweb">
+    <comment>PhyWeb data file</comment>
+    <comment xml:lang="fr">Fichier PhyWeb</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.pw"/>
+    <icon name="io.github.phyweb"/>
+  </mime-type>
+  <mime-type type="application/x-phyweb-schema">
+    <comment>PhyWeb diagram file</comment>
+    <comment xml:lang="fr">Schéma PhyWeb</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.pws"/>
+    <icon name="io.github.phyweb"/>
+  </mime-type>
+</mime-info>
