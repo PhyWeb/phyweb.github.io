@@ -632,6 +632,7 @@ export default class EXTRACTOR {
     const e = isNaN(rawEnd) ? (this.duration || 0) : (this.duration ? Math.min(rawEnd, this.duration) : rawEnd);
     const startTime = Math.min(s, e);
     const endTime = Math.max(s, e);
+    this._activeExtractTrim = { durationReduction, endTime };
 
     const defaultDuration = (this.duration || 0) * 1000;
     if (this.demuxerType === 'mp4box' && this.track?.movie_duration && this.track?.movie_timescale) {
@@ -681,6 +682,7 @@ export default class EXTRACTOR {
 
     let firstFrameTimestamp = null;
     let isOver = false;
+    const decodeProgressEl = $("#extract-decode-progress");
 
     this.decoder = new VideoDecoder({
       output: (frame) => {
@@ -721,11 +723,7 @@ export default class EXTRACTOR {
         }
 
         let progress;
-        if (durationReduction) {
-          progress = this.decodedVideo.duration > 0
-            ? Math.min(100, Math.max(0, ((frame.timestamp - firstFrameTimestamp) / 1e3 + ((frame.duration || 0) / 1e3)) / this.decodedVideo.duration * 100))
-            : 100;
-        } else if (this.nbSamples > 0) {
+        if (!durationReduction && this.nbSamples > 0) {
           progress = Math.min(100, Math.max(0, (decodedFrameCount / this.nbSamples) * 100));
         } else if (this.decodedVideo.duration > 0) {
           progress = Math.min(100, Math.max(0, ((frame.timestamp - firstFrameTimestamp) / 1e3 + ((frame.duration || 0) / 1e3)) / this.decodedVideo.duration * 100));
@@ -733,8 +731,7 @@ export default class EXTRACTOR {
           progress = 100;
         }
 
-        let progressEl = $("#extract-decode-progress");
-        if (progressEl) progressEl.value = Math.ceil(progress);
+        if (decodeProgressEl) decodeProgressEl.value = Math.ceil(progress);
 
         if (this.nbSamples && !durationReduction && !fpsReduction) {
           if (savedFrameCount + 1 >= this.nbSamples) {
@@ -963,11 +960,20 @@ export default class EXTRACTOR {
   }
 
   onChunk(chunk){
-    if ($("#duration-size-input") && $("#duration-size-input").checked) {
-      const rawEnd = parseFloat($("#end-size-input").value);
-      const rawStart = parseFloat($("#start-size-input").value);
-      const startTime = Math.min(isNaN(rawStart) ? 0 : rawStart, isNaN(rawEnd) ? Infinity : rawEnd);
-      const endTime = Math.max(isNaN(rawStart) ? 0 : rawStart, isNaN(rawEnd) ? Infinity : rawEnd);
+    let durationReduction;
+    let endTime;
+    if (this._activeExtractTrim) {
+      ({ durationReduction, endTime } = this._activeExtractTrim);
+    } else {
+      durationReduction = Boolean($("#duration-size-input")?.checked);
+      if (durationReduction) {
+        const rawEnd = parseFloat($("#end-size-input").value);
+        const rawStart = parseFloat($("#start-size-input").value);
+        endTime = Math.max(isNaN(rawStart) ? 0 : rawStart, isNaN(rawEnd) ? Infinity : rawEnd);
+      }
+    }
+
+    if (durationReduction) {
       if ((chunk.timestamp - chunk.duration) / 1e6 > endTime + 0.2) {
         return;
       }

@@ -325,7 +325,9 @@ export default class ExportManager {
 
         const tableLabel = $('#export-table-label');
         if (tableLabel) {
-          const totalPoints = (this.data && this.data.getTable) ? this.data.getTable().length : 0;
+          const totalPoints = this.data?.getRowCount
+            ? this.data.getRowCount()
+            : (this.data?.getTable ? this.data.getTable().length : 0);
           if (totalPoints > MAX_PRINT_TABLE_POINTS) {
             tableLabel.textContent = `Tableur (Données - limité aux ${MAX_PRINT_TABLE_POINTS} premiers points)`;
           } else {

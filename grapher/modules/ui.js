@@ -350,7 +350,7 @@ function delegateMethods(proto, getTarget, methods) {
 
 delegateMethods(UIManager.prototype, UIManager.prototype._getModelUI, [
   'updateRecalculateButtonVisibility', 'updateModelPanel', 'removeModelPanel',
-  'clearModelPanels', 'activateEditBoundsMode', 'updateAllModelPanelVisibilityIcons',
+  'clearModelPanels', 'updateAllModelPanelVisibilityIcons',
   'initModelisationControls', 'openComputeModelModal', 'openEditModelModal',
   'toggleModelPanel', 'toggleModelVisibility', 'initAddModelModal', 'createModelPanel'
 ]);

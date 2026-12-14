@@ -60,11 +60,6 @@ export default class ExchangeManager {
    * @param {string} relativePathToGrapher - Chemin relatif vers Grapher.
    */
   static async sendToGrapher(payload, relativePathToGrapher = "../grapher/index.html") {
-    const sizeInBytes = new Blob([payload]).size;
-    const sizeInMB = sizeInBytes / (1024 * 1024);
-  
-    console.log(`Taille du payload : ${sizeInBytes} octets (${sizeInMB.toFixed(2)} Mo)`);
-
     if (window.electronAPI) {
       // Mode Electron : On passe par le processus principal
       window.electronAPI.openGrapherWindow(payload);

@@ -1,7 +1,7 @@
-const $ = document.querySelector.bind(document);
 import { formatNumber } from '../../common/formatter.js';
-import { alertModal, showToast } from '../../common/common.js';
 import { parseCellValue } from './data.js';
+
+const FR_NUMBER_FORMAT = new Intl.NumberFormat('fr-FR');
 
 /*----------------------------------------------------------------------------------------------
 --------------------------------------------Spreadsheet-----------------------------------------
@@ -260,7 +260,7 @@ class Spreadsheet {
     if (!counterEl) return;
 
     const count = explicitCount !== null ? explicitCount : this.getMeasurementCount();
-    const formatted = new Intl.NumberFormat('fr-FR').format(count);
+    const formatted = FR_NUMBER_FORMAT.format(count);
     counterEl.textContent = `${formatted} ${count > 1 ? 'lignes' : 'ligne'}`;
   }
 

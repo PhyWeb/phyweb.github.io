@@ -310,6 +310,9 @@ updateChart(yCurveTitles, redraw = true) {
       }
     }
 
+    const xCurveData = this.data.getCurveByTitle(this.currentXCurve);
+    const newlyAddedNames = new Set();
+
     // 1. Ajouter toutes les courbes ordonnées si elles n'existent pas déjà
     this.data.curves.forEach(curve => {
       if (curve.title === this.currentXCurve) return;
@@ -317,7 +320,7 @@ updateChart(yCurveTitles, redraw = true) {
       const seriesExists = this.chart.series.some(s => s.name === curve.title);
       if (!seriesExists) {
         const shouldBeVisible = curvesToShow.has(curve.title);
-        const formatted = this.formatData(this.data.getCurveByTitle(this.currentXCurve), curve);
+        const formatted = this.formatData(xCurveData, curve);
         this.chart.addSeries({
           name: curve.title,
           data: formatted,
@@ -330,15 +333,15 @@ updateChart(yCurveTitles, redraw = true) {
           visible: shouldBeVisible, // Visibilité déterminée ici
           showInLegend: true
         }, false);
+        newlyAddedNames.add(curve.title);
       }
     });
 
-    // 2. Mettre à jour les données et la visibilité des séries existantes (en ignorant la courbe d'abscisse)
+    // 2. Mettre à jour les données et la visibilité des séries existantes (en ignorant la courbe d'abscisse et celles ajoutées à l'étape 1)
     this.chart.series.forEach(serie => {
-      if (serie.options.id?.startsWith('model-') || serie.name === this.currentXCurve) return;
+      if (serie.options.id?.startsWith('model-') || serie.name === this.currentXCurve || newlyAddedNames.has(serie.name)) return;
       
       const curveData = this.data.getCurveByTitle(serie.name);
-      const xCurveData = this.data.getCurveByTitle(this.currentXCurve);
 
       if (curveData && xCurveData) {
         if (serie.userOptions) {

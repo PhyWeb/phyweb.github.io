@@ -191,14 +191,15 @@ class PhyAudio{
   }
 
   getGraph = () => {
-    if(this.analyserNode){
+    if (this.analyserNode) {
       const sampleCount = this.analyserNode.fftSize || this.analyserNode.frequencyBinCount;
-      let graphDataArray = new Float32Array(sampleCount);
-      this.analyserNode.getFloatTimeDomainData(graphDataArray);
-      return convertFloat32ToInt16(graphDataArray);
-    } else {
-      return [];
+      if (!this._graphBuffer || this._graphBuffer.length !== sampleCount) {
+        this._graphBuffer = new Float32Array(sampleCount);
+      }
+      this.analyserNode.getFloatTimeDomainData(this._graphBuffer);
+      return convertFloat32ToInt16(this._graphBuffer);
     }
+    return [];
   }
 
   setGain = (_gain) => {

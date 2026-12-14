@@ -1632,7 +1632,6 @@ function realtimeDraw() {
 		// Initial Draw de l'onde temporelle
 		if(rtInitialDraw && rtWaveData.data.length > 0){
 			rtWaveChart.series[0].pointInterval = rtWaveData.step * 2;
-			rtWaveChart.series[0].setData(arrayCopy(rtWaveData.getData(2, rtLength, true)));
 		}
 
 		// Mise à jour des données et rafraîchissement du signal temporel à 60 Hz
@@ -1654,7 +1653,6 @@ function realtimeDraw() {
 				// Initial Draw de la FFT
 				if(rtInitialDraw && rtWaveData.data.length > 0){
 					rtFourierChart.series[0].pointInterval = rtFourierData.step;
-					rtFourierChart.series[0].setData(formatFourierArrayForDisplay(rtFourierData.getData()));
 				}
 
 				// Mise à jour des données et tracé du spectre

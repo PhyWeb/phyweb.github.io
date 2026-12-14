@@ -413,6 +413,7 @@ export class Model {
     const points = data || this._buildData();
 
     const f = this._getFunction();
+    const paramValues = this.parameters.map(p => p.value);
     let sumOfSquaredErrors = 0;
     let validPointsCount = 0;
 
@@ -421,7 +422,7 @@ export class Model {
       const yVal = points[i][1];
 
       if (xVal !== null && yVal !== null && isFinite(xVal) && isFinite(yVal)) {
-        const predictedY = f(this.parameters.map(p => p.value), xVal);
+        const predictedY = f(paramValues, xVal);
         const error = yVal - predictedY;
         sumOfSquaredErrors += Math.pow(error, 2);
         validPointsCount++;
@@ -449,6 +450,7 @@ export class Model {
 
     const meanY = validPoints.reduce((sum, point) => sum + point[1], 0) / validPoints.length;
 
+    const paramValues = this.parameters.map(p => p.value);
     let totalSumOfSquares = 0;
     let residualSumOfSquares = 0;
 
@@ -456,7 +458,7 @@ export class Model {
       const xVal = validPoints[i][0];
       const yVal = validPoints[i][1];
 
-      const predictedY = f(this.parameters.map(p => p.value), xVal);
+      const predictedY = f(paramValues, xVal);
       totalSumOfSquares += Math.pow(yVal - meanY, 2);
       residualSumOfSquares += Math.pow(yVal - predictedY, 2);
     }

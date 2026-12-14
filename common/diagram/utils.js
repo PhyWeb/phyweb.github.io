@@ -1,12 +1,7 @@
 // Utilitaires partagés pour les éditeurs de schémas PhyWeb (export image/PDF, téléchargement, nommage, distribution)
+import { escapeHtml } from '../common.js';
 
-export function escHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
+export const escHtml = escapeHtml;
 
 export function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);

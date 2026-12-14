@@ -632,10 +632,10 @@ export default class MEASUREMENT {
     }
 
     const filteredSeries = series.map(s => {
-      const newS = structuredClone(s);
-      newS.length = 0;
-      indicesToKeep.forEach(idx => newS.push(s[idx]));
-      return newS;
+      const kept = indicesToKeep.map(idx => s[idx]);
+      s.length = 0;
+      for (let k = 0; k < kept.length; k++) s.push(kept[k]);
+      return s;
     });
 
     return filteredSeries;

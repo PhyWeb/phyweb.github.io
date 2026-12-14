@@ -127,18 +127,6 @@ export default class ModelUI {
     }
   }
 
-  activateEditBoundsMode(modelId) {
-    const model = this.ui.data.models.find(m => m.id == modelId);
-    if (!model) return;
-
-    this.ui.grapher.setCrosshairMode('edit-bounds');
-    this.ui.grapher.editingModel = model;
-    this.ui.grapher.drawModelBounds(model);
-
-    // (Optionnel) Désélectionner le bouton précédent si besoin
-    this.ui.clearActiveTool();
-  }
-
   /**
    * Met à jour les icônes de visibilité de tous les panneaux de modèle en fonction de l'état actuel des modèles.
    */

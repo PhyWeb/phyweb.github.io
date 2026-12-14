@@ -124,7 +124,7 @@ export default class CurveModalsUI {
     });
 
     document.getElementById('page-next-button').addEventListener('click', () => {
-      const totalRows = this.ui.data.getTable().length;
+      const totalRows = this.ui.data.getRowCount ? this.ui.data.getRowCount() : this.ui.data.getTable().length;
       if ((this.ui.spreadsheet.currentPage + 1) * this.ui.spreadsheet.pageSize < totalRows) {
         this.ui.spreadsheet.currentPage++;
         this.ui.spreadsheet.update();
@@ -140,7 +140,7 @@ export default class CurveModalsUI {
     });
 
     document.getElementById('page-last-button').addEventListener('click', () => {
-      const totalRows = this.ui.data.getTable().length;
+      const totalRows = this.ui.data.getRowCount ? this.ui.data.getRowCount() : this.ui.data.getTable().length;
       const totalPages = Math.ceil(totalRows / this.ui.spreadsheet.pageSize);
 
       if (this.ui.spreadsheet.currentPage < totalPages - 1) {
@@ -161,7 +161,7 @@ export default class CurveModalsUI {
 
       // Valider quand on sort du champ
       pageInput.addEventListener('change', (e) => {
-        const totalRows = this.ui.data.getTable().length;
+        const totalRows = this.ui.data.getRowCount ? this.ui.data.getRowCount() : this.ui.data.getTable().length;
         const totalPages = Math.ceil(totalRows / this.ui.spreadsheet.pageSize);
 
         let targetPage = parseInt(e.target.value, 10) - 1; // Passage en index 0

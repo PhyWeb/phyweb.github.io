@@ -89,8 +89,12 @@ export default class Data {
     this.clearSort();
   }
 
-  deleteAllParameters() {
-    this.parameters = {};
+  getRowCount() {
+    let max = 0;
+    for (let i = 0; i < this.curves.length; i++) {
+      if (this.curves[i].length > max) max = this.curves[i].length;
+    }
+    return max;
   }
 
   deleteRow(index, amount = 1) {

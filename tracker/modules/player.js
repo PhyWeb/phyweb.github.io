@@ -3,6 +3,32 @@ import { POINT_COLORS } from "./measurement.js";
 
 const $ = document.querySelector.bind(document);
 
+const CROSS_COLORS = [
+  "#ff4d4d",
+  "#4da6ff",
+  "#4dff88",
+  "#ffd94d",
+  "#c44dff",
+  "#ff944d",
+  "#ff66b3",
+  "#33ffff",
+  "#d28c46",
+  "#a6ff4d"
+];
+
+function drawCanvasArrow(context, dpr, fromx, fromy, tox, toy) {
+  const headlen = 10 * dpr;
+  const dx = tox - fromx;
+  const dy = toy - fromy;
+  const angle = Math.atan2(dy, dx);
+  context.lineWidth = 2 * dpr;
+  context.moveTo(fromx, fromy);
+  context.lineTo(tox, toy);
+  context.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+  context.moveTo(tox, toy);
+  context.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+}
+
 /*----------------------------------------------------------------------------------------------
 ----------------------------------------------PLAYER--------------------------------------------
 ----------------------------------------------------------------------------------------------*/
@@ -328,18 +354,6 @@ export default class PLAYER {
     this.ctx.save();
     this.ctx.lineCap = "round";
 
-    const CROSS_COLORS = [
-      "#ff4d4d",
-      "#4da6ff",
-      "#4dff88",
-      "#ffd94d",
-      "#c44dff",
-      "#ff944d",
-      "#ff66b3",
-      "#33ffff",
-      "#d28c46",
-      "#a6ff4d"
-    ];
     const maxPoints = (this.measurement.series.length - 1) / 2;
     const originFrame = this.measurement.originFrame ?? 0;
     const currentFrame = this.currentFrame ?? 0;
@@ -506,18 +520,7 @@ export default class PLAYER {
     }
 
     const dpr = this.dpr || 1;
-    function canvasArrow(context, fromx, fromy, tox, toy) {
-      const headlen = 10 * dpr; // Longueur de la pointe de flèche en pixels
-      const dx = tox - fromx;
-      const dy = toy - fromy;
-      const angle = Math.atan2(dy, dx);
-      context.lineWidth = 2 * dpr;
-      context.moveTo(fromx, fromy);
-      context.lineTo(tox, toy);
-      context.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
-      context.moveTo(tox, toy);
-      context.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
-    }
+    const canvasArrow = (context, fromx, fromy, tox, toy) => drawCanvasArrow(context, dpr, fromx, fromy, tox, toy);
 
     this.ctx.save();
 
@@ -1120,8 +1123,6 @@ export default class PLAYER {
     $("#"+this.originFlag).classList.add("is-active");
 
     this.measurement.updateTable();
-
-    this.drawFrame(this.currentFrame);
     this.exitOriginMode();
   }
 

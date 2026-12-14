@@ -78,12 +78,8 @@ export function parseMathTokens(line) {
             }
             // Capture compacte : lettres/chiffres/signes courts (ex: _AB, _1, ^-, ^+, ^2, ^-3, ^-t)
             let j = i + 1;
-            if (next === '+' || next === '-' || next === '−') {
-                j++;
-                while (j < src.length && /[A-Za-z0-9À-ÿα-ωΑ-Ω]/.test(src[j])) j++;
-            } else {
-                while (j < src.length && /[A-Za-z0-9À-ÿα-ωΑ-Ω]/.test(src[j])) j++;
-            }
+            if (next === '+' || next === '-' || next === '−') j++;
+            while (j < src.length && /[A-Za-z0-9À-ÿα-ωΑ-Ω]/.test(src[j])) j++;
             if (j > i + 1) {
                 flush();
                 tokens.push({ text: src.slice(i + 1, j), kind });

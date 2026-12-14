@@ -1246,8 +1246,6 @@ if (activeTrackContainer) {
             buildTracksUI();
             updateCanvasDimensions();
             render();
-        } else if (t.classList.contains('preset-select')) {
-            applyPreset(tIdx, t.value);
         } else if (t.classList.contains('track-temp-badge')) {
             state.tracks[tIdx].showTempBadge = t.checked;
             updateCanvasDimensions();
@@ -1663,7 +1661,7 @@ if (canvas) {
             setZoomRange(newMin, newMax);
         } else {
             const newHover = getHoveredLine(mouseX, mouseY);
-            const changed = JSON.stringify(newHover) !== JSON.stringify(hoveredLine);
+            const changed = newHover?.trackIndex !== hoveredLine?.trackIndex || newHover?.lineIndex !== hoveredLine?.lineIndex;
             hoveredLine = newHover;
             canvas.style.cursor = hoveredLine ? 'ew-resize' : 'grab';
             if (changed) scheduleRender();

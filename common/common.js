@@ -1027,8 +1027,8 @@ function shortcutsModal(config = {}) {
 
 function openUpdateConfirmModal(updateInfo) {
   if (!updateInfo || !updateInfo.hasUpdate || !updateInfo.downloadUrl) return;
-  const latest = escapeShortcutHtml(updateInfo.latestVersion || '');
-  const current = escapeShortcutHtml(updateInfo.currentVersion || '');
+  const latest = escapeHtml(updateInfo.latestVersion || '');
+  const current = escapeHtml(updateInfo.currentVersion || '');
   const releaseUrl = typeof updateInfo.releaseUrl === 'string' && updateInfo.releaseUrl.startsWith('https://')
     ? updateInfo.releaseUrl
     : 'https://github.com/PhyWeb/phyweb.github.io/releases/latest';
@@ -1043,7 +1043,7 @@ function openUpdateConfirmModal(updateInfo) {
         <p>Une nouvelle version de <strong>PhyWeb (v${latest})</strong> est disponible${current ? ` <span class="has-text-grey">(version actuelle : v${current})</span>` : ''}.</p>
         <p>Voulez-vous télécharger la nouvelle version ?</p>
         <p class="is-size-7 mt-3">
-          <a href="${escapeShortcutHtml(releaseUrl)}" target="_blank" rel="noopener noreferrer">Voir les nouveautés sur GitHub</a>
+          <a href="${escapeHtml(releaseUrl)}" target="_blank" rel="noopener noreferrer">Voir les nouveautés sur GitHub</a>
         </p>
       </div>
     `,
