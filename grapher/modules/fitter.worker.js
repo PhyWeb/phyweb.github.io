@@ -72,100 +72,130 @@ function getFunction(type) {
 
 /**
  * Retourne la Jacobienne analytique df/dp(an, x) pour les modèles prédéfinis non linéaires.
- * Retourne null si la dérivée est hors domaine ou non définie.
+ * Écrit directement dans le tampon `out` (zéro allocation en boucle chaude) et retourne true si valide.
  * @param {string} type
- * @returns {((an: number[], x: number) => number[]|null)|null}
+ * @returns {((an: number[], x: number, out: number[]) => boolean)|null}
  */
 function getJacobian(type) {
   switch (type) {
     case 'power': // y = a * x^b
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const b = an[1];
         const xb = Math.pow(x, b);
-        if (!Number.isFinite(xb)) return null;
+        if (!Number.isFinite(xb)) return false;
         let db;
         if (x === 0) {
           db = b > 0 ? 0 : NaN;
         } else if (x > 0) {
           db = a * xb * Math.log(x);
         } else {
-          return null;
+          return false;
         }
-        if (!Number.isFinite(db)) return null;
-        return [xb, db];
+        if (!Number.isFinite(db)) return false;
+        out[0] = xb;
+        out[1] = db;
+        return true;
       };
 
     case 'exp1': // y = a * e^(-x/b)
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const b = an[1];
-        if (b === 0 || !Number.isFinite(b)) return null;
+        if (b === 0 || !Number.isFinite(b)) return false;
         const e = Math.exp(-x / b);
-        if (!Number.isFinite(e)) return null;
+        if (!Number.isFinite(e)) return false;
         const db = (a * e * x) / (b * b);
-        if (!Number.isFinite(db)) return null;
-        return [e, db];
+        if (!Number.isFinite(db)) return false;
+        out[0] = e;
+        out[1] = db;
+        return true;
       };
 
     case 'exp2': // y = a * (1 - e^(-x/b))
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const b = an[1];
-        if (b === 0 || !Number.isFinite(b)) return null;
+        if (b === 0 || !Number.isFinite(b)) return false;
         const e = Math.exp(-x / b);
-        if (!Number.isFinite(e)) return null;
+        if (!Number.isFinite(e)) return false;
         const db = (-a * e * x) / (b * b);
-        if (!Number.isFinite(db)) return null;
-        return [1 - e, db];
+        if (!Number.isFinite(db)) return false;
+        out[0] = 1 - e;
+        out[1] = db;
+        return true;
       };
 
     case 'sin': // y = a * sin(b*x + c) + d
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const u = an[1] * x + an[2];
         const s = Math.sin(u);
         const c = Math.cos(u);
-        return [s, a * c * x, a * c, 1];
+        const ac = a * c;
+        out[0] = s;
+        out[1] = ac * x;
+        out[2] = ac;
+        out[3] = 1;
+        return true;
       };
 
     case 'cos': // y = a * cos(b*x + c) + d
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const u = an[1] * x + an[2];
         const s = Math.sin(u);
         const c = Math.cos(u);
-        return [c, -a * s * x, -a * s, 1];
+        const mas = -a * s;
+        out[0] = c;
+        out[1] = mas * x;
+        out[2] = mas;
+        out[3] = 1;
+        return true;
       };
 
     case 'dampedsin': // y = a * sin(b*x + c) * e^(-x/d) + e
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const d = an[3];
-        if (d === 0 || !Number.isFinite(d)) return null;
+        if (d === 0 || !Number.isFinite(d)) return false;
         const e = Math.exp(-x / d);
-        if (!Number.isFinite(e)) return null;
+        if (!Number.isFinite(e)) return false;
         const u = an[1] * x + an[2];
         const s = Math.sin(u);
         const c = Math.cos(u);
-        const dd = (a * s * e * x) / (d * d);
-        if (!Number.isFinite(dd)) return null;
-        return [s * e, a * c * e * x, a * c * e, dd, 1];
+        const se = s * e;
+        const ace = a * c * e;
+        const dd = (a * se * x) / (d * d);
+        if (!Number.isFinite(dd)) return false;
+        out[0] = se;
+        out[1] = ace * x;
+        out[2] = ace;
+        out[3] = dd;
+        out[4] = 1;
+        return true;
       };
 
     case 'dampedcos': // y = a * cos(b*x + c) * e^(-x/d) + e
-      return (an, x) => {
+      return (an, x, out) => {
         const a = an[0];
         const d = an[3];
-        if (d === 0 || !Number.isFinite(d)) return null;
+        if (d === 0 || !Number.isFinite(d)) return false;
         const e = Math.exp(-x / d);
-        if (!Number.isFinite(e)) return null;
+        if (!Number.isFinite(e)) return false;
         const u = an[1] * x + an[2];
         const s = Math.sin(u);
         const c = Math.cos(u);
-        const dd = (a * c * e * x) / (d * d);
-        if (!Number.isFinite(dd)) return null;
-        return [c * e, -a * s * e * x, -a * s * e, dd, 1];
+        const ce = c * e;
+        const mase = -a * s * e;
+        const dd = (a * ce * x) / (d * d);
+        if (!Number.isFinite(dd)) return false;
+        out[0] = ce;
+        out[1] = mase * x;
+        out[2] = mase;
+        out[3] = dd;
+        out[4] = 1;
+        return true;
       };
 
     default:
@@ -265,60 +295,54 @@ function solveLinearQR(matrixA, vecB) {
 }
 
 /**
- * Calcule la factorisation QR de Householder d'une matrice A (n x m, n >= m)
- * et projette le vecteur rhs : retourne la matrice triangulaire supérieure R (m x m)
- * et le vecteur q = (Q^T * rhs)[0..m-1]. Tolère les colonnes nulles ou de rang déficient.
+ * Calcule en place la factorisation QR de Householder de A (n x m, n >= m)
+ * et projette vecB dans rhsBuf, puis écrit R (m x m) et q (m) sans allocation par itération.
+ * Tolère les colonnes nulles ou de rang déficient.
  */
-function factorizeQR(matrixA, vecB) {
-  const n = matrixA.length;
-  const m = matrixA[0].length;
-  const A = new Array(n);
-  for (let i = 0; i < n; i++) A[i] = matrixA[i].slice();
-  const rhs = vecB.slice();
+function factorizeQRInPlace(A, vecB, n, m, R, q, rhsBuf, vBuf) {
+  for (let i = 0; i < n; i++) rhsBuf[i] = vecB[i];
 
   for (let k = 0; k < m; k++) {
     let normSq = 0;
     for (let i = k; i < n; i++) {
-      normSq += A[i][k] * A[i][k];
+      const val = A[i][k];
+      normSq += val * val;
     }
     const norm = Math.sqrt(normSq);
     if (!Number.isFinite(norm) || norm < 1e-30) continue;
 
     const sign = A[k][k] >= 0 ? 1 : -1;
     const u0 = A[k][k] + sign * norm;
-    const v = new Array(n - k);
-    v[0] = u0;
+    vBuf[0] = u0;
     let vNormSq = u0 * u0;
     for (let i = k + 1; i < n; i++) {
-      v[i - k] = A[i][k];
-      vNormSq += v[i - k] * v[i - k];
+      const vi = A[i][k];
+      vBuf[i - k] = vi;
+      vNormSq += vi * vi;
     }
     if (vNormSq < 1e-60) continue;
 
     const beta = 2 / vNormSq;
     for (let j = k; j < m; j++) {
       let dot = 0;
-      for (let i = k; i < n; i++) dot += v[i - k] * A[i][j];
+      for (let i = k; i < n; i++) dot += vBuf[i - k] * A[i][j];
       const factor = beta * dot;
-      for (let i = k; i < n; i++) A[i][j] -= factor * v[i - k];
+      for (let i = k; i < n; i++) A[i][j] -= factor * vBuf[i - k];
     }
 
     let dotB = 0;
-    for (let i = k; i < n; i++) dotB += v[i - k] * rhs[i];
+    for (let i = k; i < n; i++) dotB += vBuf[i - k] * rhsBuf[i];
     const factorB = beta * dotB;
-    for (let i = k; i < n; i++) rhs[i] -= factorB * v[i - k];
+    for (let i = k; i < n; i++) rhsBuf[i] -= factorB * vBuf[i - k];
   }
 
-  const R = new Array(m);
-  const q = new Array(m);
   for (let i = 0; i < m; i++) {
-    R[i] = new Array(m).fill(0);
-    for (let j = i; j < m; j++) {
-      R[i][j] = A[i][j];
-    }
-    q[i] = rhs[i];
+    const rRow = R[i];
+    const aRow = A[i];
+    for (let j = 0; j < i; j++) rRow[j] = 0;
+    for (let j = i; j < m; j++) rRow[j] = aRow[j];
+    q[i] = rhsBuf[i];
   }
-  return { R, q };
 }
 
 /**
@@ -536,11 +560,17 @@ function runLevenbergMarquardt(f, data, startParams, options) {
 
   let currentCost = 0;
   let maxAbsY = 1e-12;
-  const residuals = new Array(n);
+  const xs = new Array(n);
+  const ys = new Array(n);
+  let residuals = new Array(n);
+  let newResiduals = new Array(n);
   for (let i = 0; i < n; i++) {
+    const x = data[i][0];
     const y = data[i][1];
+    xs[i] = x;
+    ys[i] = y;
     if (Math.abs(y) > maxAbsY) maxAbsY = Math.abs(y);
-    const val = f(params, data[i][0]);
+    const val = f(params, x);
     if (!Number.isFinite(val)) return null;
     const r = y - val;
     residuals[i] = r;
@@ -556,78 +586,88 @@ function runLevenbergMarquardt(f, data, startParams, options) {
   let lambda = 1e-3;
   let nu = 2;
 
+  // Tampons pré-alloués (zéro allocation par itération)
   const J = new Array(n);
-  const Js = new Array(n);
-  for (let i = 0; i < n; i++) {
-    J[i] = new Array(m);
-    Js[i] = new Array(m);
-  }
+  for (let i = 0; i < n; i++) J[i] = new Array(m);
   const colScale = new Array(m);
   const gradScaled = new Array(m);
+  const R = new Array(m);
+  for (let i = 0; i < m; i++) R[i] = new Array(m);
+  const q = new Array(m);
+  const rhsBuf = new Array(n);
+  const vBuf = new Array(n);
+  const pPlus = new Array(m);
+  const pMinus = new Array(m);
+  const candidate = new Array(m);
 
   for (let iter = 0; iter < maxIterations; iter++) {
-    // 1. Calcul de la Jacobienne df/dp_j
+    // 1. Calcul de la Jacobienne df/dp_j directement dans J
     let jacobianValid = true;
     if (jacobianFn) {
       for (let i = 0; i < n; i++) {
-        const row = jacobianFn(params, data[i][0]);
-        if (!row || row.length !== m) {
+        if (!jacobianFn(params, xs[i], J[i])) {
           jacobianValid = false;
           break;
         }
-        for (let j = 0; j < m; j++) {
-          if (!Number.isFinite(row[j])) {
-            jacobianValid = false;
-            break;
-          }
-          J[i][j] = row[j];
-        }
-        if (!jacobianValid) break;
       }
     } else {
+      for (let k = 0; k < m; k++) {
+        pPlus[k] = params[k];
+        pMinus[k] = params[k];
+      }
       for (let j = 0; j < m; j++) {
-        const h = 6e-6 * Math.max(Math.abs(params[j]), 1);
-        const pPlus = params.slice();
-        const pMinus = params.slice();
-        pPlus[j] += h;
-        pMinus[j] -= h;
+        const orig = params[j];
+        const h = 6e-6 * Math.max(Math.abs(orig), 1);
+        const inv2h = 0.5 / h;
+        const invh = 1 / h;
+        pPlus[j] = orig + h;
+        pMinus[j] = orig - h;
 
         for (let i = 0; i < n; i++) {
-          const x = data[i][0];
+          const x = xs[i];
           const fPlus = f(pPlus, x);
           const fMinus = f(pMinus, x);
+          let deriv;
           if (Number.isFinite(fPlus) && Number.isFinite(fMinus)) {
-            J[i][j] = (fPlus - fMinus) / (2 * h);
+            deriv = (fPlus - fMinus) * inv2h;
           } else if (Number.isFinite(fPlus)) {
-            const fCurr = f(params, x);
-            J[i][j] = Number.isFinite(fCurr) ? (fPlus - fCurr) / h : NaN;
+            const fCurr = ys[i] - residuals[i];
+            deriv = (fPlus - fCurr) * invh;
           } else if (Number.isFinite(fMinus)) {
-            const fCurr = f(params, x);
-            J[i][j] = Number.isFinite(fCurr) ? (fCurr - fMinus) / h : NaN;
+            const fCurr = ys[i] - residuals[i];
+            deriv = (fCurr - fMinus) * invh;
           } else {
-            J[i][j] = NaN;
+            deriv = NaN;
           }
-          if (!Number.isFinite(J[i][j])) {
+          if (!Number.isFinite(deriv)) {
             jacobianValid = false;
             break;
           }
+          J[i][j] = deriv;
         }
+        pPlus[j] = orig;
+        pMinus[j] = orig;
         if (!jacobianValid) break;
       }
     }
     if (!jacobianValid) break;
 
-    // 2. Normalisation des colonnes de J et gradient normalisé J_s^T r
+    // 2. Normalisation en place des colonnes de J et gradient normalisé J_s^T r
     let maxGrad = 0;
     for (let j = 0; j < m; j++) {
       let normSq = 0;
-      for (let i = 0; i < n; i++) normSq += J[i][j] * J[i][j];
+      for (let i = 0; i < n; i++) {
+        const val = J[i][j];
+        normSq += val * val;
+      }
       const s = Math.sqrt(normSq);
-      colScale[j] = (Number.isFinite(s) && s > 1e-15) ? s : 1;
+      const scale = (Number.isFinite(s) && s > 1e-15) ? s : 1;
+      colScale[j] = scale;
+      const invScale = 1 / scale;
       let g = 0;
       for (let i = 0; i < n; i++) {
-        const val = J[i][j] / colScale[j];
-        Js[i][j] = val;
+        const val = J[i][j] * invScale;
+        J[i][j] = val;
         g += val * residuals[i];
       }
       gradScaled[j] = g;
@@ -639,8 +679,8 @@ function runLevenbergMarquardt(f, data, startParams, options) {
       break;
     }
 
-    // 3. Factorisation QR de Js une seule fois par itération externe
-    const { R, q } = factorizeQR(Js, residuals);
+    // 3. Factorisation QR en place de J normalisée une seule fois par itération externe
+    factorizeQRInPlace(J, residuals, n, m, R, q, rhsBuf, vBuf);
 
     // 4. Recherche du facteur d'amortissement lambda (stratégie de Nielsen)
     let stepAccepted = false;
@@ -652,7 +692,6 @@ function runLevenbergMarquardt(f, data, startParams, options) {
         continue;
       }
 
-      const candidate = new Array(m);
       let maxRelStep = 0;
       let predRed = 0;
       for (let j = 0; j < m; j++) {
@@ -664,15 +703,14 @@ function runLevenbergMarquardt(f, data, startParams, options) {
       }
 
       let newCost = 0;
-      const newResiduals = new Array(n);
       let valid = true;
       for (let i = 0; i < n; i++) {
-        const val = f(candidate, data[i][0]);
+        const val = f(candidate, xs[i]);
         if (!Number.isFinite(val)) {
           valid = false;
           break;
         }
-        const r = data[i][1] - val;
+        const r = ys[i] - val;
         newResiduals[i] = r;
         newCost += r * r;
       }
@@ -682,8 +720,10 @@ function runLevenbergMarquardt(f, data, startParams, options) {
         const rho = predRed > 0 ? actualRed / predRed : 1;
         const relImprovement = actualRed / Math.max(currentCost, 1e-30);
 
-        params = candidate;
-        for (let i = 0; i < n; i++) residuals[i] = newResiduals[i];
+        for (let j = 0; j < m; j++) params[j] = candidate[j];
+        const tmpRes = residuals;
+        residuals = newResiduals;
+        newResiduals = tmpRes;
         currentCost = newCost;
 
         const factor = Math.max(1 / 3, 1 - Math.pow(2 * rho - 1, 3));
@@ -1059,8 +1099,8 @@ function generatePredefinedMultiStartCandidates(modelType, f, data, initialGuess
  * Génère des estimations initiales multi-échelles adaptées aux ordres de grandeur des données
  * pour les modèles personnalisés non linéaires.
  */
-function generateCustomStartCandidates(f, data, paramCount, initialGuess) {
-  const stats = computeDataStats(data);
+function generateCustomStartCandidates(f, data, paramCount, initialGuess, precomputedStats) {
+  const stats = precomputedStats || computeDataStats(data);
   const spanX = stats.spanX;
   const spanY = stats.spanY;
   const scaleY = Math.max(Math.abs(stats.maxY), Math.abs(stats.minY), 1e-6);
@@ -1311,7 +1351,7 @@ self.onmessage = async function (e) {
       const stats = computeDataStats(data);
       const refNorm = stats.stdNormY > 1e-12 ? stats.stdNormY : (stats.spanY * Math.sqrt(data.length));
       const excellentNorm = 1e-7 * refNorm;
-      const candidates = generateCustomStartCandidates(f, data, m, initialGuess);
+      const candidates = generateCustomStartCandidates(f, data, m, initialGuess, stats);
       let bestParams = null;
       let bestNorm = Infinity;
 
@@ -1336,23 +1376,17 @@ self.onmessage = async function (e) {
       }
 
       // 1c. Filet de sécurité sans dérivée (Nelder-Mead) pour les fonctions non dérivables (ex. abs) ou vallées plates
-      const needsNelderMead = !bestParams || bestNorm > 1e-4 * refNorm;
+      const needsNelderMead = !bestParams || bestNorm > 5e-3 * refNorm;
       if (needsNelderMead) {
         const nmBudget = Math.min(1600, Math.max(300, Math.floor(200000 / Math.max(data.length, 1))));
-        const nmStarts = [];
-        if (bestParams) nmStarts.push(bestParams);
-        if (candidates[0] && candidates[0].norm < 1e29) nmStarts.push(candidates[0].params);
-        if (nmStarts.length === 0) nmStarts.push(new Array(m).fill(1));
-
-        for (let i = 0; i < nmStarts.length; i++) {
-          const nmResult = runNelderMead(f, data, nmStarts[i], {
-            maxIterations: nmBudget,
-            onProgress: reportProgress
-          });
-          if (nmResult && Number.isFinite(nmResult.norm) && nmResult.norm < bestNorm) {
-            bestNorm = nmResult.norm;
-            bestParams = nmResult.params;
-          }
+        const nmStart = bestParams || ((candidates[0] && candidates[0].norm < 1e29) ? candidates[0].params : new Array(m).fill(1));
+        const nmResult = runNelderMead(f, data, nmStart, {
+          maxIterations: nmBudget,
+          onProgress: reportProgress
+        });
+        if (nmResult && Number.isFinite(nmResult.norm) && nmResult.norm < bestNorm) {
+          bestNorm = nmResult.norm;
+          bestParams = nmResult.params;
         }
       }
 

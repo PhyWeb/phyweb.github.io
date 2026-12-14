@@ -301,17 +301,20 @@ export class Model {
             this._applyParams(message.params, data);
             worker.terminate();
             this.activeWorker = null;
+            this.resolveFit = null;
             document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
             resolve(this);
           } else {
             worker.terminate();
             this.activeWorker = null;
+            this.resolveFit = null;
             document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
             reject(new Error(message.error));
           }
         } else if (message.type === 'error') {
           worker.terminate();
           this.activeWorker = null;
+          this.resolveFit = null;
           document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
           reject(new Error(message.error));
         }
@@ -320,6 +323,7 @@ export class Model {
       worker.onerror = (error) => {
         worker.terminate();
         this.activeWorker = null;
+        this.resolveFit = null;
         document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
         reject(error);
       };
@@ -368,7 +372,9 @@ export class Model {
 
       document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
       if (this.resolveFit) {
-        this.resolveFit(this);
+        const resolve = this.resolveFit;
+        this.resolveFit = null;
+        resolve(this);
       }
     }
   }
