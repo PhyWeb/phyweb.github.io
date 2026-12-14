@@ -1195,12 +1195,13 @@ async function aboutModal(_app){
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>PhyWeb ${_app} Copyright (c) ${year} Gaétan Walter</a>
+                <a>PhyWeb ${_app} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
               </div>
               <div class="message-body is-hidden" id="licence-body">
-                <p class="block has-text-justified">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
-                <p class="block has-text-justified">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
-                <p class="block has-text-justified">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+                <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter — PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
+                <p class="block has-text-justified">Ce logiciel est distribué sous licence <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer"><strong>PolyForm Noncommercial License 1.0.0</strong></a>.</p>
+                <p class="block has-text-justified">Vous êtes autorisé à utiliser, copier, modifier et redistribuer ce logiciel gratuitement à des fins <strong>strictement non commerciales</strong> (usage personnel, enseignement, établissements scolaires, recherche publique, organismes à but non lucratif), à condition de conserver la mention de copyright et le lien vers la licence ci-dessus. Toute utilisation commerciale nécessite une autorisation écrite préalable de l'auteur.</p>
+                <p class="block has-text-justified">Dans les limites autorisées par la loi, le logiciel est fourni « tel quel », sans aucune garantie d'aucune sorte, et l'auteur ne pourra être tenu responsable d'aucun dommage lié à son utilisation.</p>
               </div>
             </article>
             <article class="message is-info mt-3">
