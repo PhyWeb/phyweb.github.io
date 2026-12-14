@@ -300,19 +300,11 @@ $("#menu-open-file-button").addEventListener("click", () => {
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------DRAG AND DROP------------------------------------------
 ----------------------------------------------------------------------------------------------*/
-const audioDropManager = new FileDropManager(document.body, async (file) => {
-  if (!file) return;
-
-  // Vérification basique du type de fichier (optionnel mais recommandé)
-  if (!file.type.startsWith('audio/') && !file.name.match(/\.(wav|mp3|ogg|flac|m4a)$/i)) {
-    showToast("Le fichier déposé n'est pas un audio valide.", "is-warning");
-    return;
-  }
-
+async function importAudioFile(file) {
   // Initialisation sécurisée sans micro si on est sur l'écran d'accueil
   if (!$("#empty-state-container").classList.contains("is-hidden")) {
     if (!await audioInit(false)) return;
-    
+
     $("#empty-state-container").classList.add("is-hidden");
     $("#tab-bar").classList.remove("is-hidden");
     simpleMode = false; // On choisit le mode complet par défaut
@@ -322,7 +314,7 @@ const audioDropManager = new FileDropManager(document.body, async (file) => {
     audio.ensureAudioContext();
   }
 
-  // 2. Basculer l'interface visuellement sur "Acquisition" -> "Fichier"
+  // Basculer l'interface visuellement sur "Acquisition" -> "Fichier"
   // On active d'abord le sous-onglet "Fichier" pour que l'onglet Acquisition ne demande pas le micro
   $("#file-tab-button").classList.add("is-active");
   $("#mic-tab-button").classList.remove("is-active");
@@ -332,14 +324,26 @@ const audioDropManager = new FileDropManager(document.body, async (file) => {
   // On passe sur l'onglet principal "Acquisition" via TabManager
   tabManager.onTabClicked(1);
 
-  // 3. Lire le fichier avec le fileReader existant
-  pendingImportedFileName = file.name ? file.name.replace(/\.[^/.]+$/, '') : null;
+  // Lire le fichier avec le fileReader existant
+  pendingImportedFileName = file?.name ? file.name.replace(/\.[^/.]+$/, '') : null;
   fileReader.readAsArrayBuffer(file);
 
-  // 4. Mettre à jour l'UI (masquer le bouton, afficher la barre de progression)
+  // Mettre à jour l'UI (masquer le bouton, afficher la barre de progression)
   $("#sample-panel").classList.add("is-hidden");
   $("#file-label").classList.add("is-hidden");
   $("#file-progress-bar").classList.remove("is-hidden");
+}
+
+const audioDropManager = new FileDropManager(document.body, async (file) => {
+  if (!file) return;
+
+  // Vérification basique du type de fichier (optionnel mais recommandé)
+  if (!file.type.startsWith('audio/') && !file.name.match(/\.(wav|mp3|ogg|flac|m4a)$/i)) {
+    showToast("Le fichier déposé n'est pas un audio valide.", "is-warning");
+    return;
+  }
+
+  await importAudioFile(file);
 });
 
 /*----------------------------------------------------------------------------------------------
@@ -686,36 +690,7 @@ function populateSampleRateSelect(_select, _initLvl = 1, _l = 4){
 ----------------------------------------------------------------------------------------------*/
 $("#file-input").addEventListener("change", async (event)=>{
   if(!$("#file-input").files.length) return; // Annulation si aucun fichier n'est sélectionné
-
-  // Initialisation sécurisée sans micro si on est sur l'écran d'accueil
-  if (!$("#empty-state-container").classList.contains("is-hidden")) {
-    if (!await audioInit(false)) return;
-    
-    $("#empty-state-container").classList.add("is-hidden");
-    $("#tab-bar").classList.remove("is-hidden");
-    simpleMode = false;
-    startDrawLoop();
-  } else {
-    audio.ensureAudioContext();
-  }
-
-  // Basculer l'interface visuellement sur "Acquisition" -> "Fichier"
-  $("#file-tab-button").classList.add("is-active");
-  $("#mic-tab-button").classList.remove("is-active");
-  $("#mic-panel").classList.add("is-hidden");
-  $("#file-panel").classList.remove("is-hidden");
-
-  tabManager.onTabClicked(1);
-
-  // Lire le fichier
-  const selectedFile = $("#file-input").files[0];
-  pendingImportedFileName = selectedFile?.name ? selectedFile.name.replace(/\.[^/.]+$/, '') : null;
-  fileReader.readAsArrayBuffer(selectedFile);
-  
-  // Mettre à jour l'UI
-  $("#sample-panel").classList.add("is-hidden");
-  $("#file-label").classList.add("is-hidden");
-  $("#file-progress-bar").classList.remove("is-hidden");
+  await importAudioFile($("#file-input").files[0]);
 });
 
 fileReader.addEventListener("loadend", ()=>{
@@ -915,31 +890,21 @@ function updatePreviewVisuals(start, end) {
   }, true);
 }
 
-$("#start-length-input").addEventListener('change', () => {
+function handlePreviewRangeInputChange(changedSide) {
   const maxDur = onAudioDecodeEndedBuffer ? onAudioDecodeEndedBuffer.duration : (filePreviewChart ? filePreviewChart.xAxis[0].max : MAX_FILE_LOAD_DURATION);
   const { start, end } = sanitizeFileSelectionRange(
     parseFloat($("#start-length-input").value),
     parseFloat($("#end-length-input").value),
     maxDur,
-    'start'
+    changedSide
   );
   $("#start-length-input").value = start.toFixed(3);
   $("#end-length-input").value = end.toFixed(3);
   updatePreviewVisuals(start, end);
-});
+}
 
-$("#end-length-input").addEventListener('change', () => {
-  const maxDur = onAudioDecodeEndedBuffer ? onAudioDecodeEndedBuffer.duration : (filePreviewChart ? filePreviewChart.xAxis[0].max : MAX_FILE_LOAD_DURATION);
-  const { start, end } = sanitizeFileSelectionRange(
-    parseFloat($("#start-length-input").value),
-    parseFloat($("#end-length-input").value),
-    maxDur,
-    'end'
-  );
-  $("#start-length-input").value = start.toFixed(3);
-  $("#end-length-input").value = end.toFixed(3);
-  updatePreviewVisuals(start, end);
-});
+$("#start-length-input").addEventListener('change', () => handlePreviewRangeInputChange('start'));
+$("#end-length-input").addEventListener('change', () => handlePreviewRangeInputChange('end'));
 
 // --- LOGIQUE DE GLISSER-DÉPOSER (DRAG & DROP) ---
 let isDraggingPreview = false;
@@ -1082,129 +1047,107 @@ function getActiveData() {
 }
 
 // SLIDER
-noUiSlider.create($("#data-slider"), {
-	start: [0, 10],
-	connect: true,
-	range: {
-	  'min': 0,
-	  'max': 10
-	},
-	margin: 0.001,
-	behaviour: 'tap-drag',
-	tooltips: false,
-  format:{
-    to: function(value){
-      return value.toFixed(3);
-    },
-    from: function(value){
-      return parseFloat(value);
-    }
-  }
-});
-
-$("#data-slider").noUiSlider.on('update', function (values, handle) {
-  let value = values[handle];
-
-  if (handle) {
-    $("#end-size-input").value = value;
-  } else {
-    $("#start-size-input").value = value;
-  }
-});
-
-$("#start-size-input").addEventListener('change', function () {
-  $("#data-slider").noUiSlider.set([this.value, null]);
-});
-$("#end-size-input").addEventListener('change', function () {
-  $("#data-slider").noUiSlider.set([null, this.value]);
-});
-
-// Download button
-// Download button
-$("#save-button").addEventListener("click", ()=>{
-  const active = getActiveData();
-  
-  if(!active || !active.saveData.linearData){
-    // Utilisation du Toast à la place de la modale bloquante
-    showToast("Aucune donnée à sauvegarder. Veuillez d'abord enregistrer ou importer un signal.", "is-warning");
-    return;
-  }
-
-  // Mettre en pause automatiquement si on est en Temps Réel
-  if(tabManager.activeTab === 0 && !paused) {
-     $("#pause-button").click();
-  }
-
-  // Slider reset
-  $("#data-slider").noUiSlider.updateOptions({
-    range:{
-      'min': 0,
-      'max': active.saveData.linearData.getDuration()
+function createRangeModalController({
+  sliderEl,
+  startInput,
+  endInput,
+  allBtn,
+  onScreenBtn,
+  partBtn,
+  sizePanel,
+  openBtn,
+  openModal,
+  emptyMsg
+}) {
+  noUiSlider.create(sliderEl, {
+    start: [0, 10],
+    connect: true,
+    range: { 'min': 0, 'max': 10 },
+    margin: 0.001,
+    behaviour: 'tap-drag',
+    tooltips: false,
+    format: {
+      to: (value) => value.toFixed(3),
+      from: (value) => parseFloat(value)
     }
   });
-  $("#data-slider").noUiSlider.reset();
 
-  // Affichage de la modale d'enregistrement
-  common.modalManager.openModal($("#download-modal"));
-});
+  sliderEl.noUiSlider.on('update', (values, handle) => {
+    (handle ? endInput : startInput).value = values[handle];
+  });
+  startInput.addEventListener('change', function () {
+    sliderEl.noUiSlider.set([this.value, null]);
+  });
+  endInput.addEventListener('change', function () {
+    sliderEl.noUiSlider.set([null, this.value]);
+  });
 
-// Sélection de la portion de données
-$("#all-data-button").addEventListener("click", ()=>{
-	$("#all-data-button").classList.add('is-link');
-	$("#on-screen-button").classList.remove('is-link');
-	$("#part-button").classList.remove('is-link');
-	$("#data-size-panel").classList.add('is-hidden');
-});
-$("#on-screen-button").addEventListener("click", ()=>{
-	$("#on-screen-button").classList.add('is-link');
-	$("#part-button").classList.remove('is-link');
-	$("#all-data-button").classList.remove('is-link');
-	$("#data-size-panel").classList.add('is-hidden');
-});
-  $("#part-button").addEventListener("click", ()=>{
-	$("#part-button").classList.add('is-link');
-	$("#on-screen-button").classList.remove('is-link');
-	$("#all-data-button").classList.remove('is-link');
-	$("#data-size-panel").classList.remove('is-hidden');
+  const modeButtons = [allBtn, onScreenBtn, partBtn];
+  const selectMode = (activeBtn) => {
+    for (const btn of modeButtons) {
+      btn.classList.toggle('is-link', btn === activeBtn);
+    }
+    sizePanel.classList.toggle('is-hidden', activeBtn !== partBtn);
+  };
+  allBtn.addEventListener('click', () => selectMode(allBtn));
+  onScreenBtn.addEventListener('click', () => selectMode(onScreenBtn));
+  partBtn.addEventListener('click', () => selectMode(partBtn));
+
+  openBtn.addEventListener('click', () => {
+    const active = getActiveData();
+    if (!active || !active.saveData.linearData) {
+      showToast(emptyMsg, "is-warning");
+      return;
+    }
+    if (tabManager.activeTab === 0 && !paused) {
+      $("#pause-button").click();
+    }
+    sliderEl.noUiSlider.updateOptions({
+      range: { 'min': 0, 'max': active.saveData.linearData.getDuration() }
+    });
+    sliderEl.noUiSlider.reset();
+    openModal();
+  });
+
+  return {
+    getSelectedRange(active) {
+      if (onScreenBtn.classList.contains('is-link')) {
+        return { startTime: active.waveChart.xAxis[0].min, endTime: active.waveChart.xAxis[0].max };
+      }
+      if (partBtn.classList.contains('is-link')) {
+        return { startTime: parseFloat(startInput.value), endTime: parseFloat(endInput.value) };
+      }
+      return { startTime: undefined, endTime: undefined };
+    }
+  };
+}
+
+const downloadRangeCtrl = createRangeModalController({
+  sliderEl: $("#data-slider"),
+  startInput: $("#start-size-input"),
+  endInput: $("#end-size-input"),
+  allBtn: $("#all-data-button"),
+  onScreenBtn: $("#on-screen-button"),
+  partBtn: $("#part-button"),
+  sizePanel: $("#data-size-panel"),
+  openBtn: $("#save-button"),
+  openModal: () => { common.modalManager.openModal($("#download-modal")); },
+  emptyMsg: "Aucune donnée à sauvegarder. Veuillez d'abord enregistrer ou importer un signal."
 });
 
 // Format selection
-$("#pw-button").addEventListener("click", ()=>{
-  $("#wav-button").classList.remove('is-link');
-  $("#pw-button").classList.add('is-link');
-  $("#csv-button").classList.remove('is-link');
-  $("#rw3-button").classList.remove('is-link');
-  $("#csv-options")?.classList.add('is-hidden');
+const DOWNLOAD_FORMATS = ['pw', 'wav', 'csv', 'rw3'];
+function selectDownloadFormat(selectedFmt) {
+  for (const fmt of DOWNLOAD_FORMATS) {
+    $(`#${fmt}-button`).classList.toggle('is-link', fmt === selectedFmt);
+  }
+  $("#csv-options")?.classList.toggle('is-hidden', selectedFmt !== 'csv');
   $("#file-name-input").placeholder = "enregistrement";
-  $("#file-extension-label").textContent = ".pw";
-});
-$("#wav-button").addEventListener("click", ()=>{
-  $("#wav-button").classList.add('is-link');
-  $("#pw-button").classList.remove('is-link');
-  $("#csv-button").classList.remove('is-link');
-  $("#rw3-button").classList.remove('is-link');
-  $("#csv-options")?.classList.add('is-hidden');
-  $("#file-name-input").placeholder = "enregistrement";
-  $("#file-extension-label").textContent = ".wav";
-});
-$("#csv-button").addEventListener("click", ()=>{
-  $("#csv-button").classList.add('is-link');
-  $("#pw-button").classList.remove('is-link');
-  $("#rw3-button").classList.remove('is-link');
-  $("#wav-button").classList.remove('is-link');
-  $("#csv-options")?.classList.remove('is-hidden');
-  $("#file-name-input").placeholder = "enregistrement";
-  $("#file-extension-label").textContent = ".csv";
-});
-$("#rw3-button").addEventListener("click", ()=>{
-  $("#rw3-button").classList.add('is-link');
-  $("#pw-button").classList.remove('is-link');
-  $("#csv-button").classList.remove('is-link');
-  $("#wav-button").classList.remove('is-link');
-  $("#csv-options")?.classList.add('is-hidden');
-  $("#file-name-input").placeholder = "enregistrement";
-  $("#file-extension-label").textContent = ".rw3";
-});
+  $("#file-extension-label").textContent = `.${selectedFmt}`;
+}
+for (const fmt of DOWNLOAD_FORMATS) {
+  $(`#${fmt}-button`).addEventListener("click", () => selectDownloadFormat(fmt));
+}
 
 // Actual download
 function prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format = 'csv'){
@@ -1266,16 +1209,7 @@ $("#download-file-button").addEventListener('click', () => {
   const effectiveSampleRate = active.effectiveSampleRate;
 
   // Déterminer l'intervalle de temps sélectionné par l'utilisateur
-  let startTime;
-  let endTime;
-
-  if ($("#on-screen-button").classList.contains('is-link')) {
-    startTime = active.waveChart.xAxis[0].min;
-    endTime = active.waveChart.xAxis[0].max;
-  } else if ($("#part-button").classList.contains('is-link')) {
-    startTime = parseFloat($("#start-size-input").value);
-    endTime = parseFloat($("#end-size-input").value);
-  }
+  const { startTime, endTime } = downloadRangeCtrl.getSelectedRange(active);
 
   // Si on exporte en WAV, on traite directement le signal audio brut sans calculer la FFT
   if ($("#wav-button").classList.contains('is-link')) {
@@ -1325,86 +1259,17 @@ $("#download-file-button").addEventListener('click', () => {
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------SEND TO GRAPHER----------------------------------------
 ----------------------------------------------------------------------------------------------*/
-const stgAllDataButton = $('#stg-all-data-button');
-const stgOnscreenDataButton = $('#stg-onscreen-data-button');
-const stgPartButton = $('#stg-part-button');
-const stgDataSizePanel = $('#stg-data-size-panel');
-const stgDataSlider = $('#stg-data-slider');
-const stgStartSizeInput = $('#stg-start-size-input');
-const stgEndSizeInput = $('#stg-end-size-input');
-
-// --- INITIALIZE SEND TO GRAPHER SLIDER ---
-noUiSlider.create(stgDataSlider, {
-  start: [0, 10],
-  connect: true,
-  range: { 'min': 0, 'max': 10 },
-  margin: 0.001,
-  behaviour: 'tap-drag',
-  tooltips: false,
-  format: {
-    to: function (value) { return value.toFixed(3); },
-    from: function (value) { return parseFloat(value); }
-  }
-});
-
-// Link slider to input fields
-stgDataSlider.noUiSlider.on('update', function (values, handle) {
-  let value = values[handle];
-  if (handle) {
-    stgEndSizeInput.value = value;
-  } else {
-    stgStartSizeInput.value = value;
-  }
-});
-stgStartSizeInput.addEventListener('change', function () {
-  stgDataSlider.noUiSlider.set([this.value, null]);
-});
-stgEndSizeInput.addEventListener('change', function () {
-  stgDataSlider.noUiSlider.set([null, this.value]);
-});
-
-// --- MODAL BUTTONS AND CLOSE LOGIC ---
-stgAllDataButton.addEventListener('click', () => {
-  stgAllDataButton.classList.add('is-link');
-  stgOnscreenDataButton.classList.remove('is-link');
-  stgPartButton.classList.remove('is-link');
-  stgDataSizePanel.classList.add('is-hidden');
-});
-stgOnscreenDataButton.addEventListener('click', () => {
-  stgOnscreenDataButton.classList.add('is-link');
-  stgAllDataButton.classList.remove('is-link');
-  stgPartButton.classList.remove('is-link');
-  stgDataSizePanel.classList.add('is-hidden');
-});
-stgPartButton.addEventListener('click', () => {
-  stgPartButton.classList.add('is-link');
-  stgAllDataButton.classList.remove('is-link');
-  stgOnscreenDataButton.classList.remove('is-link');
-  stgDataSizePanel.classList.remove('is-hidden');
-});
-
-// send-to-grapher-button listener
-$("#send-to-grapher-button").addEventListener('click', () => {
-  const active = getActiveData();
-  
-  if(!active || !active.saveData.linearData){
-    showToast("Aucune donnée à envoyer. Veuillez d'abord enregistrer ou importer un signal audio.", "is-warning");
-    return;
-  }
-
-  // Mettre en pause automatiquement si on est en Temps Réel
-  if(tabManager.activeTab === 0 && !paused) {
-     $("#pause-button").click();
-  }
-
-  const duration = active.saveData.linearData.getDuration();
-
-  // Configuration du curseur et affichage de la modale
-  stgDataSlider.noUiSlider.updateOptions({
-    range: { 'min': 0, 'max': duration }
-  });
-  stgDataSlider.noUiSlider.reset();
-  common.modalManager.openModal($('#send-to-grapher-modal'));
+const stgRangeCtrl = createRangeModalController({
+  sliderEl: $('#stg-data-slider'),
+  startInput: $('#stg-start-size-input'),
+  endInput: $('#stg-end-size-input'),
+  allBtn: $('#stg-all-data-button'),
+  onScreenBtn: $('#stg-onscreen-data-button'),
+  partBtn: $('#stg-part-button'),
+  sizePanel: $('#stg-data-size-panel'),
+  openBtn: $("#send-to-grapher-button"),
+  openModal: () => { common.modalManager.openModal($('#send-to-grapher-modal')); },
+  emptyMsg: "Aucune donnée à envoyer. Veuillez d'abord enregistrer ou importer un signal audio."
 });
 
 // confirm-send-to-grapher-button listener
@@ -1413,16 +1278,7 @@ $('#confirm-send-to-grapher-button').addEventListener('click', async () => {
   const saveData = active.saveData;
   const effectiveSampleRate = active.effectiveSampleRate;
 
-  let startTime;
-  let endTime;
-
-  if (stgOnscreenDataButton.classList.contains('is-link')) {
-    startTime = active.waveChart.xAxis[0].min;
-    endTime = active.waveChart.xAxis[0].max;
-  } else if (stgPartButton.classList.contains('is-link')) {
-    startTime = parseFloat(stgStartSizeInput.value);
-    endTime = parseFloat(stgEndSizeInput.value);
-  }
+  const { startTime, endTime } = stgRangeCtrl.getSelectedRange(active);
   
   // ... Gardez tout le reste de la fonction intact ...
   
@@ -2085,34 +1941,27 @@ function audioPlayback(_data, _sr, _callback, _chart = null){
 /*----------------------------------------------------------------------------------------------
 -------------------------------------HIHGCHART ZOOM EVENTS--------------------------------------
 ----------------------------------------------------------------------------------------------*/
-function onSavWaveGraphSelection(event){
-	if (event.xAxis != undefined){ // Sélection manuelle
-		saves[tabManager.activeTab-2].range.xRange = [event.xAxis[0].min, event.xAxis[0].max];
-		saves[tabManager.activeTab-2].range.yRange = [event.yAxis[0].min, event.yAxis[0].max];
-	} else{ // Bouton de réinitialisation du zoom
-		saves[tabManager.activeTab-2].range.xRange = [undefined, undefined];
-		saves[tabManager.activeTab-2].range.yRange = [undefined, undefined];
-	}
+function applySavGraphSelection(event, rangeKey) {
+  const target = saves[tabManager.activeTab - 2][rangeKey];
+  if (event.xAxis != undefined) {
+    target.xRange = [event.xAxis[0].min, event.xAxis[0].max];
+    target.yRange = [event.yAxis[0].min, event.yAxis[0].max];
+  } else {
+    target.xRange = [undefined, undefined];
+    target.yRange = [undefined, undefined];
+  }
 }
 
-function onSavFourierGraphSelection(event){
-	if (event.xAxis != undefined){ // Sélection manuelle
-		saves[tabManager.activeTab-2].fourierRange.xRange = [event.xAxis[0].min, event.xAxis[0].max];
-		saves[tabManager.activeTab-2].fourierRange.yRange = [event.yAxis[0].min, event.yAxis[0].max];
-	} else{ // Bouton de réinitialisation du zoom
-		saves[tabManager.activeTab-2].fourierRange.xRange = [undefined, undefined];
-		saves[tabManager.activeTab-2].fourierRange.yRange = [undefined, undefined];
-	}
+function onSavWaveGraphSelection(event) {
+  applySavGraphSelection(event, 'range');
 }
 
-function onSavTemporalFourierGraphSelection(event){
-	if (event.xAxis != undefined){ // Sélection manuelle
-		saves[tabManager.activeTab-2].fourierRange.xRange = [event.xAxis[0].min, event.xAxis[0].max];
-		saves[tabManager.activeTab-2].fourierRange.yRange = [event.yAxis[0].min, event.yAxis[0].max];
-	} else{ // Bouton de réinitialisation du zoom
-		saves[tabManager.activeTab-2].fourierRange.xRange = [undefined, undefined];
-		saves[tabManager.activeTab-2].fourierRange.yRange = [undefined, undefined];
-	}
+function onSavFourierGraphSelection(event) {
+  applySavGraphSelection(event, 'fourierRange');
+}
+
+function onSavTemporalFourierGraphSelection(event) {
+  applySavGraphSelection(event, 'fourierRange');
 }
 
 /*----------------------------------------------------------------------------------------------
