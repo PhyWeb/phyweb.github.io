@@ -1187,8 +1187,8 @@ async function aboutModal(_app){
         + platformInfo
         + aboutRow('fa-brands fa-github fa-2xl', `
             <div class="content">
-              <p class="pt-3">
-                <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
+              <p class="pt-2">
+                Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
               </p>
             </div>`)
         + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { fieldClass: 'pt-2' })
