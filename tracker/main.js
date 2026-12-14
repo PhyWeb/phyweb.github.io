@@ -6,7 +6,7 @@ import PLAYER from "./modules/player.js"
 import { isSupportedVideoFile } from "./modules/videoValidator.js"
 import { computeColumnWidth, applyResize } from "./modules/layoutResizer.js"
 
-import {Common, setupGlobalShortcuts, alertModal, shortcutsModal, showToast, NavigationManager, exportToPW, FileDropManager, isNumber} from "../common/common.js"
+import {Common, setupGlobalShortcuts, isTypingElement, alertModal, shortcutsModal, showToast, NavigationManager, exportToPW, FileDropManager, isNumber} from "../common/common.js"
 
 import ExchangeManager from '../common/modules/ExchangeManager.js';
 
@@ -246,17 +246,6 @@ $("#open-phyweb-video-button").addEventListener("click", () => {
   common.modalManager.openModal($("#open-modal"));
 });
 
-$("#menu-dropdown-toggle").addEventListener("click", function (event) {
-  event.stopPropagation();
-  $("#navbar-dropdown")?.classList?.remove("is-active");
-  $("#menu-dropdown-container").classList.toggle("is-active");
-});
-
-// Fermeture du menu déroulant lors d'un clic extérieur
-document.addEventListener("click", function () {
-  $("#menu-dropdown-container").classList.remove("is-active");
-});
-
 // VIDEOLIST
 videolist.init("assets/list.json");
 $("#open-video").addEventListener("click", () => {
@@ -493,13 +482,7 @@ document.addEventListener('keydown', (e) => {
     }
 
     if (!isCtrlOrCmd && !isAlt && !e.shiftKey && !isAltGr && key === 'c' && player.decodedVideo) {
-      const activeEl = document.activeElement;
-      const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
-      const isTyping = tag === 'input' ||
-                       tag === 'textarea' ||
-                       tag === 'select' ||
-                       Boolean(activeEl?.isContentEditable);
-      if (!isTyping) {
+      if (!isTypingElement(document.activeElement)) {
         e.preventDefault();
         $("#toggle-coordinates-button")?.click();
         return;

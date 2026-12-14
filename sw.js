@@ -11,6 +11,8 @@ const CORE_ASSETS = [
   './assets/icons/phyweb.png',
   './common/common.css',
   './common/common.js',
+  './common/canvasApplet.css',
+  './common/canvasUtils.js',
   './common/formatter.js',
   './common/licenses.json',
   './common/bulma/bulma.min.css',

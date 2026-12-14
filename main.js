@@ -325,32 +325,26 @@ if (!gotTheLock) {
       callback(false);
     });
 
+    const DOWNLOAD_FILTERS = {
+      pw: { name: 'Fichiers PhyWeb (*.pw)', extensions: ['pw'] },
+      pws: { name: 'Schémas PhyWeb (*.pws)', extensions: ['pws'] },
+      csv: { name: 'Fichiers CSV (*.csv)', extensions: ['csv'] },
+      rw3: { name: 'Fichiers Regressi (*.rw3)', extensions: ['rw3'] },
+      wav: { name: 'Fichiers Audio WAV (*.wav)', extensions: ['wav'] },
+      png: { name: 'Images PNG (*.png)', extensions: ['png'] },
+      jpg: { name: 'Images JPEG (*.jpg)', extensions: ['jpg', 'jpeg'] },
+      jpeg: { name: 'Images JPEG (*.jpg)', extensions: ['jpg', 'jpeg'] },
+      svg: { name: 'Images vectorielles SVG (*.svg)', extensions: ['svg'] },
+      pdf: { name: 'Documents PDF (*.pdf)', extensions: ['pdf'] },
+    };
+
     // Configuration des téléchargements : forcer l'affichage de la boîte "Enregistrer sous..."
     session.defaultSession.on('will-download', (event, item, webContents) => {
       const filename = item.getFilename();
       const ext = path.extname(filename).replace('.', '').toLowerCase();
-
-      const filters = [];
-      if (ext === 'pw') {
-        filters.push({ name: 'Fichiers PhyWeb (*.pw)', extensions: ['pw'] });
-      } else if (ext === 'pws') {
-        filters.push({ name: 'Schémas PhyWeb (*.pws)', extensions: ['pws'] });
-      } else if (ext === 'csv') {
-        filters.push({ name: 'Fichiers CSV (*.csv)', extensions: ['csv'] });
-      } else if (ext === 'rw3') {
-        filters.push({ name: 'Fichiers Regressi (*.rw3)', extensions: ['rw3'] });
-      } else if (ext === 'wav') {
-        filters.push({ name: 'Fichiers Audio WAV (*.wav)', extensions: ['wav'] });
-      } else if (ext === 'png') {
-        filters.push({ name: 'Images PNG (*.png)', extensions: ['png'] });
-      } else if (ext === 'jpg' || ext === 'jpeg') {
-        filters.push({ name: 'Images JPEG (*.jpg)', extensions: ['jpg', 'jpeg'] });
-      } else if (ext === 'svg') {
-        filters.push({ name: 'Images vectorielles SVG (*.svg)', extensions: ['svg'] });
-      } else if (ext === 'pdf') {
-        filters.push({ name: 'Documents PDF (*.pdf)', extensions: ['pdf'] });
-      }
-      filters.push({ name: 'Tous les fichiers (*.*)', extensions: ['*'] });
+      const filters = DOWNLOAD_FILTERS[ext]
+        ? [DOWNLOAD_FILTERS[ext], { name: 'Tous les fichiers (*.*)', extensions: ['*'] }]
+        : [{ name: 'Tous les fichiers (*.*)', extensions: ['*'] }];
 
       item.setSaveDialogOptions({
         title: 'Enregistrer sous...',
@@ -383,57 +377,42 @@ if (!gotTheLock) {
   });
 
   // Contrôles de fenêtre
-  ipcMain.on('register-close-guard', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) guardedWindows.add(win);
-  });
+  const onWindowIpc = (channel, fn) => {
+    ipcMain.on(channel, (event, ...args) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (win) fn(win, ...args);
+    });
+  };
+  const handleWindowIpc = (channel, fn, fallback = false) => {
+    ipcMain.handle(channel, (event, ...args) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      return win ? fn(win, ...args) : fallback;
+    });
+  };
 
-  ipcMain.on('close', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      forceClosingWindows.add(win);
-      win.close();
+  onWindowIpc('register-close-guard', (win) => guardedWindows.add(win));
+  onWindowIpc('close', (win) => {
+    forceClosingWindows.add(win);
+    win.close();
+  });
+  onWindowIpc('minimize', (win) => {
+    if (win.isFullScreen()) win.setFullScreen(false);
+    win.minimize();
+  });
+  onWindowIpc('restore', (win) => {
+    if (win.isFullScreen()) win.setFullScreen(false);
+    if (win.isMaximized()) {
+      win.unmaximize();
+    } else {
+      win.restore();
     }
   });
-
-  ipcMain.on('minimize', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      if (win.isFullScreen()) win.setFullScreen(false);
-      win.minimize();
-    }
-  })
-
-  ipcMain.on('restore', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      if (win.isFullScreen()) win.setFullScreen(false);
-      if (win.isMaximized()) {
-        win.unmaximize();
-      } else {
-        win.restore();
-      }
-    }
+  onWindowIpc('maximize', (win) => {
+    if (win.isFullScreen()) win.setFullScreen(false);
+    win.maximize();
   });
-
-  ipcMain.on('maximize', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      if (win.isFullScreen()) win.setFullScreen(false);
-      win.maximize();
-    }
-  })
-
-  ipcMain.handle('isMaximized', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) return win.isMaximized();
-    return false;
-  });
-
-  ipcMain.on('setFullscreen', (event, val) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) win.setFullScreen(val);
-  });
+  handleWindowIpc('isMaximized', (win) => win.isMaximized(), false);
+  onWindowIpc('setFullscreen', (win, val) => win.setFullScreen(val));
 
   ipcMain.handle('restore-and-drag', async (event, screenX, screenY, clickRatioX) => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -476,11 +455,8 @@ if (!gotTheLock) {
     return offsetX;
   });
 
-  ipcMain.on('move-window-to', (event, x, y) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
-      win.setPosition(Math.round(x), Math.round(y));
-    }
+  onWindowIpc('move-window-to', (win, x, y) => {
+    win.setPosition(Math.round(x), Math.round(y));
   });
 
   ipcMain.handle('get-version', () => app.getVersion());
@@ -561,11 +537,7 @@ if (!gotTheLock) {
     return pendingUpdateCheck;
   });
 
-  ipcMain.handle('isFullscreen', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) return win.isFullScreen();
-    return false;
-  });
+  handleWindowIpc('isFullscreen', (win) => win.isFullScreen(), false);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

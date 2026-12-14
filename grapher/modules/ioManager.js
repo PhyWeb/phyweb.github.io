@@ -23,6 +23,7 @@ import {
   parseRW3Buffer
 } from './io/rw3Codec.js';
 import { parseCellValue } from './models/parseCellValue.js';
+import { downloadFile } from '../../common/common.js';
 
 //-----------------------------------------------------------------------------------------------
 // --------------------------------------------IOManager-----------------------------------------
@@ -103,19 +104,10 @@ export default class IOManager {
     // Le BOM UTF-8 (\uFEFF) n'est nécessaire que pour les fichiers CSV afin qu'Excel sous Windows reconnaisse l'encodage UTF-8.
     // Pour les fichiers JSON (.pw), le BOM est interdit par la RFC 8259 et cause des SyntaxError lors de JSON.parse.
     const isCsv = fileName.toLowerCase().endsWith('.csv');
-    const blobParts = isCsv ? ['\uFEFF', content] : [content];
-    const blob = new Blob(blobParts, { type: mimeType });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-
-    link.setAttribute("href", url);
-    link.setAttribute("download", fileName);
-    link.style.visibility = 'hidden';
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = new Blob(isCsv ? ['\uFEFF', content] : [content], { type: mimeType });
+    const dotIdx = fileName.lastIndexOf('.');
+    const ext = dotIdx > 0 ? fileName.slice(dotIdx + 1) : '';
+    downloadFile(blob, ext, fileName, 1000);
   }
 
   // --- Méthodes de Chargement / Import ---

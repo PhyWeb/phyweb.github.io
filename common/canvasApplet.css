@@ -1,0 +1,125 @@
+:root {
+    --primary-color: var(--phyweb-text, #1e293b);
+    --canvas-bg: #ffffff;
+}
+
+html, body {
+    height: 100%;
+    background-color: var(--phyweb-bg, #f5f7fa);
+    user-select: none;
+}
+
+#app {
+    background-color: var(--phyweb-bg, #f5f7fa);
+}
+
+input, select, textarea {
+    user-select: text;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--bulma-primary, #0fbda3);
+}
+
+input[type="range"] {
+    cursor: pointer;
+}
+
+.controls-panel input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 18px;
+    cursor: pointer;
+}
+
+.controls-panel input[type="range"]::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+}
+
+.controls-panel input[type="range"]::-moz-range-track {
+    height: 5px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+}
+
+.controls-panel input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: var(--bulma-primary, #0fbda3);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.controls-panel input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bulma-primary, #0fbda3);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.controls-panel input[type="range"]:hover::-webkit-slider-thumb,
+.controls-panel input[type="range"]:hover::-moz-range-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
+}
+
+.canvas-container {
+    background-color: var(--canvas-bg);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 12px;
+    overflow: auto;
+    box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+    display: inline-block;
+    max-width: 100%;
+}
+
+canvas {
+    display: block;
+}
+
+.controls-panel {
+    background: var(--phyweb-surface, #ffffff);
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+    height: auto;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.controls-panel hr {
+    background-color: var(--phyweb-border, #e2e8f0);
+    height: 1px;
+}
+
+h1.title {
+    color: var(--primary-color);
+}
+
+.control-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.35rem;
+}
+
+.control-row .label {
+    margin-bottom: 0;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--phyweb-text, #1e293b);
+    flex-shrink: 0;
+}

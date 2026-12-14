@@ -29,6 +29,31 @@ export default class ExchangeManager {
     });
   }
 
+  static async _withStore(fn) {
+    let db = null;
+    try {
+      db = await this._getDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction([this.STORE_NAME], 'readwrite');
+        const store = tx.objectStore(this.STORE_NAME);
+        let result;
+        const setResult = (val) => { result = val; };
+        const request = fn(store, setResult);
+
+        if (request) {
+          request.onerror = () => reject(request.error);
+        }
+        tx.oncomplete = () => resolve(result);
+        tx.onerror = () => reject(tx.error || request?.error);
+        tx.onabort = () => reject(tx.error || new Error('Transaction IndexedDB annulée'));
+      });
+    } finally {
+      if (db && typeof db.close === 'function') {
+        try { db.close(); } catch (_) {}
+      }
+    }
+  }
+
   /**
    * Envoie des données vers Grapher et ouvre l'application.
    * @param {string} payload - Les données à transférer (chaîne de caractères .pw).
@@ -46,20 +71,8 @@ export default class ExchangeManager {
     } else {
       // Mode Web : On ouvre l'onglet de manière synchrone pour préserver le geste utilisateur (anti bloqueur de pop-ups)
       const newTab = window.open('', '_blank');
-      let db = null;
       try {
-        db = await this._getDB();
-        
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction([this.STORE_NAME], 'readwrite');
-          const store = tx.objectStore(this.STORE_NAME);
-          const request = store.put(payload, this.STORAGE_KEY);
-
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || request.error);
-          tx.onabort = () => reject(tx.error || new Error('Transaction IndexedDB annulée'));
-          request.onerror = () => reject(request.error);
-        });
+        await this._withStore((store) => store.put(payload, this.STORAGE_KEY));
 
         // Une fois l'écriture terminée, on redirige l'onglet ouvert (ou on tente une ouverture directe)
         const targetUrl = normalizeWebUrl(relativePathToGrapher);
@@ -77,10 +90,6 @@ export default class ExchangeManager {
         }
         console.error("Erreur lors de l'écriture dans IndexedDB", e);
         showToast("Impossible de transférer les données : le stockage local est inaccessible.", "is-danger");
-      } finally {
-        if (db && typeof db.close === 'function') {
-          try { db.close(); } catch (_) {}
-        }
       }
     }
   }
@@ -102,27 +111,17 @@ export default class ExchangeManager {
     } 
     // Cas 2 : Web (IndexedDB)
     else {
-      let db = null;
       try {
-        db = await this._getDB();
-        
-        const data = await new Promise((resolve, reject) => {
-          const tx = db.transaction([this.STORE_NAME], 'readwrite');
-          const store = tx.objectStore(this.STORE_NAME);
+        const data = await this._withStore((store, setResult) => {
           const request = store.get(this.STORAGE_KEY);
-          let result;
-
           request.onsuccess = () => {
-            result = request.result;
-            if (result) {
+            setResult(request.result);
+            if (request.result) {
               // On nettoie tout de suite le storage pour ne pas recharger ces données au prochain F5
               store.delete(this.STORAGE_KEY);
             }
           };
-          request.onerror = () => reject(request.error);
-          tx.oncomplete = () => resolve(result);
-          tx.onerror = () => reject(tx.error || request.error);
-          tx.onabort = () => reject(tx.error || new Error('Transaction IndexedDB annulée'));
+          return request;
         });
 
         // Si des données étaient en attente, on lance le callback (transfert web non sauvegardé sur disque)
@@ -131,10 +130,6 @@ export default class ExchangeManager {
         }
       } catch (e) {
         console.error("ExchangeManager: Erreur de lecture IndexedDB", e);
-      } finally {
-        if (db && typeof db.close === 'function') {
-          try { db.close(); } catch (_) {}
-        }
       }
     }
   }

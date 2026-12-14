@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="../../common/fontawesome/css/all.min.css">
 
     <link rel="stylesheet" href="../../common/common.css">
+    <link rel="stylesheet" href="../../common/canvasApplet.css">
 
     <script>
       if (navigator.userAgent.toLowerCase().indexOf('electron') > -1)
@@ -33,94 +34,8 @@
     </script>
 
     <style>
-        :root {
-            --primary-color: var(--phyweb-text, #1e293b);
-            --canvas-bg: #ffffff;
-        }
-        html, body { 
-            height: 100%;
-            background-color: var(--phyweb-bg, #f5f7fa); 
-            user-select: none;
-        }
-        #app {
-            background-color: var(--phyweb-bg, #f5f7fa);
-        }
-        input, select, textarea {
-            user-select: text;
-        }
-        input[type="checkbox"] {
-            accent-color: var(--bulma-primary, #0fbda3);
-        }
-        .controls-panel input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            height: 18px;
-            cursor: pointer;
-        }
-        .controls-panel input[type="range"]::-webkit-slider-runnable-track {
-            height: 5px;
-            border-radius: 9999px;
-            background: #e2e8f0;
-        }
-        .controls-panel input[type="range"]::-moz-range-track {
-            height: 5px;
-            border-radius: 9999px;
-            background: #e2e8f0;
-        }
-        .controls-panel input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            margin-top: -4.5px;
-            border-radius: 50%;
-            background: var(--bulma-primary, #0fbda3);
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .controls-panel input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--bulma-primary, #0fbda3);
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .controls-panel input[type="range"]:hover::-webkit-slider-thumb,
-        .controls-panel input[type="range"]:hover::-moz-range-thumb {
-            transform: scale(1.12);
-            box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
-        }
-        .canvas-container {
-            background-color: var(--canvas-bg);
-            border: 1px solid var(--phyweb-border, #e2e8f0);
-            border-radius: 12px;
-            overflow: auto;
-            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-            display: inline-block;
-            max-width: 100%;
-        }
-        canvas {
-            display: block;
-        }
-        /* Panneau de contrôle par défaut (grands écrans) */
         .controls-panel {
-            background: var(--phyweb-surface, #ffffff);
-            padding: 1.1rem 1.15rem;
-            border: 1px solid var(--phyweb-border, #e2e8f0);
-            border-radius: 12px;
-            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-            height: auto;
-            width: 100%;
-            max-width: 320px; 
-            margin: 0 auto;
-        }
-        .controls-panel hr {
-            background-color: var(--phyweb-border, #e2e8f0);
-            height: 1px;
+            max-width: 320px;
         }
         .lens-control-box {
             border-left: 3px solid #ea580c;
@@ -128,15 +43,6 @@
             margin-bottom: 12px;
         }
         .lens-control-box.l2 { border-left-color: #16a34a; }
-        h1.title { color: var(--primary-color); }
-        input[type="range"] { cursor: pointer; }
-        
-        /* Disposition en tableau */
-        .control-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 0.35rem; 
-        }
 
         /* Mode compact pour les petits écrans (ex: PC portables ou petit affichage) */
         @media screen and (max-height: 800px) {
@@ -147,13 +53,7 @@
             .field.mb-0 { margin-bottom: 0 !important; }
         }
         .control-row .label {
-            margin-bottom: 0;
-            white-space: nowrap; 
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--phyweb-text, #1e293b);
-            width: 130px; 
-            flex-shrink: 0;
+            width: 130px;
         }
         .control-row .input {
             width: 80px;
@@ -163,7 +63,6 @@
             font-size: 0.85rem;
             width: 100%;
         }
-
         .type-badge {
             width: 45px;
             justify-content: center;
@@ -326,11 +225,9 @@
 
 <script type="module">
     import { initApplets, showToast } from '../../common/common.js';
-    window.showToast = showToast;
-    const common = initApplets("Générateur de Schémas d'Optique", "../..");
-</script>
+    import { drawLineOnContext, createDeferredTextRenderer, createCanvasExporter } from '../../common/canvasUtils.js';
 
-<script>
+    initApplets("Générateur de Schémas d'Optique", "../..");
 
     // --- Configuration Globale ---
     const canvasWrapper = document.getElementById('canvasWrapper');
@@ -363,7 +260,7 @@
     }
 
     // --- État de l'application ---
-    let state = {
+    const DEFAULT_STATE = {
         grid: true,
         gridOpacity: 0.3,
         snap: true,
@@ -372,12 +269,12 @@
         showImages: true,
         showFocals: true,
         obj: { x: -8, y: 3, isInfObject: false, angle: 10 },
-        l1: { active: true, x: 0, f: 3, r: 3.5, name: "L1" }, 
+        l1: { active: true, x: 0, f: 3, r: 3.5, name: "L1" },
         l2: { active: false, x: 7, f: 1, r: 3.5, name: "L2" }
     };
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 
     let draggedElement = null;
-    let pendingTexts = []; 
     let isExportingEmptyGrid = false;
 
     // --- Gestion de la taille du Canevas ---
@@ -388,49 +285,23 @@
         else if (val === "16") { setCanvasSize(640, 480); }
     });
 
-    function withHDExport(exportAction) {
-        const savedScale = currentScale; 
-        currentScale = EXPORT_SCALE;     
-        setCanvasSize(logicalWidth, logicalHeight); 
-        exportAction(); 
-        currentScale = savedScale;       
-        setCanvasSize(logicalWidth, logicalHeight); 
-    }
-
-    function copyToClipboard() {
-        withHDExport(() => {
-            canvas.toBlob(function(blob) {
-                const item = new ClipboardItem({ "image/png": blob });
-                navigator.clipboard.write([item]).then(function() {
-                    showToast("Schéma HD copié (prêt à être collé) !", "is-success");
-                }).catch(function(error) {
-                    showToast("Erreur lors de la copie.", "is-danger");
-                });
-            });
-        });
-    }
-
-    function downloadImage() {
-        withHDExport(() => {
-            const link = document.createElement('a');
-            link.download = 'schema_optique_HD.png';
-            link.href = canvas.toDataURL("image/png");
-            link.click();
-        });
-    }
-
-    function downloadEmptyGrid() {
-        isExportingEmptyGrid = true;
-        withHDExport(() => {
-            const link = document.createElement('a');
-            link.download = 'grille_optique_vierge_HD.png';
-            link.href = canvas.toDataURL("image/png");
-            link.click();
-        });
-        // Restauration de l'affichage normal
-        isExportingEmptyGrid = false;
-        render(); 
-    }
+    const {
+        copyToClipboard,
+        downloadImage,
+        downloadEmptyGrid
+    } = createCanvasExporter({
+        canvas,
+        getScale: () => currentScale,
+        setScale: (s) => { currentScale = s; },
+        exportScale: EXPORT_SCALE,
+        prepareRender: () => setCanvasSize(logicalWidth, logicalHeight),
+        renderAfterEmpty: () => render(),
+        setEmptyGrid: (v) => { isExportingEmptyGrid = v; },
+        downloadFilename: 'schema_optique_HD.png',
+        emptyDownloadFilename: 'grille_optique_vierge_HD.png',
+        copySuccessMsg: 'Schéma HD copié (prêt à être collé) !',
+        notify: showToast
+    });
 
     const toPxX = (cmX) => ORIGIN_X + cmX * CM_TO_PX;
     const toPxY = (cmY) => ORIGIN_Y - cmY * CM_TO_PX;
@@ -442,16 +313,11 @@
     }
 
     // --- Utilitaires de dessin ---
-    function drawLine(x1, y1, x2, y2, color="black", width=1, dash=[]) {
-        ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.setLineDash(dash);
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
+    const drawLine = (x1, y1, x2, y2, color = "black", width = 1, dash = []) =>
+        drawLineOnContext(ctx, x1, y1, x2, y2, color, width, dash);
+    const { drawText, flushTexts } = createDeferredTextRenderer(ctx, { defaultFont: "italic 15px Arial" });
+
+    Object.assign(window, { copyToClipboard, downloadImage, downloadEmptyGrid, resetApplet });
 
     function drawArrow(x1, y1, x2, y2, color="black", width=2) {
         const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -491,44 +357,13 @@
         }
     }
 
-    function drawText(text, x, y, color="black", font="italic 15px Arial", align="center") {
-        pendingTexts.push({ text, x, y, color, font, align });
-    }
-
-    function flushTexts() {
-        pendingTexts.forEach(t => {
-            ctx.font = t.font;
-            ctx.textAlign = t.align;
-            ctx.textBaseline = "middle";
-            ctx.lineJoin = "round";
-            ctx.miterLimit = 2;
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-            ctx.strokeText(t.text, t.x, t.y);
-            ctx.fillStyle = t.color;
-            ctx.fillText(t.text, t.x, t.y);
-        });
-        pendingTexts = []; 
-    }
-
     // Initialisation
     document.getElementById('canvasSizeSelect').dispatchEvent(new Event('change'));
 
     // --- Réinitialisation de l'applet ---
     function resetApplet() {
         // Restauration de l'état par défaut
-        state = {
-            grid: true,
-            gridOpacity: 0.3,
-            snap: true,
-            showObj: true,
-            showRays: true,
-            showImages: true,
-            showFocals: true,
-            obj: { x: -8, y: 3, isInfObject: false, angle: 10 },
-            l1: { active: true, x: 0, f: 3, r: 3.5, name: "L1" }, 
-            l2: { active: false, x: 7, f: 1, r: 3.5, name: "L2" }
-        };
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 
         // Réinitialisation des cases à cocher
         document.getElementById('toggleGrid').checked = true;

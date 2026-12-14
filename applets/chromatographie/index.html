@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="../../common/fontawesome/css/all.min.css">
 
     <link rel="stylesheet" href="../../common/common.css">
+    <link rel="stylesheet" href="../../common/canvasApplet.css">
 
     <script>
       if (navigator.userAgent.toLowerCase().indexOf('electron') > -1)
@@ -33,94 +34,8 @@
     </script>
 
     <style>
-        :root {
-            --primary-color: var(--phyweb-text, #1e293b);
-            --canvas-bg: #ffffff;
-        }
-        html, body { 
-            height: 100%;
-            background-color: var(--phyweb-bg, #f5f7fa); 
-            user-select: none;
-        }
-        #app {
-            background-color: var(--phyweb-bg, #f5f7fa);
-        }
-        input, select, textarea {
-            user-select: text;
-        }
-        input[type="checkbox"] {
-            accent-color: var(--bulma-primary, #0fbda3);
-        }
-        .controls-panel input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            height: 18px;
-            cursor: pointer;
-        }
-        .controls-panel input[type="range"]::-webkit-slider-runnable-track {
-            height: 5px;
-            border-radius: 9999px;
-            background: #e2e8f0;
-        }
-        .controls-panel input[type="range"]::-moz-range-track {
-            height: 5px;
-            border-radius: 9999px;
-            background: #e2e8f0;
-        }
-        .controls-panel input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            margin-top: -4.5px;
-            border-radius: 50%;
-            background: var(--bulma-primary, #0fbda3);
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .controls-panel input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--bulma-primary, #0fbda3);
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .controls-panel input[type="range"]:hover::-webkit-slider-thumb,
-        .controls-panel input[type="range"]:hover::-moz-range-thumb {
-            transform: scale(1.12);
-            box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
-        }
-        .canvas-container {
-            background-color: var(--canvas-bg);
-            border: 1px solid var(--phyweb-border, #e2e8f0);
-            border-radius: 12px;
-            overflow: auto;
-            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-            display: inline-block;
-            max-width: 100%;
-        }
-        canvas {
-            display: block;
-        }
-        /* Panneau de contrôle */
         .controls-panel {
-            background: var(--phyweb-surface, #ffffff);
-            padding: 1.1rem 1.15rem;
-            border: 1px solid var(--phyweb-border, #e2e8f0);
-            border-radius: 12px;
-            box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
-            height: auto;
-            width: 100%;
-            max-width: 360px; 
-            margin: 0 auto;
-        }
-        .controls-panel hr {
-            background-color: var(--phyweb-border, #e2e8f0);
-            height: 1px;
+            max-width: 360px;
         }
         .lane-control-box {
             border-left: 3px solid #2563eb;
@@ -130,24 +45,7 @@
         .lane-control-box.l2 { border-left-color: #16a34a; }
         .lane-control-box.l3 { border-left-color: #e11d48; }
         .lane-control-box.l4 { border-left-color: #9333ea; }
-        
-        h1.title { color: var(--primary-color); }
         input[type="color"] { cursor: pointer; }
-        
-        /* Disposition en tableau */
-        .control-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 0.35rem; 
-        }
-        .control-row .label {
-            margin-bottom: 0;
-            white-space: nowrap; 
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--phyweb-text, #1e293b);
-            flex-shrink: 0;
-        }
         .control-row input[type="color"] {
             width: 28px;
             padding: 1px;
@@ -155,7 +53,6 @@
             border: 1px solid var(--phyweb-border, #e2e8f0);
             border-radius: 6px;
         }
-
     </style>
 </head>
 <body>
@@ -257,11 +154,9 @@
 
 <script type="module">
     import { initApplets, showToast } from '../../common/common.js';
-    window.showToast = showToast;
-    const common = initApplets("Générateur de Chromatogrammes", "../..");
-</script>
+    import { drawLineOnContext, createDeferredTextRenderer, createCanvasExporter } from '../../common/canvasUtils.js';
 
-<script>
+    initApplets("Générateur de Chromatogrammes", "../..");
 
     const canvasWrapper = document.getElementById('canvasWrapper');
     const canvas = document.getElementById('chromatoCanvas');
@@ -289,7 +184,6 @@
     let draggedSpot = null;
     let hoveredSpot = null;
     let isExportingEmptyGrid = false;
-    let pendingTexts = [];
 
     const LANE_SPACING = 80;
     const PLATE_PADDING_X = 60;
@@ -542,91 +436,31 @@
     });
 
 
-    function withHDExport(exportAction) {
-        const savedScale = currentScale; 
-        currentScale = EXPORT_SCALE;     
-        updateCanvasDimensions(); 
-        render(); 
-        exportAction(); 
-        currentScale = savedScale;       
-        updateCanvasDimensions(); 
-        render();
-    }
+    const {
+        copyToClipboard,
+        copyEmptyGrid,
+        downloadImage,
+        downloadEmptyGrid
+    } = createCanvasExporter({
+        canvas,
+        getScale: () => currentScale,
+        setScale: (s) => { currentScale = s; },
+        exportScale: EXPORT_SCALE,
+        prepareRender: () => { updateCanvasDimensions(); render(); },
+        renderAfterEmpty: () => render(),
+        setEmptyGrid: (v) => { isExportingEmptyGrid = v; },
+        downloadFilename: 'chromatogramme_HD.png',
+        emptyDownloadFilename: 'plaque_vierge_HD.png',
+        copySuccessMsg: 'Chromatogramme HD copié !',
+        emptyCopySuccessMsg: 'Plaque vierge copiée !',
+        notify: showToast
+    });
 
-    function copyToClipboard(successMsg = "Chromatogramme HD copié !") {
-        let dataUrl;
-        withHDExport(() => {
-            dataUrl = canvas.toDataURL("image/png");
-        });
-        
-        fetch(dataUrl)
-            .then(res => res.blob())
-            .then(blob => {
-                const item = new ClipboardItem({ "image/png": blob });
-                return navigator.clipboard.write([item]);
-            })
-            .then(() => showToast(successMsg, "is-success"))
-            .catch(() => showToast("Erreur lors de la copie.", "is-danger"));
-    }
+    const drawLine = (x1, y1, x2, y2, color = "black", width = 1, dash = []) =>
+        drawLineOnContext(ctx, x1, y1, x2, y2, color, width, dash);
+    const { drawText, flushTexts } = createDeferredTextRenderer(ctx, { defaultFont: "16px Arial" });
 
-    function copyEmptyGrid() {
-        isExportingEmptyGrid = true;
-        copyToClipboard("Plaque vierge copiée !");
-        isExportingEmptyGrid = false;
-        render(); // Rendu normal après export
-    }
-
-    function downloadImage() {
-        withHDExport(() => {
-            const link = document.createElement('a');
-            link.download = 'chromatogramme_HD.png';
-            link.href = canvas.toDataURL("image/png");
-            link.click();
-        });
-    }
-
-    function downloadEmptyGrid() {
-        isExportingEmptyGrid = true;
-        withHDExport(() => {
-            const link = document.createElement('a');
-            link.download = 'plaque_vierge_HD.png';
-            link.href = canvas.toDataURL("image/png");
-            link.click();
-        });
-        isExportingEmptyGrid = false;
-        render(); 
-    }
-
-    function drawLine(x1, y1, x2, y2, color="black", width=1, dash=[]) {
-        ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.setLineDash(dash);
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
-
-    function drawText(text, x, y, color="black", font="16px Arial", align="center", baseline="middle") {
-        pendingTexts.push({ text, x, y, color, font, align, baseline });
-    }
-
-    function flushTexts() {
-        pendingTexts.forEach(t => {
-            ctx.font = t.font;
-            ctx.textAlign = t.align;
-            ctx.textBaseline = t.baseline;
-            ctx.lineJoin = "round";
-            ctx.miterLimit = 2;
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-            ctx.strokeText(t.text, t.x, t.y);
-            ctx.fillStyle = t.color;
-            ctx.fillText(t.text, t.x, t.y);
-        });
-        pendingTexts = []; 
-    }
+    Object.assign(window, { copyToClipboard, copyEmptyGrid, downloadImage, downloadEmptyGrid, resetApplet });
 
     function drawSpot(pxX, pxY, color, size, shape, isHighlighted = false) {
         ctx.beginPath();

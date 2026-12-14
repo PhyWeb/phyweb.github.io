@@ -8,6 +8,7 @@ import {
 } from '../calculation/expressionPreprocessor.js';
 import { translateMathError } from '../calculation/mathErrorTranslator.js';
 import { stripInlineComment } from '../io/formulaUtils.js';
+import { escapeHtml } from '../../../common/common.js';
 
 export const CUSTOM_MODEL_TYPE = 'custom';
 
@@ -48,15 +49,6 @@ const UNSUPPORTED_KNOWN_FUNCTIONS = new Set([
 ]);
 
 const VALID_SYMBOL_REGEX = /^[a-zA-ZÀ-ÖØ-öø-ÿ][a-zA-Z0-9À-ÖØ-öø-ÿ]*$/;
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /**
  * Prétraite les symboles typographiques courants (copier-coller depuis un sujet de TP).

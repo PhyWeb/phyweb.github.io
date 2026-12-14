@@ -1,6 +1,6 @@
 import Papa from './papaparse/papaparse.esm.js';
 
-const $ = document.querySelector.bind(document);
+const $ = (sel) => (typeof document !== 'undefined' ? document.querySelector(sel) : null);
 
 /*----------------------------------------------------------------------------------------------
 ---------------------------------------------Common---------------------------------------------
@@ -33,22 +33,38 @@ class Common {
   }
 
   navbarSetup(){
-    if($("#navbar-dropdown")){
-      $("#navbar-dropdown").addEventListener("click",(event)=>{
-        event.stopPropagation();
-        $("#menu-dropdown-container")?.classList?.remove("is-active");
-        $("#navbar-dropdown").classList.toggle("is-active");
-      })
+    const navbarDropdown = $("#navbar-dropdown");
+    const menuDropdown = $("#menu-dropdown-container");
+    const menuToggle = $("#menu-dropdown-toggle");
 
-      // Fermeture du menu déroulant lors d'un clic extérieur
-      document.addEventListener("click", function () {
-        $("#navbar-dropdown").classList.remove("is-active");
+    if (navbarDropdown) {
+      navbarDropdown.addEventListener("click", (event) => {
+        event.stopPropagation();
+        menuDropdown?.classList?.remove("is-active");
+        navbarDropdown.classList.toggle("is-active");
       });
     }
-    if($("#about-button")){
-      $("#about-button").addEventListener("click",()=>{
+
+    if (menuToggle && menuDropdown) {
+      menuToggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        navbarDropdown?.classList?.remove("is-active");
+        menuDropdown.classList.toggle("is-active");
+      });
+    }
+
+    if (navbarDropdown || (menuToggle && menuDropdown)) {
+      // Fermeture des menus déroulants lors d'un clic extérieur
+      document.addEventListener("click", () => {
+        navbarDropdown?.classList?.remove("is-active");
+        menuDropdown?.classList?.remove("is-active");
+      });
+    }
+
+    if ($("#about-button")) {
+      $("#about-button").addEventListener("click", () => {
         aboutModal(this.app);
-      })
+      });
     }
   }
 }
@@ -60,6 +76,16 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function isTypingElement(el = (typeof document !== 'undefined' ? document.activeElement : null)) {
+  if (!el) return false;
+  const tag = el.tagName ? String(el.tagName).toLowerCase() : '';
+  return tag === 'input' ||
+         tag === 'textarea' ||
+         tag === 'select' ||
+         Boolean(el.isContentEditable) ||
+         Boolean(el.closest?.('.handsontable, .CodeMirror'));
 }
 
 export function isWebEnvironment() {
@@ -394,14 +420,7 @@ function setupGlobalShortcuts(actions = {}) {
         return;
       }
       if (event.key === '?' && !isCtrlOrCmd && !isAlt) {
-        const activeEl = document.activeElement;
-        const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
-        const isTyping = tag === 'input' ||
-                         tag === 'textarea' ||
-                         tag === 'select' ||
-                         Boolean(activeEl?.isContentEditable) ||
-                         Boolean(activeEl?.closest?.('.handsontable, .CodeMirror'));
-        if (!isTyping) {
+        if (!isTypingElement(document.activeElement)) {
           event.preventDefault();
           actions.onHelp();
           return;
@@ -957,44 +976,29 @@ function formatShortcutText(str, isMac = isMacPlatform()) {
     .replace(/\bAlt\+/g, '⌥+');
 }
 
-function escapeShortcutHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-/**
- * Affiche une modale récapitulative des raccourcis clavier d'une application.
- * @param {Object} config
- * @param {string} [config.app] - Nom de l'application (ex: 'Grapher', 'Tracker', 'Audio')
- * @param {Array<{title: string, items: Array<{label: string, keys: string|string[]}>}>} [config.sections]
- * @param {string[]} [config.tips] - Astuces optionnelles affichées sous la grille
- */
 function shortcutsModal(config = {}) {
   const isMac = isMacPlatform();
-  const appName = config.app ? ` — ${escapeShortcutHtml(config.app)}` : '';
+  const appName = config.app ? ` — ${escapeHtml(config.app)}` : '';
   const sections = Array.isArray(config.sections) ? config.sections : [];
   const tips = Array.isArray(config.tips) ? config.tips : [];
 
   const renderKeys = (keys) => {
     const list = Array.isArray(keys) ? keys : [keys];
     return list
-      .map(k => `<kbd>${escapeShortcutHtml(formatShortcutText(k, isMac))}</kbd>`)
+      .map(k => `<kbd>${escapeHtml(formatShortcutText(k, isMac))}</kbd>`)
       .join(' <span class="shortcut-sep">/</span> ');
   };
 
   const colsHtml = sections.map(section => {
     const rowsHtml = (section.items || []).map(item => `
       <div class="shortcut-row">
-        <span>${escapeShortcutHtml(item.label)}</span>
+        <span>${escapeHtml(item.label)}</span>
         <span class="shortcut-keys">${renderKeys(item.keys)}</span>
       </div>
     `).join('');
     return `
       <div class="shortcuts-col">
-        <h4 class="shortcuts-heading">${escapeShortcutHtml(section.title)}</h4>
+        <h4 class="shortcuts-heading">${escapeHtml(section.title)}</h4>
         ${rowsHtml}
       </div>
     `;
@@ -1004,7 +1008,7 @@ function shortcutsModal(config = {}) {
     <div class="shortcuts-tips">
       <strong>Astuces</strong>
       <ul>
-        ${tips.map(t => `<li>${escapeShortcutHtml(t)}</li>`).join('')}
+        ${tips.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
       </ul>
     </div>
   ` : '';
@@ -1060,6 +1064,20 @@ async function aboutModal(_app){
   let platformInfo = "";
   let updateInfo = null;
 
+  const aboutRow = (iconClass, contentHtml, { iconSpanClass = '', fieldClass = '' } = {}) => `
+        <div class="field is-horizontal">
+          <div class="field-label is-flex-grow-0">
+            <label class="label">
+              <span class="icon is-large${iconSpanClass ? ' ' + iconSpanClass : ''}"><i class="${iconClass}"></i></span>
+            </label>
+          </div>
+          <div class="field-body">
+            <div class="field${fieldClass ? ' ' + fieldClass : ''}">
+              ${contentHtml}
+            </div>
+          </div>
+        </div>`;
+
   if(window.electronAPI){
     if (typeof window.electronAPI.getVersion === "function") {
       try {
@@ -1077,62 +1095,37 @@ async function aboutModal(_app){
         }
       } catch (_) {}
     }
-    const updateBlock = updateInfo ? `
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large has-text-primary"><i class="fa-solid fa-circle-arrow-up fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field">
-              <div class="content pt-2">
-                <p>
-                  Une nouvelle version <strong>v${escapeShortcutHtml(updateInfo.latestVersion)}</strong> est disponible.
-                  <button type="button" class="button is-primary is-light is-small ml-2" id="about-update-button">Télécharger</button>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>` : "";
+
+    const updateBlock = updateInfo ? aboutRow(
+      'fa-solid fa-circle-arrow-up fa-2xl',
+      `<div class="content pt-2">
+        <p>
+          Une nouvelle version <strong>v${escapeHtml(updateInfo.latestVersion)}</strong> est disponible.
+          <button type="button" class="button is-primary is-light is-small ml-2" id="about-update-button">Télécharger</button>
+        </p>
+      </div>`,
+      { iconSpanClass: 'has-text-primary' }
+    ) : "";
     // Affichage spécifique à l'application Electron
-    platformInfo = updateBlock + `
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large"><i class="fa-solid fa-globe fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field">
-              <div class="content pt-3">
-                <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">phyweb.fr</a>.</p>
-              </div>
-            </div>
-          </div>
-        </div>`;
+    platformInfo = updateBlock + aboutRow(
+      'fa-solid fa-globe fa-2xl',
+      `<div class="content pt-3">
+        <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">phyweb.fr</a>.</p>
+      </div>`
+    );
   } else {
     // Affichage spécifique au navigateur web
-    platformInfo = `
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large"><i class="fa-brands fa-chrome fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field">
-              <div class="content">
-                <p class="has-text-justified">PhyWeb utilise des technologies modernes pour fonctionner. Un navigateur récent est nécessaire au bon fonctionnement des applications. Exemples de navigateurs compatibles :</p>
-                <ul>
-                  <li>Google Chrome version 94 et +</li>
-                  <li>Microsoft Edge version 94 et +</li>
-                  <li>Mozilla Firefox version 130 et +</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>`;
+    platformInfo = aboutRow(
+      'fa-brands fa-chrome fa-2xl',
+      `<div class="content">
+        <p class="has-text-justified">PhyWeb utilise des technologies modernes pour fonctionner. Un navigateur récent est nécessaire au bon fonctionnement des applications. Exemples de navigateurs compatibles :</p>
+        <ul>
+          <li>Google Chrome version 94 et +</li>
+          <li>Microsoft Edge version 94 et +</li>
+          <li>Mozilla Firefox version 130 et +</li>
+        </ul>
+      </div>`
+    );
   }
 
   // Description
@@ -1189,80 +1182,37 @@ async function aboutModal(_app){
     title: ["À propos de PhyWeb", _app, version].filter(Boolean).join(" "),
     delete: true,
     width: "50rem",
-    body: `<div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large"><i class="fa fa-circle-info fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field has-text-justified">`
-              + description +  
-            `</div>
-          </div>
-        </div>`
-        
-        + platformInfo +
-        
-        `<div class="field is-horizontal">
-            <div class="field-label is-flex-grow-0">
-                <label class="label">
-                    <span class="icon is-large"><i class="fa-brands fa-github fa-2xl"></i></span>
-                </label>
-            </div>
-            <div class="field-body">
-                <div class="field">
-                    <div class="content">
-                        <p class="pt-3">
-                            <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
-                        </p>
-                    </div>
+    body:
+        aboutRow('fa fa-circle-info fa-2xl', description, { fieldClass: 'has-text-justified' })
+        + platformInfo
+        + aboutRow('fa-brands fa-github fa-2xl', `
+            <div class="content">
+              <p class="pt-3">
+                <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
+              </p>
+            </div>`)
+        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { fieldClass: 'pt-2' })
+        + aboutRow('fa-solid fa-copyright fa-2xl', `
+            <article class="message is-link">
+              <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
+                <a>PhyWeb ${_app} Copyright (c) ${year} Gaétan Walter</a>
+              </div>
+              <div class="message-body is-hidden" id="licence-body">
+                <p class="block has-text-justified">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+                <p class="block has-text-justified">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+                <p class="block has-text-justified">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+              </div>
+            </article>
+            <article class="message is-info mt-3">
+              <div class="message-header" id="third-party-header" style="border-radius:6px; cursor:pointer;">
+                <a>Licences tierces (Third-party)</a>
+              </div>
+              <div class="message-body is-hidden p-0" id="third-party-body">
+                <div id="third-party-content" style="max-height: 250px; overflow-y: auto; padding: 1.25em;">
+                  <i>Chargement des licences...</i>
                 </div>
-            </div>
-        </div>
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large"><i class="fa fa-envelope fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field pt-2">
-              pro.wal@protonmail.com
-            </div>
-          </div>
-        </div>
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
-              <span class="icon is-large"><i class="fa-solid fa-copyright fa-2xl"></i></span>
-            </label>
-          </div>
-          <div class="field-body">
-            <div class="field">
-              <article class="message is-link">
-                <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                  <a>PhyWeb ` + _app + ` Copyright (c) ` + year + ` Gaétan Walter</a>
-                </div>
-                <div class="message-body is-hidden" id="licence-body">
-                  <p class="block has-text-justified">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
-                  <p class="block has-text-justified">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
-                  <p class="block has-text-justified">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
-                </div>
-              </article>
-              <article class="message is-info mt-3">
-                <div class="message-header" id="third-party-header" style="border-radius:6px; cursor:pointer;">
-                  <a>Licences tierces (Third-party)</a>
-                </div>
-                <div class="message-body is-hidden p-0" id="third-party-body">
-                  <div id="third-party-content" style="max-height: 250px; overflow-y: auto; padding: 1.25em;">
-                    <i>Chargement des licences...</i>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>`,
+              </div>
+            </article>`),
   });
 
   // MISE À JOUR DISPONIBLE
@@ -1496,25 +1446,17 @@ class FullscreenManager {
       });
     }
 
-    window.electronAPI.onEnterFullscreen(() => {
-      this.expandButton?.classList.add("is-hidden");
-      this.compressButton?.classList.remove("is-hidden");
-    });
-
-    window.electronAPI.onLeaveFullscreen(() => {
-      this.expandButton?.classList.remove("is-hidden");
-      this.compressButton?.classList.add("is-hidden");
-    });
+    window.electronAPI.onEnterFullscreen(() => this._setFullscreenUI(true));
+    window.electronAPI.onLeaveFullscreen(() => this._setFullscreenUI(false));
 
     // Vérification de l'état initial
     const isFull = await window.electronAPI.isFullscreen();
-    if (isFull) {
-      this.expandButton?.classList.add("is-hidden");
-      this.compressButton?.classList.remove("is-hidden");
-    } else {
-      this.expandButton?.classList.remove("is-hidden");
-      this.compressButton?.classList.add("is-hidden");
-    }
+    this._setFullscreenUI(Boolean(isFull));
+  }
+
+  _setFullscreenUI(isFull) {
+    this.expandButton?.classList.toggle("is-hidden", isFull);
+    this.compressButton?.classList.toggle("is-hidden", !isFull);
   }
 
   initWeb() {
@@ -1542,14 +1484,8 @@ class FullscreenManager {
     };
     document.addEventListener("keydown", this.handleKeydown);
 
-    document.documentElement.addEventListener("fullscreenchange", ()=>{
-      if (document.fullscreenElement) {
-        this.expandButton?.classList.add("is-hidden");
-        this.compressButton?.classList.remove("is-hidden");
-      } else {
-        this.expandButton?.classList.remove("is-hidden");
-        this.compressButton?.classList.add("is-hidden");
-      }
+    document.documentElement.addEventListener("fullscreenchange", () => {
+      this._setFullscreenUI(Boolean(document.fullscreenElement));
     });
   }
 
@@ -1894,13 +1830,9 @@ function exportToPW(series, options = {}, app, calculations = "") {
     };
 
     // Inclure les propriétés de style seulement si elles sont explicitement définies
-    if (s.hasOwnProperty('color')) curveObj.color = s.color;
-    if (s.hasOwnProperty('line')) curveObj.line = s.line;
-    if (s.hasOwnProperty('markers')) curveObj.markers = s.markers;
-    if (s.hasOwnProperty('lineWidth')) curveObj.lineWidth = s.lineWidth;
-    if (s.hasOwnProperty('lineStyle')) curveObj.lineStyle = s.lineStyle;
-    if (s.hasOwnProperty('markerSymbol')) curveObj.markerSymbol = s.markerSymbol;
-    if (s.hasOwnProperty('markerRadius')) curveObj.markerRadius = s.markerRadius;
+    for (const key of ['color', 'line', 'markers', 'lineWidth', 'lineStyle', 'markerSymbol', 'markerRadius']) {
+      if (Object.hasOwn(s, key)) curveObj[key] = s[key];
+    }
 
     return curveObj;
   });
@@ -2192,7 +2124,7 @@ function exportToRW3(_series = [], _rowMustBeComplete = false, _title = ""){
   return rw3.join("\n");
 }
 
-async function downloadFile(_file, _type, _name){
+async function downloadFile(_file, _type, _name, revokeDelayMs = 60000){
   const ext = String(_type || "").replace(/^\./, "");
   const extLower = ext.toLowerCase();
   const mimeTypes = {
@@ -2219,7 +2151,7 @@ async function downloadFile(_file, _type, _name){
   const cleanName = extRegex ? rawName.replace(extRegex, '') : rawName;
   a.download = ext ? `${cleanName || "fichier"}.${ext}` : cleanName;
   a.click();
-  const revokeTimer = setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const revokeTimer = setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs);
   if (typeof revokeTimer?.unref === 'function') {
     revokeTimer.unref();
   }
@@ -2509,4 +2441,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, downloadFile, removeAccents};

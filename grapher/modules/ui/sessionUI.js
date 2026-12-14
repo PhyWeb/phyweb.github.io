@@ -199,16 +199,6 @@ export default class SessionUI {
       this.ui.clearActiveTool();
       if (this.ui.isZoomEnabled) this.ui.resetZoomUI();
     });
-
-    $("#menu-dropdown-toggle").addEventListener("click", function (event) {
-      event.stopPropagation();
-      $("#menu-dropdown-container").classList.toggle("is-active");
-    });
-
-    // Fermeture du menu déroulant lors d'un clic extérieur
-    document.addEventListener("click", function () {
-      $("#menu-dropdown-container").classList.remove("is-active");
-    });
   }
 
   /**

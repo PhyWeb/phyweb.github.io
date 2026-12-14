@@ -1,4 +1,5 @@
 import { initApplets, showToast } from '../../common/common.js';
+import { drawLineOnContext, createDeferredTextRenderer, createCanvasExporter } from '../../common/canvasUtils.js';
 import {
     LAMBDA_MIN_VISIBLE,
     LAMBDA_MAX_VISIBLE,
@@ -31,7 +32,6 @@ let isExportingEmptyGrid = false;
 let isExportingHD = false;
 let cachedBandCanvas = null;
 let cachedBandCtx = null;
-let pendingTexts = [];
 
 // Onglet actuellement affiché dans le panneau de droite (0 à 3)
 let selectedTabIndex = 0;
@@ -368,37 +368,22 @@ export function updateCanvasDimensions() {
 }
 
 // --- Utilitaires de dessin ---
+const textRenderer = createDeferredTextRenderer(ctx, {
+    defaultFont: "14px Arial",
+    haloWidth: 3.5,
+    haloColor: "rgba(255, 255, 255, 0.92)"
+});
+
 export function drawLine(x1, y1, x2, y2, color = "black", width = 1, dash = []) {
-    ctx.beginPath();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.setLineDash(dash);
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    drawLineOnContext(ctx, x1, y1, x2, y2, color, width, dash);
 }
 
 export function drawText(text, x, y, color = "black", font = "14px Arial", align = "center", baseline = "middle", withHalo = true) {
-    pendingTexts.push({ text, x, y, color, font, align, baseline, withHalo });
+    textRenderer.drawText(text, x, y, color, font, align, baseline, withHalo);
 }
 
 export function flushTexts() {
-    pendingTexts.forEach(t => {
-        ctx.font = t.font;
-        ctx.textAlign = t.align;
-        ctx.textBaseline = t.baseline;
-        if (t.withHalo) {
-            ctx.lineJoin = "round";
-            ctx.miterLimit = 2;
-            ctx.lineWidth = 3.5;
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-            ctx.strokeText(t.text, t.x, t.y);
-        }
-        ctx.fillStyle = t.color;
-        ctx.fillText(t.text, t.x, t.y);
-    });
-    pendingTexts = [];
+    textRenderer.flushTexts();
 }
 
 // --- Rendu d'une piste spectrale pixel par pixel ---
@@ -1712,64 +1697,40 @@ if (canvas) {
 }
 
 // --- Fonctions d'Export HD et Réinitialisation ---
+const canvasExporter = createCanvasExporter({
+    canvas,
+    getScale: () => currentScale,
+    setScale: (s) => { currentScale = s; },
+    exportScale: EXPORT_SCALE,
+    prepareRender: () => { updateCanvasDimensions(); render(); },
+    renderAfterEmpty: () => render(),
+    setEmptyGrid: (v) => { isExportingEmptyGrid = v; },
+    setExportingHD: (v) => { isExportingHD = v; },
+    downloadFilename: 'spectre_HD.png',
+    emptyDownloadFilename: 'spectre_cadre_vierge_HD.png',
+    copySuccessMsg: 'Spectre HD copié dans le presse-papier !',
+    emptyCopySuccessMsg: 'Cadre vierge gradué copié !',
+    notify: (msg, type) => window.showToast(msg, type)
+});
+
 export function withHDExport(exportAction) {
-    isExportingHD = true;
-    const savedScale = currentScale;
-    currentScale = EXPORT_SCALE;
-    updateCanvasDimensions();
-    render();
-    exportAction();
-    currentScale = savedScale;
-    isExportingHD = false;
-    updateCanvasDimensions();
-    render();
+    canvasExporter.withHDExport(exportAction);
 }
 
 export function copyToClipboard(successMsg = "Spectre HD copié dans le presse-papier !") {
-    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
-        window.showToast("Presse-papier inaccessible dans ce contexte. Utilisez le bouton 'PNG'.", "is-warning");
-        return;
-    }
-
-    let dataUrl;
-    withHDExport(() => {
-        dataUrl = canvas.toDataURL("image/png");
-    });
-
-    const blobPromise = fetch(dataUrl).then(res => res.blob());
-    const item = new ClipboardItem({ "image/png": blobPromise });
-
-    navigator.clipboard.write([item])
-        .then(() => window.showToast(successMsg, "is-success"))
-        .catch(() => window.showToast("Erreur lors de la copie. Utilisez le bouton 'PNG'.", "is-danger"));
+    canvasExporter.copyToClipboard(successMsg);
 }
 
 export function copyEmptyGrid() {
-    isExportingEmptyGrid = true;
-    copyToClipboard("Cadre vierge gradué copié !");
-    isExportingEmptyGrid = false;
-    render();
+    canvasExporter.copyEmptyGrid();
 }
 
 export function downloadImage() {
-    withHDExport(() => {
-        const link = document.createElement('a');
-        link.download = 'spectre_HD.png';
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-    });
+    canvasExporter.downloadImage();
 }
 
 export function downloadEmptyGrid() {
-    isExportingEmptyGrid = true;
-    withHDExport(() => {
-        const link = document.createElement('a');
-        link.download = 'spectre_cadre_vierge_HD.png';
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-    });
-    isExportingEmptyGrid = false;
-    render();
+    canvasExporter.downloadEmptyGrid();
 }
 
 export function resetApplet() {

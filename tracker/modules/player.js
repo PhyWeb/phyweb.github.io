@@ -1,4 +1,4 @@
-import { showToast, isNumber } from "../../common/common.js";
+import { showToast, isNumber, escapeHtml, isTypingElement } from "../../common/common.js";
 
 const $ = document.querySelector.bind(document);
 
@@ -143,11 +143,7 @@ export default class PLAYER {
     if (!hint) return;
     if (text) {
       if (typeof hint.innerHTML === "string") {
-        const escaped = String(text)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-        hint.innerHTML = escaped.replace(/Échap/g, "<kbd>Échap</kbd>");
+        hint.innerHTML = escapeHtml(text).replace(/Échap/g, "<kbd>Échap</kbd>");
       } else {
         hint.textContent = text;
       }
@@ -1007,13 +1003,7 @@ export default class PLAYER {
     }
 
     // Ne rien faire si l'utilisateur est en train d'écrire dans un champ
-    const activeElement = document.activeElement;
-    const activeTagName = activeElement ? activeElement.tagName.toLowerCase() : '';
-    const isTyping = activeTagName === 'input' || 
-                     activeTagName === 'textarea' || 
-                     activeTagName === 'select' || 
-                     (activeElement && activeElement.isContentEditable);
-    if (isTyping) return;
+    if (isTypingElement(document.activeElement)) return;
 
     // Ne rien faire si une modale est actuellement ouverte
     if (document.querySelector && document.querySelector('.modal.is-active')) return;

@@ -211,7 +211,13 @@ describe('Générateur de Spectres (/applets/spectres)', () => {
   };
   vm.createContext(sandbox);
 
-  // Évaluation de data.js et main.js dans le sandbox
+  // Évaluation de canvasUtils.js, data.js et main.js dans le sandbox
+  const canvasUtilsContent = fs.readFileSync(path.join(rootDir, 'common/canvasUtils.js'), 'utf8');
+  const canvasUtilsClean = canvasUtilsContent
+    .replace(/^export\s+(const|let|function)/gm, '$1')
+    .replace(/^export\s*\{[^}]*\};?/gm, '');
+  vm.runInContext(canvasUtilsClean, sandbox);
+
   const dataJsClean = dataContent
     .replace(/^export\s+(const|let|function)/gm, '$1')
     .replace(/^export\s*\{[^}]*\};?/gm, '');

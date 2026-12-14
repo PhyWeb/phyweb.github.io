@@ -1,5 +1,5 @@
 import { toSuperscript } from '../../common/formatter.js';
-import { setupGlobalShortcuts, shortcutsModal } from '../../common/common.js';
+import { setupGlobalShortcuts, shortcutsModal, isTypingElement } from '../../common/common.js';
 import ExportManager, {
   MAX_PRINT_TABLE_POINTS,
   EXPORT_RATIO_DIMENSIONS,
@@ -254,16 +254,7 @@ export default class UIManager {
     // Raccourcis clavier de l'onglet Grapheur (Suppr/Backspace, +, -, 0, M)
     document.addEventListener('keydown', (e) => {
       // SÉCURITÉ 1 : Ne rien faire si l'utilisateur écrit dans un champ
-      const activeElement = document.activeElement;
-      const activeTagName = activeElement ? activeElement.tagName.toLowerCase() : '';
-      
-      const isTyping = activeTagName === 'input' || 
-                       activeTagName === 'textarea' || 
-                       activeTagName === 'select' ||
-                       Boolean(activeElement && activeElement.isContentEditable) ||
-                       Boolean(activeElement && activeElement.closest?.('.handsontable, .CodeMirror')); 
-                       
-      if (isTyping) return;
+      if (isTypingElement(document.activeElement)) return;
 
       // SÉCURITÉ 2 : Ne rien faire si une modale (Bulma) est actuellement ouverte
       const isModalOpen = document.querySelector('.modal.is-active') !== null;

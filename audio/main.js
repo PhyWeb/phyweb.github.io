@@ -1,7 +1,7 @@
 import FOURIER from "./modules/fourier.js"
 import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange, formatAudioDuration} from "./modules/audio.js"
 
-import {Common, setupGlobalShortcuts ,alertModal, shortcutsModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
+import {Common, setupGlobalShortcuts, isTypingElement, alertModal, shortcutsModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
 
 import ExchangeManager from '../common/modules/ExchangeManager.js';
 
@@ -75,13 +75,7 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('.modal.is-active')) return;
 
   // Ne rien faire si l'utilisateur saisit dans un champ
-  const activeEl = document.activeElement;
-  const tag = activeEl?.tagName ? String(activeEl.tagName).toLowerCase() : '';
-  const isTyping = tag === 'input' ||
-                   tag === 'textarea' ||
-                   tag === 'select' ||
-                   Boolean(activeEl?.isContentEditable);
-  if (isTyping) return;
+  if (isTypingElement(document.activeElement)) return;
 
   if (e.key === ' ' || e.code === 'Space') {
     if (tabManager.activeTab === 0) {
@@ -290,16 +284,6 @@ window.addEventListener("pagehide", () => {
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------DROPDOWN MENU-----------------------------------------
 ----------------------------------------------------------------------------------------------*/
-$("#menu-dropdown-toggle").addEventListener("click", function (event) {
-  event.stopPropagation();
-  $("#menu-dropdown-container").classList.toggle("is-active");
-});
-
-// Fermeture du menu déroulant lors d'un clic extérieur
-document.addEventListener("click", function () {
-  $("#menu-dropdown-container").classList.remove("is-active");
-});
-
 $("#new-session-button").addEventListener("click", ()=>{
   navManager.confirmAction(
     () => {

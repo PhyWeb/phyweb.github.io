@@ -1,22 +1,9 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
+import { escapeHtml } from '../../../common/common.js';
 
 export const MAX_PRINT_TABLE_POINTS = 500;
 
-/**
- * Échappe les caractères HTML spéciaux pour prévenir les injections XSS
- * et les balises cassées lors de l'interpolation dans un template HTML.
- * @param {string} str
- * @returns {string}
- */
-export function escapeHTML(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export const escapeHTML = escapeHtml;
 
 /**
  * Génère le HTML d'aperçu pour l'export image.
