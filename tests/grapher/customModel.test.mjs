@@ -23,12 +23,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const workerFilePath = path.resolve(__dirname, '../../grapher/modules/fitter.worker.js');
 const workerCode = fs.readFileSync(workerFilePath, 'utf8');
 
-function createWorkerSandbox({ initialAlglib = undefined } = {}) {
+function createWorkerSandbox() {
   const messages = [];
   const sandbox = {};
   sandbox.self = sandbox;
-  sandbox.Alglib = initialAlglib;
-  sandbox.importScripts = () => {};
   sandbox.postMessage = (msg) => {
     messages.push(msg);
   };
@@ -264,6 +262,52 @@ describe('fitter.worker.js - Ajustement des modèles personnalisés (linéaire Q
     assert.ok(Math.abs(a - 12) < 1e-3, `a reçu=${a}`);
     assert.ok(Math.abs(x0 - (-2)) < 1e-3, `x0 reçu=${x0}`);
     assert.ok(Math.abs(c - 3) < 1e-3, `c reçu=${c}`);
+  });
+
+  it('filtre un point isolé hors domaine (x = 0) pour un modèle personnalisé linéaire y = a/x + b', async () => {
+    const parsed = parseCustomModelExpression('a/x + b', { xTitle: 'x', yTitle: 'y' });
+    const points = [[0, 99], [1, 7], [2, 4.5], [4, 3.25], [5, 3.0]]; // y = 5/x + 2
+
+    const { self, messages } = createWorkerSandbox();
+    await self.onmessage({
+      data: {
+        data: points,
+        modelType: 'custom',
+        initialGuess: [1, 1],
+        compiledBody: parsed.compiledBody,
+        isLinear: parsed.isLinear,
+        paramCount: parsed.paramNames.length
+      }
+    });
+
+    const finalMsg = messages.find(m => m.type === 'final_result');
+    assert.ok(finalMsg && finalMsg.success, `Le modèle a/x + b doit filtrer x=0 et réussir (messages: ${JSON.stringify(messages)})`);
+    assert.ok(Math.abs(finalMsg.params[0] - 5) < 1e-9, `a reçu=${finalMsg.params[0]}`);
+    assert.ok(Math.abs(finalMsg.params[1] - 2) < 1e-9, `b reçu=${finalMsg.params[1]}`);
+  });
+
+  it('ajuste un modèle personnalisé non dérivable y = a*abs(x - x0) + b (filet de sécurité Nelder-Mead)', async () => {
+    const parsed = parseCustomModelExpression('a*abs(x - x0) + b', { xTitle: 'x', yTitle: 'y' });
+    const points = [-2, -1, 0, 1, 2, 3, 4, 5, 6].map(x => [x, 2.5 * Math.abs(x - 1.8) + 1.2]);
+
+    const { self, messages } = createWorkerSandbox();
+    await self.onmessage({
+      data: {
+        data: points,
+        modelType: 'custom',
+        initialGuess: [1, 1, 1],
+        compiledBody: parsed.compiledBody,
+        isLinear: parsed.isLinear,
+        paramCount: parsed.paramNames.length
+      }
+    });
+
+    const finalMsg = messages.find(m => m.type === 'final_result');
+    assert.ok(finalMsg && finalMsg.success, `Le modèle non dérivable doit converger (messages: ${JSON.stringify(messages)})`);
+    const [a, x0, b] = finalMsg.params;
+    assert.ok(Math.abs(a - 2.5) < 1e-3, `a reçu=${a}`);
+    assert.ok(Math.abs(x0 - 1.8) < 1e-3, `x0 reçu=${x0}`);
+    assert.ok(Math.abs(b - 1.2) < 1e-3, `b reçu=${b}`);
   });
 });
 

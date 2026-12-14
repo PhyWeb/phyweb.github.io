@@ -589,19 +589,26 @@ export function fitLinearCustomModel(f, data, paramCount) {
   for (let i = 0; i < data.length; i++) {
     const x = data[i][0];
     const y = data[i][1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const c = f(zeroParams, x);
-    if (!Number.isFinite(c)) return null;
+    if (!Number.isFinite(c)) continue;
 
     const row = new Array(paramCount);
+    let rowValid = true;
     for (let j = 0; j < paramCount; j++) {
       const val = f(unitVectors[j], x);
-      if (!Number.isFinite(val)) return null;
+      if (!Number.isFinite(val)) {
+        rowValid = false;
+        break;
+      }
       row[j] = val - c;
     }
+    if (!rowValid) continue;
 
     matrixA.push(row);
     vecB.push(y - c);
   }
 
+  if (matrixA.length < paramCount) return null;
   return solveLinearLeastSquaresQR(matrixA, vecB);
 }

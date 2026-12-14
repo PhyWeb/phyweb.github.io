@@ -23,7 +23,6 @@ function loadWorkerGetFunction() {
     Array,
     Error,
     console: { error: () => {}, warn: () => {}, log: () => {} },
-    importScripts: () => {},
     self: {
       postMessage: () => {}
     }
