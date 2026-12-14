@@ -55,7 +55,9 @@ export class CircuitStore extends BaseDiagramStore {
         super({
             createInitialScene,
             collectionMap: COLLECTION_MAP,
-            nextId
+            nextId,
+            appName: 'PhyWeb-Electricite',
+            preserveOnClear: ['title', 'settings']
         });
     }
 
@@ -222,28 +224,6 @@ export class CircuitStore extends BaseDiagramStore {
     // ---------------------------------------------------------------------
     // SUPPRESSION, DUPLICATION, COPIER/COLLER, Z-ORDER
     // ---------------------------------------------------------------------
-    deleteSelected(skipHistory = false) {
-        if (this.selected.length === 0) return false;
-        const deletable = this.getSelectedElements().filter(e => !e.el.locked);
-        if (deletable.length === 0) return false;
-        if (!skipHistory) this.pushHistory();
-
-        for (const kind of ELEMENT_KINDS) {
-            const ids = new Set(deletable.filter(s => s.kind === kind).map(s => s.id));
-            if (ids.size === 0) continue;
-            const col = this._collectionFor(kind);
-            const filtered = col.filter(el => !ids.has(el.id));
-            if (kind === 'component') this.scene.components = filtered;
-            else if (kind === 'wire') this.scene.wires = filtered;
-            else if (kind === 'voltage') this.scene.voltages = filtered;
-            else if (kind === 'loop') this.scene.loops = filtered;
-            else if (kind === 'label') this.scene.labels = filtered;
-        }
-        this._cleanupOrphanGroups();
-        this.ensureValidSelection();
-        return true;
-    }
-
     /**
      * Supprime un fil (< 1 px) ou une flèche de tension (< 4 px) devenu(e) dégénéré(e)
      * après le déplacement d'une poignée d'extrémité sur l'autre.
@@ -266,12 +246,7 @@ export class CircuitStore extends BaseDiagramStore {
 
     _cloneWithOffset(entries, dx, dy) {
         const newSelection = [];
-        const groupIdMap = new Map();
-        const remapGroup = (gid) => {
-            if (!gid) return undefined;
-            if (!groupIdMap.has(gid)) groupIdMap.set(gid, nextId('grp'));
-            return groupIdMap.get(gid);
-        };
+        const remapGroup = this._createGroupRemapper();
         const created = [];
 
         for (const { kind, el } of entries) {
@@ -369,43 +344,11 @@ export class CircuitStore extends BaseDiagramStore {
         return this._cloneWithOffset(this.clipboard, dx, dy);
     }
 
-    clearAll() {
-        const hasAny = ELEMENT_KINDS.some(k => this._collectionFor(k).length > 0);
-        if (!hasAny) return false;
-        this.pushHistory();
-        const prevTitle = this.scene.title || '';
-        const prevSettings = { ...this.scene.settings };
-        this.scene = createInitialScene();
-        this.scene.title = prevTitle;
-        this.scene.settings = prevSettings;
-        this.selected = [];
-        return true;
-    }
-
-    resetNew() {
-        this.scene = createInitialScene();
-        this.undoStack = [];
-        this.redoStack = [];
-        this.selected = [];
-        return true;
-    }
-
     // ---------------------------------------------------------------------
     // SÉRIALISATION .pws (app: 'PhyWeb-Electricite')
     // ---------------------------------------------------------------------
-    exportJSON() {
-        return JSON.stringify({
-            app: 'PhyWeb-Electricite',
-            version: 1,
-            ...this.scene
-        }, null, 2);
-    }
-
     importJSON(jsonString, fallbackTitle = '') {
-        const cleanStr = typeof jsonString === 'string' && jsonString.charCodeAt(0) === 0xFEFF
-            ? jsonString.slice(1)
-            : jsonString;
-        const parsed = typeof cleanStr === 'string' ? JSON.parse(cleanStr) : cleanStr;
+        const parsed = this._parseDiagramJSON(jsonString);
 
         if (!parsed || typeof parsed !== 'object') {
             throw new Error('Format de fichier .pws / JSON invalide.');

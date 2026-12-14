@@ -208,3 +208,35 @@ export function bindMultiSelectionControls(container, { store, ctx, renderInspec
         btn.addEventListener('click', () => ctx.distributeSelectedElements(btn.dataset.distribute));
     });
 }
+
+/**
+ * Génère la rangée de boutons standards (Dupliquer / Verrouiller / Supprimer) d'un élément sélectionné.
+ */
+export function renderSingleSelectionActionsHTML(isLocked) {
+    return `
+        <button class="mini-btn" id="btnDupEl" title="Dupliquer (Ctrl+D)"><i class="fas fa-clone"></i> Dupliquer</button>
+        <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl" title="${isLocked ? 'Déverrouiller (Ctrl+Maj+L)' : 'Verrouiller (Ctrl+Maj+L)'}"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
+        <button class="mini-btn is-danger" id="btnDelEl" title="Supprimer (Suppr)" ${isLocked ? 'disabled' : ''}><i class="fas fa-trash"></i></button>
+    `;
+}
+
+/**
+ * Câble les événements standards des boutons générés par `renderSingleSelectionActionsHTML`.
+ */
+export function bindSingleSelectionActions(container, { store, ctx, renderInspector }) {
+    container.querySelector('#btnDupEl')?.addEventListener('click', () => {
+        store.duplicateSelected();
+        ctx.renderScene();
+        renderInspector();
+    });
+    container.querySelector('#btnLockEl')?.addEventListener('click', () => {
+        store.toggleLockSelected();
+        ctx.renderScene();
+        renderInspector();
+    });
+    container.querySelector('#btnDelEl')?.addEventListener('click', () => {
+        store.deleteSelected();
+        ctx.renderScene();
+        renderInspector();
+    });
+}

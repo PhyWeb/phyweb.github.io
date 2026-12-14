@@ -9,6 +9,9 @@ export function createTemplatesModalController(ctx) {
         buildTemplateScene,
         buildStandaloneSVG,
         previewPadding: 24,
-        modalTitle: 'Charger un modèle'
+        modalTitle: 'Charger un modèle',
+        heading: 'Modèles de montages',
+        subtitle: 'Choisissez un montage classique pour démarrer rapidement, puis modifiez-le librement sur le schéma.',
+        cardStyle: 'width: 82vw; max-width: 1020px; max-height: 84vh;'
     });
 }

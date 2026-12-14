@@ -9,6 +9,9 @@ export function createTemplatesModalController(ctx) {
         buildTemplateScene,
         buildStandaloneSVG,
         previewPadding: 20,
-        modalTitle: 'Charger un modèle de circuit'
+        modalTitle: 'Charger un modèle de circuit',
+        heading: 'Modèles de circuits',
+        subtitle: 'Choisissez un circuit classique (Collège, Lycée, Post-bac) pour démarrer rapidement, puis personnalisez-le librement.',
+        cardStyle: 'width: 84vw; max-width: 1060px; max-height: 86vh;'
     });
 }

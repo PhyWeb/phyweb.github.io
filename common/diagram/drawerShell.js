@@ -256,3 +256,196 @@ export function createSharedDrawerShell(options) {
         isDrawerHidden
     };
 }
+
+function normalizeSearchText(str) {
+    return String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Contrôleur complet de tiroir catalogue partagé (onglets, recherche, grille de cartes,
+ * insertion au clic et machine à états drag-from-drawer avec rollback si relâché hors scène).
+ */
+export function createSharedCatalogDrawer(ctx, adapters) {
+    const { store, editor, dom, escHtml } = ctx;
+    const { stageEl, drawerEl, drawerTabsEl, drawerGridEl, drawerSearchEl } = dom;
+    const {
+        storageKey,
+        catalog,
+        categories,
+        expandTitleCollapsed,
+        expandTitleExpanded,
+        emptyLabel = 'Aucun élément trouvé',
+        cardAttr = 'data-type',
+        createPreviewCtx,
+        renderCardThumb,
+        onClickAdd,
+        createGhost,
+        initDragMeta,
+        onDragOverStage,
+        onDragLeaveStage,
+        onDragDropOnStage,
+        onDragCleanup
+    } = adapters;
+
+    let drawerDrag = null;
+    let suppressDrawerClick = false;
+
+    const shell = createSharedDrawerShell({
+        storageKey,
+        drawerEl,
+        drawerTabsEl,
+        drawerGridEl,
+        drawerSearchEl,
+        expandTitleCollapsed,
+        expandTitleExpanded,
+        onSearchChange: (q) => {
+            editor.searchQuery = q;
+            buildDrawerGrid();
+        }
+    });
+
+    function isPointOverStage(clientX, clientY) {
+        const r = stageEl.getBoundingClientRect();
+        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+    }
+
+    function buildDrawerTabs() {
+        drawerTabsEl.innerHTML = categories.map(cat => `
+          <button type="button" class="drawer-tab ${editor.activeCategory === cat.id ? 'is-active' : ''}" data-cat="${cat.id}">
+            <i class="fas ${cat.icon}"></i>
+            <span>${cat.label}</span>
+          </button>
+        `).join('');
+
+        drawerTabsEl.querySelectorAll('.drawer-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                editor.activeCategory = btn.dataset.cat;
+                buildDrawerTabs();
+                buildDrawerGrid();
+            });
+        });
+    }
+
+    function startDrawerDragListeners(cardEl, typeId, e) {
+        const meta = initDragMeta ? initDragMeta(typeId) : {};
+        if (meta === null) return;
+
+        drawerDrag = {
+            typeId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            started: false,
+            el: null,
+            ghost: null,
+            meta
+        };
+
+        const onMove = (ev) => {
+            if (!drawerDrag) return;
+            const moved = Math.hypot(ev.clientX - drawerDrag.startClientX, ev.clientY - drawerDrag.startClientY);
+            if (!drawerDrag.started) {
+                if (moved <= 6) return;
+                drawerDrag.started = true;
+                suppressDrawerClick = true;
+                document.body.classList.add('is-dragging-from-drawer');
+                drawerDrag.ghost = createGhost(drawerDrag.typeId, cardEl);
+            }
+
+            if (isPointOverStage(ev.clientX, ev.clientY)) {
+                if (drawerDrag.ghost) drawerDrag.ghost.style.display = 'none';
+                const rawPt = ctx.clientToScene(ev.clientX, ev.clientY);
+                onDragOverStage(drawerDrag, rawPt, ev);
+            } else {
+                if (drawerDrag.ghost) {
+                    drawerDrag.ghost.style.display = 'flex';
+                    drawerDrag.ghost.style.left = `${ev.clientX}px`;
+                    drawerDrag.ghost.style.top = `${ev.clientY}px`;
+                    drawerDrag.ghost.classList.remove('is-valid');
+                }
+                onDragLeaveStage?.(drawerDrag);
+            }
+        };
+
+        const onEnd = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            document.body.classList.remove('is-dragging-from-drawer');
+
+            const drag = drawerDrag;
+            drawerDrag = null;
+            onDragCleanup?.(drag);
+            if (!drag) return;
+            if (drag.ghost) drag.ghost.remove();
+
+            if (drag.started) {
+                const droppedOnStage = ev.type !== 'pointercancel' && isPointOverStage(ev.clientX, ev.clientY);
+                if (drag.el && !droppedOnStage) {
+                    store.undo();
+                    store.redoStack = [];
+                } else if (drag.el && droppedOnStage) {
+                    onDragDropOnStage?.(drag);
+                }
+                ctx.renderScene();
+                ctx.renderInspector();
+                setTimeout(() => { suppressDrawerClick = false; }, 0);
+            }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+    }
+
+    function buildDrawerGrid() {
+        const q = normalizeSearchText(editor.searchQuery);
+        const list = catalog.filter(item => {
+            const catOk = editor.activeCategory === 'all' || item.category === editor.activeCategory;
+            if (!catOk) return false;
+            if (!q) return true;
+            const hay = normalizeSearchText(`${item.name} ${item.keywords || ''}`);
+            return hay.includes(q);
+        });
+
+        if (list.length === 0) {
+            drawerGridEl.innerHTML = `<span class="has-text-grey is-size-7 ml-2">${emptyLabel} pour « ${escHtml(editor.searchQuery)} ».</span>`;
+            return;
+        }
+
+        const previewCtx = createPreviewCtx ? createPreviewCtx() : undefined;
+        drawerGridEl.innerHTML = list.map(item => `
+          <button type="button" class="drawer-card" ${cardAttr}="${item.id}" title="Cliquer ou glisser sur le schéma : ${escHtml(item.name)}">
+            <div class="drawer-card-thumb">${renderCardThumb(item, previewCtx)}</div>
+            <span class="drawer-card-name">${escHtml(item.name)}</span>
+          </button>
+        `).join('');
+
+        drawerGridEl.querySelectorAll('.drawer-card').forEach(card => {
+            const typeId = card.getAttribute(cardAttr);
+            card.addEventListener('click', () => {
+                if (suppressDrawerClick) {
+                    suppressDrawerClick = false;
+                    return;
+                }
+                onClickAdd(typeId);
+                ctx.setTool('select');
+                ctx.renderScene();
+                ctx.renderInspector();
+            });
+            card.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
+                startDrawerDragListeners(card, typeId, e);
+            });
+        });
+    }
+
+    return {
+        buildDrawerTabs,
+        buildDrawerGrid,
+        setDrawerHidden: shell.setDrawerHidden,
+        toggleDrawerHidden: shell.toggleDrawerHidden,
+        setDrawerHeight: shell.setDrawerHeight,
+        toggleDrawerExpanded: shell.toggleDrawerExpanded,
+        isDrawerHidden: shell.isDrawerHidden
+    };
+}

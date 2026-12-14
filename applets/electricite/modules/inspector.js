@@ -6,7 +6,9 @@ import {
     bindInspectorCollapse,
     bindSymbolPalette,
     renderMultiSelectionHTML,
-    bindMultiSelectionControls
+    bindMultiSelectionControls,
+    renderSingleSelectionActionsHTML,
+    bindSingleSelectionActions
 } from '../../../common/diagram/uiHelpers.js';
 
 const COLOR_SWATCHES = [
@@ -265,9 +267,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
-              <button class="mini-btn" id="btnDupEl" title="Dupliquer (Ctrl+D)"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
+              ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
           </div>
 
@@ -304,9 +304,7 @@ export function createInspectorController(ctx) {
         });
         bindSymbolPalette(inspectorBodyEl, () => lastFocusedText);
 
-        inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockEl')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
+        bindSingleSelectionActions(inspectorBodyEl, { store, ctx, renderInspector });
 
         let historyForInput = null;
         inspectorBodyEl.querySelectorAll('[data-prop]').forEach(ctrl => {
@@ -376,9 +374,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
-              <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
+              ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
           </div>
 
@@ -422,9 +418,7 @@ export function createInspectorController(ctx) {
           </div>
         `;
 
-        inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockEl')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
+        bindSingleSelectionActions(inspectorBodyEl, { store, ctx, renderInspector });
 
         inspectorBodyEl.querySelector('#chkCurEnabled')?.addEventListener('change', (ev) => {
             if (wire.locked) return;
@@ -508,9 +502,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
-              <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
+              ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
           </div>
           <div class="prop-section">
@@ -535,9 +527,7 @@ export function createInspectorController(ctx) {
           </div>
         `;
         bindSymbolPalette(inspectorBodyEl, () => inspectorBodyEl.querySelector('#inpVLabel'));
-        inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockEl')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
+        bindSingleSelectionActions(inspectorBodyEl, { store, ctx, renderInspector });
 
         let lHist = false;
         inspectorBodyEl.querySelector('#inpVLabel')?.addEventListener('input', (ev) => {
@@ -588,9 +578,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
-              <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
+              ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
           </div>
           <div class="prop-section">
@@ -612,9 +600,7 @@ export function createInspectorController(ctx) {
             ${renderColorSwatches(loop.color, 'data-loop-color', isLocked)}
           </div>
         `;
-        inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockEl')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
+        bindSingleSelectionActions(inspectorBodyEl, { store, ctx, renderInspector });
 
         let lHist = false;
         inspectorBodyEl.querySelector('#inpLoopLbl')?.addEventListener('input', (ev) => {
@@ -657,9 +643,7 @@ export function createInspectorController(ctx) {
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
-              <button class="mini-btn" id="btnDupEl"><i class="fas fa-clone"></i> Dupliquer</button>
-              <button class="mini-btn ${isLocked ? 'is-warning' : ''}" id="btnLockEl"><i class="fas ${isLocked ? 'fa-lock-open' : 'fa-lock'}"></i> ${isLocked ? 'Déverr.' : 'Verr.'}</button>
-              <button class="mini-btn is-danger" id="btnDelEl" ${dis}><i class="fas fa-trash"></i></button>
+              ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
           </div>
           <div class="prop-section">
@@ -696,9 +680,7 @@ export function createInspectorController(ctx) {
           </div>
         `;
         bindSymbolPalette(inspectorBodyEl, () => inspectorBodyEl.querySelector('#txtLabel'));
-        inspectorBodyEl.querySelector('#btnDupEl')?.addEventListener('click', () => { store.duplicateSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnLockEl')?.addEventListener('click', () => { store.toggleLockSelected(); ctx.renderScene(); renderInspector(); });
-        inspectorBodyEl.querySelector('#btnDelEl')?.addEventListener('click', () => { store.deleteSelected(); ctx.renderScene(); renderInspector(); });
+        bindSingleSelectionActions(inspectorBodyEl, { store, ctx, renderInspector });
 
         let tHist = false;
         inspectorBodyEl.querySelector('#txtLabel')?.addEventListener('input', (ev) => {

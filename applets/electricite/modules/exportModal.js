@@ -18,6 +18,10 @@ export function createExportModalController(ctx) {
         buildPrintDocumentHTML,
         buildImagePreviewHTML,
         defaultDocTitle: 'Schéma électrique PhyWeb',
-        blankSuffix: '-a-completer'
+        blankSuffix: '-a-completer',
+        titlePlaceholder: 'Ex : Circuit RC — Charge du condensateur',
+        defaultPadding: 32,
+        blankLabelTitle: 'Version élève (à compléter)',
+        blankLabelDesc: 'Masque les textes en pointillés et remplace les dipôles cochés « À compléter » par un cadre ?'
     });
 }

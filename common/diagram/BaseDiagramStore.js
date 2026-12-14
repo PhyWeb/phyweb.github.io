@@ -8,11 +8,20 @@ export function nextDiagramId(prefix = 'el') {
 }
 
 export class BaseDiagramStore {
-    constructor({ createInitialScene, collectionMap, nextId = nextDiagramId, maxHistory = 60 }) {
+    constructor({
+        createInitialScene,
+        collectionMap,
+        nextId = nextDiagramId,
+        maxHistory = 60,
+        appName = '',
+        preserveOnClear = ['title']
+    }) {
         this._createInitialScene = createInitialScene;
         this._collectionMap = collectionMap;
         this._elementKinds = Object.keys(collectionMap);
         this._nextId = nextId;
+        this._appName = appName;
+        this._preserveOnClear = preserveOnClear;
         this.scene = createInitialScene();
         this.undoStack = [];
         this.redoStack = [];
@@ -211,6 +220,81 @@ export class BaseDiagramStore {
         this.scene = JSON.parse(this.undoStack.pop());
         this.ensureValidSelection();
         return true;
+    }
+
+    _createGroupRemapper() {
+        const groupIdMap = new Map();
+        return (gid) => {
+            if (!gid) return undefined;
+            if (!groupIdMap.has(gid)) groupIdMap.set(gid, this._nextId('grp'));
+            return groupIdMap.get(gid);
+        };
+    }
+
+    _parseDiagramJSON(jsonString) {
+        const cleanStr = typeof jsonString === 'string' && jsonString.charCodeAt(0) === 0xFEFF
+            ? jsonString.slice(1)
+            : jsonString;
+        return typeof cleanStr === 'string' ? JSON.parse(cleanStr) : cleanStr;
+    }
+
+    deleteSelected(skipHistory = false, { beforeDelete } = {}) {
+        if (this.selected.length === 0) return false;
+        const deletable = this.getSelectedElements().filter(e => !e.el.locked);
+        if (deletable.length === 0) return false;
+        if (!skipHistory) this.pushHistory();
+
+        if (typeof beforeDelete === 'function') {
+            beforeDelete(deletable);
+        }
+
+        for (const kind of this._elementKinds) {
+            const ids = new Set(deletable.filter(s => s.kind === kind).map(s => s.id));
+            if (ids.size === 0) continue;
+            const colKey = this._collectionMap[kind];
+            if (colKey && Array.isArray(this.scene[colKey])) {
+                this.scene[colKey] = this.scene[colKey].filter(el => !ids.has(el.id));
+            }
+        }
+        this._cleanupOrphanGroups();
+        this.ensureValidSelection();
+        return true;
+    }
+
+    clearAll() {
+        const hasAny = this._elementKinds.some(k => (this._collectionFor(k)?.length || 0) > 0);
+        if (!hasAny) return false;
+        this.pushHistory();
+        const preserved = {};
+        for (const key of this._preserveOnClear) {
+            if (key === 'title') {
+                preserved.title = this.scene.title || '';
+            } else if (this.scene[key] && typeof this.scene[key] === 'object') {
+                preserved[key] = { ...this.scene[key] };
+            } else if (this.scene[key] !== undefined) {
+                preserved[key] = this.scene[key];
+            }
+        }
+        this.scene = this._createInitialScene();
+        Object.assign(this.scene, preserved);
+        this.selected = [];
+        return true;
+    }
+
+    resetNew() {
+        this.scene = this._createInitialScene();
+        this.undoStack = [];
+        this.redoStack = [];
+        this.selected = [];
+        return true;
+    }
+
+    exportJSON() {
+        return JSON.stringify({
+            ...(this._appName ? { app: this._appName } : {}),
+            version: 1,
+            ...this.scene
+        }, null, 2);
     }
 
     redo() {

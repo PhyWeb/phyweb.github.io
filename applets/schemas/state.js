@@ -31,7 +31,9 @@ export class SceneStore extends BaseDiagramStore {
         super({
             createInitialScene,
             collectionMap: COLLECTION_MAP,
-            nextId
+            nextId,
+            appName: 'PhyWeb-Schemas',
+            preserveOnClear: ['title']
         });
     }
 
@@ -110,38 +112,24 @@ export class SceneStore extends BaseDiagramStore {
     }
 
     deleteSelected(skipHistory = false) {
-        if (this.selected.length === 0) return false;
-        const deletable = this.getSelectedElements().filter(e => !e.el.locked);
-        if (deletable.length === 0) return false;
-        if (!skipHistory) this.pushHistory();
-
-        const itemIds = new Set(deletable.filter(s => s.kind === 'item').map(s => s.id));
-        const connIds = new Set(deletable.filter(s => s.kind === 'connector').map(s => s.id));
-        const lblIds = new Set(deletable.filter(s => s.kind === 'label').map(s => s.id));
-
-        if (itemIds.size > 0) {
-            // Détacher les connecteurs conservés qui étaient reliés aux objets supprimés
-            for (const c of this.scene.connectors) {
-                if (connIds.has(c.id)) continue;
-                const ep = resolveConnectorEndpoints(c, this.scene.items);
-                if (c.start.itemId && itemIds.has(c.start.itemId)) {
-                    c.start = { x: ep.p1.x, y: ep.p1.y };
-                }
-                if (c.end.itemId && itemIds.has(c.end.itemId)) {
-                    c.end = { x: ep.p2.x, y: ep.p2.y };
+        return super.deleteSelected(skipHistory, {
+            beforeDelete: (deletable) => {
+                const itemIds = new Set(deletable.filter(s => s.kind === 'item').map(s => s.id));
+                if (itemIds.size === 0) return;
+                const connIds = new Set(deletable.filter(s => s.kind === 'connector').map(s => s.id));
+                // Détacher les connecteurs conservés qui étaient reliés aux objets supprimés
+                for (const c of this.scene.connectors) {
+                    if (connIds.has(c.id)) continue;
+                    const ep = resolveConnectorEndpoints(c, this.scene.items);
+                    if (c.start.itemId && itemIds.has(c.start.itemId)) {
+                        c.start = { x: ep.p1.x, y: ep.p1.y };
+                    }
+                    if (c.end.itemId && itemIds.has(c.end.itemId)) {
+                        c.end = { x: ep.p2.x, y: ep.p2.y };
+                    }
                 }
             }
-            this.scene.items = this.scene.items.filter(i => !itemIds.has(i.id));
-        }
-        if (connIds.size > 0) {
-            this.scene.connectors = this.scene.connectors.filter(c => !connIds.has(c.id));
-        }
-        if (lblIds.size > 0) {
-            this.scene.labels = this.scene.labels.filter(l => !lblIds.has(l.id));
-        }
-        this._cleanupOrphanGroups();
-        this.ensureValidSelection();
-        return true;
+        });
     }
 
     duplicateSelected() {
@@ -151,12 +139,7 @@ export class SceneStore extends BaseDiagramStore {
 
         const newSelection = [];
         const itemIdMap = new Map();
-        const groupIdMap = new Map();
-        const remapGroup = (gid) => {
-            if (!gid) return undefined;
-            if (!groupIdMap.has(gid)) groupIdMap.set(gid, nextId('grp'));
-            return groupIdMap.get(gid);
-        };
+        const remapGroup = this._createGroupRemapper();
         const created = [];
 
         // 1. Dupliquer d'abord les objets pour pouvoir remapper les connecteurs internes
@@ -299,12 +282,7 @@ export class SceneStore extends BaseDiagramStore {
 
         const newSelection = [];
         const itemIdMap = new Map();
-        const groupIdMap = new Map();
-        const remapGroup = (gid) => {
-            if (!gid) return undefined;
-            if (!groupIdMap.has(gid)) groupIdMap.set(gid, nextId('grp'));
-            return groupIdMap.get(gid);
-        };
+        const remapGroup = this._createGroupRemapper();
         const created = [];
 
         for (const src of this.clipboard.items) {
@@ -388,43 +366,8 @@ export class SceneStore extends BaseDiagramStore {
         return true;
     }
 
-    clearAll() {
-        if (
-            this.scene.items.length === 0 &&
-            this.scene.connectors.length === 0 &&
-            this.scene.labels.length === 0
-        ) {
-            return false;
-        }
-        this.pushHistory();
-        const prevTitle = this.scene.title || '';
-        this.scene = createInitialScene();
-        this.scene.title = prevTitle;
-        this.selection = null;
-        return true;
-    }
-
-    resetNew() {
-        this.scene = createInitialScene();
-        this.undoStack = [];
-        this.redoStack = [];
-        this.selected = [];
-        return true;
-    }
-
-    exportJSON() {
-        return JSON.stringify({
-            app: 'PhyWeb-Schemas',
-            version: 1,
-            ...this.scene
-        }, null, 2);
-    }
-
     importJSON(jsonString, fallbackTitle = '') {
-        const cleanStr = typeof jsonString === 'string' && jsonString.charCodeAt(0) === 0xFEFF
-            ? jsonString.slice(1)
-            : jsonString;
-        const parsed = typeof cleanStr === 'string' ? JSON.parse(cleanStr) : cleanStr;
+        const parsed = this._parseDiagramJSON(jsonString);
         if (parsed && (parsed.app === 'PhyWeb-Electricite' || (!Array.isArray(parsed.items) && Array.isArray(parsed.components)))) {
             const err = new Error('Ce fichier .pws est un schéma électrique : ouvrez-le dans « Schémas électriques ».');
             err.code = 'WRONG_APP_ELECTRICITE';

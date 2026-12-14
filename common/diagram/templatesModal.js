@@ -2,6 +2,36 @@
 import { alertModal } from '../common.js';
 import { escHtml } from './utils.js';
 
+function ensureTemplatesModalDOM({
+    heading = 'Modèles',
+    subtitle = 'Choisissez un modèle classique pour démarrer rapidement, puis personnalisez-le librement.',
+    cardStyle = 'width: 82vw; max-width: 1020px; max-height: 84vh;'
+} = {}) {
+    let modalEl = document.getElementById('templates-modal');
+    if (modalEl || !document.body?.insertAdjacentHTML) return modalEl;
+
+    document.body.insertAdjacentHTML('beforeend', `
+<div id="templates-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-card" style="${escHtml(cardStyle)}">
+        <header class="modal-card-head" style="padding: 16px 20px;">
+            <p class="modal-card-title is-size-5 has-text-weight-bold">
+                <i class="fas fa-wand-magic-sparkles mr-2"></i>${escHtml(heading)}
+            </p>
+            <button type="button" class="delete" id="templates-close-x" aria-label="Fermer"></button>
+        </header>
+        <section class="modal-card-body">
+            <p class="is-size-7 has-text-grey mb-3">${escHtml(subtitle)}</p>
+            <div class="templates-grid" id="templatesGrid"></div>
+        </section>
+        <footer class="modal-card-foot" style="padding: 12px 20px;">
+            <button type="button" class="button" id="templates-cancel-button">Fermer</button>
+        </footer>
+    </div>
+</div>`);
+    return document.getElementById('templates-modal');
+}
+
 export function createSharedTemplatesModalController(ctx, adapters) {
     const { store, notify } = ctx;
     const {
@@ -9,10 +39,13 @@ export function createSharedTemplatesModalController(ctx, adapters) {
         buildTemplateScene,
         buildStandaloneSVG,
         previewPadding = 24,
-        modalTitle = 'Charger un modèle'
+        modalTitle = 'Charger un modèle',
+        heading,
+        subtitle,
+        cardStyle
     } = adapters;
 
-    const modalEl = document.getElementById('templates-modal');
+    const modalEl = ensureTemplatesModalDOM({ heading, subtitle, cardStyle });
     const gridEl = document.getElementById('templatesGrid');
     const closeXBtn = document.getElementById('templates-close-x');
     const cancelBtn = document.getElementById('templates-cancel-button');

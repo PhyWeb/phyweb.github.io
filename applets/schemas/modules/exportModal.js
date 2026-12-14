@@ -18,6 +18,10 @@ export function createExportModalController(ctx) {
         buildPrintDocumentHTML,
         buildImagePreviewHTML,
         defaultDocTitle: 'Schéma PhyWeb',
-        blankSuffix: '-a-legender'
+        blankSuffix: '-a-legender',
+        titlePlaceholder: 'Ex : Montage à reflux',
+        defaultPadding: 36,
+        blankLabelTitle: 'Schéma à légender',
+        blankLabelDesc: 'Remplace les textes par des pointillés (version élève)'
     });
 }
