@@ -1,7 +1,13 @@
 // Contrôleur principal de l'applet Schémas électriques (PhyWeb)
-import { initApplets, showToast } from '../../common/common.js';
-import { escHtml, rectsIntersect, computeAlignmentDeltas } from '../../common/diagram/utils.js';
+import { escHtml, rectsIntersect } from '../../common/diagram/utils.js';
 import { createViewportController, bindShortcutsModal } from '../../common/diagram/viewport.js';
+import {
+    createDiagramNotify,
+    injectDiagramSvgStyles,
+    createAlignDistributeHelpers,
+    initDiagramAppNavbar,
+    bindCommonDiagramToolbar
+} from '../../common/diagram/editorBootstrap.js';
 import { SVG_CIRCUIT_STYLES, getCatalogItem } from './catalog.js';
 import {
     GRID_SIZE,
@@ -11,8 +17,7 @@ import {
     buildWirePreviewPoints,
     computeAutoJunctions,
     computeWireCrossings,
-    buildWirePathD,
-    computeDistributionDeltas
+    buildWirePathD
 } from './geometry.js';
 import { CircuitStore } from './state.js';
 import {
@@ -33,12 +38,7 @@ import { createInteractionsController } from './modules/interactions.js';
 import { createExportModalController } from './modules/exportModal.js';
 import { createTemplatesModalController } from './modules/templatesModal.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-const notify = (msg) => {
-    if (typeof showToast === 'function') showToast(msg);
-    else console.log(msg);
-};
+const notify = createDiagramNotify();
 
 // =========================================================================
 // ÉTAT DU STORE & DE L'ÉDITEUR
@@ -102,16 +102,10 @@ const {
 } = dom;
 
 // Injecter les styles SVG partagés dans le SVG principal et les miniatures du drawer
-const styleEl = document.createElementNS(SVG_NS, 'style');
-styleEl.textContent = SVG_CIRCUIT_STYLES;
-svgEl.insertBefore(styleEl, svgEl.firstChild);
-
-if (!document.getElementById('elec-drawer-svg-styles')) {
-    const thumbStyleEl = document.createElement('style');
-    thumbStyleEl.id = 'elec-drawer-svg-styles';
-    thumbStyleEl.textContent = SVG_CIRCUIT_STYLES.replace(/(^|\n)\s*(\.[\w-]+)/g, '$1.drawer-card-thumb $2, .drawer-drag-ghost $2');
-    document.head.appendChild(thumbStyleEl);
-}
+injectDiagramSvgStyles(svgEl, SVG_CIRCUIT_STYLES, {
+    thumbStyleId: 'elec-drawer-svg-styles',
+    thumbSelectorPrefix: ['.drawer-card-thumb', '.drawer-drag-ghost']
+});
 
 // =========================================================================
 // VIEWPORT & COORDONNÉES
@@ -212,54 +206,26 @@ function findElementsInRect(x1, y1, x2, y2) {
     return found;
 }
 
-function alignSelectedElements(mode) {
-    const entries = store.getSelectedElements().filter(e => !e.el.locked);
-    if (entries.length < 2) return;
-    const withBounds = entries.map(e => ({ ...e, b: getElementWorldBounds(e.kind, e.el) })).filter(e => e.b);
-    const deltas = computeAlignmentDeltas(withBounds, mode);
-    if (deltas.size === 0) return;
-    store.pushHistory();
-    for (const { id, kind, el } of withBounds) {
-        const d = deltas.get(id);
-        if (!d) continue;
+const { alignSelectedElements, distributeSelectedElements } = createAlignDistributeHelpers({
+    store,
+    getElementWorldBounds,
+    renderScene,
+    moveElementByDelta: (kind, el, dx, dy) => {
         if (kind === 'wire' || kind === 'voltage') {
-            el.x1 = Math.round(el.x1 + d.dx);
-            el.y1 = Math.round(el.y1 + d.dy);
-            el.x2 = Math.round(el.x2 + d.dx);
-            el.y2 = Math.round(el.y2 + d.dy);
+            el.x1 = Math.round(el.x1 + dx);
+            el.y1 = Math.round(el.y1 + dy);
+            el.x2 = Math.round(el.x2 + dx);
+            el.y2 = Math.round(el.y2 + dy);
         } else {
-            el.x = Math.round(el.x + d.dx);
-            el.y = Math.round(el.y + d.dy);
-            if (kind === 'label') { el.targetX = Math.round(el.targetX + d.dx); el.targetY = Math.round(el.targetY + d.dy); }
+            el.x = Math.round(el.x + dx);
+            el.y = Math.round(el.y + dy);
+            if (kind === 'label') {
+                el.targetX = Math.round(el.targetX + dx);
+                el.targetY = Math.round(el.targetY + dy);
+            }
         }
     }
-    renderScene();
-}
-
-function distributeSelectedElements(axis) {
-    const entries = store.getSelectedElements().filter(e => !e.el.locked);
-    if (entries.length < 3) return;
-    const withBounds = entries.map(e => ({ ...e, b: getElementWorldBounds(e.kind, e.el) })).filter(e => e.b);
-    if (withBounds.length < 3) return;
-    const deltas = computeDistributionDeltas(withBounds, axis);
-    if (deltas.size === 0) return;
-    store.pushHistory();
-    for (const { id, kind, el } of withBounds) {
-        const d = deltas.get(id);
-        if (!d) continue;
-        if (kind === 'wire' || kind === 'voltage') {
-            el.x1 = Math.round(el.x1 + d.dx);
-            el.y1 = Math.round(el.y1 + d.dy);
-            el.x2 = Math.round(el.x2 + d.dx);
-            el.y2 = Math.round(el.y2 + d.dy);
-        } else {
-            el.x = Math.round(el.x + d.dx);
-            el.y = Math.round(el.y + d.dy);
-            if (kind === 'label') { el.targetX = Math.round(el.targetX + d.dx); el.targetY = Math.round(el.targetY + d.dy); }
-        }
-    }
-    renderScene();
-}
+});
 
 function rotateSelectedBy(deltaDeg) {
     const comps = store.getSelectedElements().filter(e => e.kind === 'component' && !e.el.locked);
@@ -498,23 +464,7 @@ const ctx = {
 };
 
 const io = createIOController(ctx);
-ctx.hasSceneData = io.hasSceneData;
-ctx.hasUnsavedChanges = io.hasUnsavedChanges;
-ctx.handleNewScene = io.handleNewScene;
-ctx.handleSaveJSON = io.handleSaveJSON;
-ctx.triggerLoadJSON = io.triggerLoadJSON;
-
-let commonApp = null;
-try {
-    commonApp = initApplets('Schémas électriques', '../..', () => io.hasUnsavedChanges());
-} catch (e) {
-    console.warn('initApplets ignoré:', e);
-}
-ctx.modalManager = commonApp?.modalManager || null;
-if (ctx.modalManager) {
-    ctx.modalManager.onModalOpen = () => ctx.closeOverlays?.();
-}
-io.setupNavbarMenu();
+initDiagramAppNavbar({ title: 'Schémas électriques', ctx, io });
 
 const inspector = createInspectorController(ctx);
 ctx.renderInspector = inspector.renderInspector;
@@ -542,34 +492,9 @@ ctx.closeOverlays = () => {
 // =========================================================================
 // CÂBLAGE BARRE D'OUTILS & EXPORTS RAPIDES
 // =========================================================================
-document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-    btn.addEventListener('click', () => setTool(btn.dataset.tool));
-});
+bindCommonDiagramToolbar({ store, editor, dom, io, viewport, inspector, setTool, renderScene, applyViewportTransform });
 btnWireMode?.addEventListener('click', cycleWireMode);
 wireModeBadgeEl?.addEventListener('click', cycleWireMode);
-
-btnUndo.addEventListener('click', () => { if (store.undo()) { renderScene(); inspector.renderInspector(); } });
-btnRedo.addEventListener('click', () => { if (store.redo()) { renderScene(); inspector.renderInspector(); } });
-
-btnToggleSnap.addEventListener('click', () => {
-    editor.snapEnabled = !editor.snapEnabled;
-    btnToggleSnap.classList.toggle('is-toggled', editor.snapEnabled);
-    if (!store.selection) inspector.renderInspector();
-});
-
-btnToggleGrid.addEventListener('click', () => {
-    editor.showGrid = !editor.showGrid;
-    btnToggleGrid.classList.toggle('is-toggled', editor.showGrid);
-    applyViewportTransform();
-    if (!store.selection) inspector.renderInspector();
-});
-
-viewport.bindZoomButtons();
-
-document.getElementById('btnQuickCopy').addEventListener('click', io.handleCopyPNG);
-document.getElementById('btnQuickPNG').addEventListener('click', io.handleExportPNG);
-document.getElementById('btnQuickSVG').addEventListener('click', io.handleExportSVG);
-document.getElementById('btnClearScene').addEventListener('click', io.handleClearScene);
 
 // =========================================================================
 // DÉMARRAGE

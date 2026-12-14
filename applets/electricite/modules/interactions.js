@@ -8,6 +8,7 @@ import {
     buildWirePreviewPoints
 } from '../geometry.js';
 import { createDeleteZoneHelper } from '../../../common/diagram/uiHelpers.js';
+import { createContextMenuHelper, bindDiagramKeyboardAndWheel } from '../../../common/diagram/interactionsShell.js';
 
 export function resolveComponentInlineProp(el) {
     if (!el || !el.type) return { prop: 'label', dy: -26 };
@@ -23,15 +24,8 @@ export function createInteractionsController(ctx) {
     const { store, editor, dom, escHtml, notify } = ctx;
     const { stageEl, svgEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl } = dom;
 
-    let contextMenuEl = null;
     let inlineEditorEl = null;
     let rightClickStart = null;
-
-    function isEditableTarget(target) {
-        if (!target) return false;
-        const tag = target.tagName;
-        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-    }
 
     const {
         isOverDeleteZone,
@@ -39,24 +33,12 @@ export function createInteractionsController(ctx) {
         clearDeleteZoneFeedback
     } = createDeleteZoneHelper({ stageEl, drawerEl, stageDeleteZoneEl, stageDeleteZoneTextEl });
 
-    function closeContextMenu() {
-        if (contextMenuEl) {
-            contextMenuEl.remove();
-            contextMenuEl = null;
-        }
-    }
-
-    document.addEventListener('pointerdown', (e) => {
-        if (contextMenuEl && !contextMenuEl.contains(e.target)) {
-            closeContextMenu();
+    const { openContextMenu: showContextMenu, closeContextMenu } = createContextMenuHelper({
+        onBlur: () => {
+            editor.spaceDown = false;
+            stageEl.classList.remove('is-panning');
         }
     });
-    window.addEventListener('blur', () => {
-        closeContextMenu();
-        editor.spaceDown = false;
-        stageEl.classList.remove('is-panning');
-    });
-    window.addEventListener('resize', closeContextMenu);
 
     function closeInlineEditor() {
         if (inlineEditorEl) {
@@ -145,22 +127,19 @@ export function createInteractionsController(ctx) {
     }
 
     function openContextMenu(clientX, clientY, scenePt, hit) {
-        closeContextMenu();
         if (hit && !store.isSelected(hit.kind, hit.id)) {
             store.selectWithGroup(hit.kind, hit.id);
             ctx.renderScene();
             ctx.renderInspector();
         }
         const entries = store.getSelectedElements();
-        const menu = document.createElement('div');
-        menu.className = 'schemas-context-menu';
         const items = [];
 
         if (entries.length === 1 && entries[0].kind === 'component' && !entries[0].el.locked) {
-            items.push({ label: 'Pivoter +90° (R)', icon: 'fa-rotate-right', fn: () => ctx.rotateSelectedBy(90) });
-            items.push({ label: 'Pivoter +45° (E)', icon: 'fa-compass-drafting', fn: () => ctx.rotateSelectedBy(45) });
-            items.push({ label: 'Pivoter −45° (Maj+E)', icon: 'fa-rotate-left', fn: () => ctx.rotateSelectedBy(-45) });
-            items.push({ label: 'Miroir horizontal (F)', icon: 'fa-left-right', fn: () => ctx.flipSelected('x') });
+            items.push({ label: 'Pivoter +90° (R)', icon: 'fa-rotate-right', onClick: () => ctx.rotateSelectedBy(90) });
+            items.push({ label: 'Pivoter +45° (E)', icon: 'fa-compass-drafting', onClick: () => ctx.rotateSelectedBy(45) });
+            items.push({ label: 'Pivoter −45° (Maj+E)', icon: 'fa-rotate-left', onClick: () => ctx.rotateSelectedBy(-45) });
+            items.push({ label: 'Miroir horizontal (F)', icon: 'fa-left-right', onClick: () => ctx.flipSelected('x') });
             items.push({ divider: true });
         }
         if (entries.length === 1 && entries[0].kind === 'wire' && !entries[0].el.locked) {
@@ -169,7 +148,7 @@ export function createInteractionsController(ctx) {
             items.push({
                 label: hasCur ? "Masquer la flèche d'intensité" : "Ajouter une flèche d'intensité (I)",
                 icon: 'fa-arrow-right',
-                fn: () => {
+                onClick: () => {
                     if (wire.locked) return;
                     store.pushHistory();
                     if (!wire.currentArrow) wire.currentArrow = { enabled: true, label: 'I', reverse: false, side: 'top', pos: 0.5, color: '', electronMode: false };
@@ -182,7 +161,7 @@ export function createInteractionsController(ctx) {
                 items.push({
                     label: "Inverser le sens du courant",
                     icon: 'fa-arrows-left-right',
-                    fn: () => {
+                    onClick: () => {
                         if (wire.locked) return;
                         store.pushHistory();
                         wire.currentArrow.reverse = !wire.currentArrow.reverse;
@@ -195,53 +174,35 @@ export function createInteractionsController(ctx) {
         if (entries.length > 0) {
             const allLocked = entries.every(e => Boolean(e.el.locked));
             const hasUnlocked = entries.some(e => !e.el.locked);
-            items.push({ label: 'Copier (Ctrl+C)', icon: 'fa-copy', fn: () => { store.copySelected(); notify('Copié !'); } });
-            items.push({ label: 'Dupliquer (Ctrl+D)', icon: 'fa-clone', fn: () => { store.duplicateSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+            items.push({ label: 'Copier (Ctrl+C)', icon: 'fa-copy', onClick: () => { store.copySelected(); notify('Copié !'); } });
+            items.push({ label: 'Dupliquer (Ctrl+D)', icon: 'fa-clone', onClick: () => { store.duplicateSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             items.push({
                 label: allLocked ? 'Déverrouiller (Ctrl+Maj+L)' : 'Verrouiller (Ctrl+Maj+L)',
                 icon: allLocked ? 'fa-lock-open' : 'fa-lock',
-                fn: () => { store.toggleLockSelected(); ctx.renderScene(); ctx.renderInspector(); }
+                onClick: () => { store.toggleLockSelected(); ctx.renderScene(); ctx.renderInspector(); }
             });
             if (entries.length >= 2 && !store.isSingleGroupSelected()) {
-                items.push({ label: 'Grouper (Ctrl+G)', icon: 'fa-object-group', fn: () => { store.groupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+                items.push({ label: 'Grouper (Ctrl+G)', icon: 'fa-object-group', onClick: () => { store.groupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             }
             if (store.hasGroupedSelection()) {
-                items.push({ label: 'Dégrouper (Ctrl+Maj+G)', icon: 'fa-object-ungroup', fn: () => { store.ungroupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+                items.push({ label: 'Dégrouper (Ctrl+Maj+G)', icon: 'fa-object-ungroup', onClick: () => { store.ungroupSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             }
             if (hasUnlocked) {
-                items.push({ label: 'Supprimer (Suppr)', icon: 'fa-trash', danger: true, fn: () => { store.deleteSelected(); ctx.renderScene(); ctx.renderInspector(); } });
+                items.push({ label: 'Supprimer (Suppr)', icon: 'fa-trash', danger: true, onClick: () => { store.deleteSelected(); ctx.renderScene(); ctx.renderInspector(); } });
             }
         } else {
             if (store.hasClipboard()) {
-                items.push({ label: 'Coller ici (Ctrl+V)', icon: 'fa-paste', fn: () => { store.pasteClipboard({ atPoint: scenePt }); ctx.renderScene(); ctx.renderInspector(); } });
+                items.push({ label: 'Coller ici (Ctrl+V)', icon: 'fa-paste', onClick: () => { store.pasteClipboard({ atPoint: scenePt }); ctx.renderScene(); ctx.renderInspector(); } });
             }
-            items.push({ label: 'Tracer un fil (W)', icon: 'fa-minus', fn: () => ctx.setTool('wire') });
-            items.push({ label: 'Flèche de tension (U)', icon: 'fa-arrow-up-long', fn: () => ctx.setTool('voltage') });
-            items.push({ label: 'Flèche de maille (O)', icon: 'fa-rotate-right', fn: () => ctx.setTool('loop') });
-            items.push({ label: 'Ajouter une légende (L)', icon: 'fa-font', fn: () => { const lbl = store.addLabel(scenePt.x, scenePt.y, 'Texte'); ctx.renderScene(); ctx.renderInspector(); requestAnimationFrame(() => openInlineTextEditor('label', lbl)); } });
+            items.push({ label: 'Tracer un fil (W)', icon: 'fa-minus', onClick: () => ctx.setTool('wire') });
+            items.push({ label: 'Flèche de tension (U)', icon: 'fa-arrow-up-long', onClick: () => ctx.setTool('voltage') });
+            items.push({ label: 'Flèche de maille (O)', icon: 'fa-rotate-right', onClick: () => ctx.setTool('loop') });
+            items.push({ label: 'Ajouter une légende (L)', icon: 'fa-font', onClick: () => { const lbl = store.addLabel(scenePt.x, scenePt.y, 'Texte'); ctx.renderScene(); ctx.renderInspector(); requestAnimationFrame(() => openInlineTextEditor('label', lbl)); } });
             items.push({ divider: true });
-            items.push({ label: 'Adapter la vue (0)', icon: 'fa-expand', fn: () => ctx.fitViewToScene() });
+            items.push({ label: 'Adapter la vue (0)', icon: 'fa-expand', onClick: () => ctx.fitViewToScene() });
         }
 
-        menu.innerHTML = items.map((it, i) => it.divider
-            ? '<div class="context-menu-divider"></div>'
-            : `<button type="button" class="context-menu-item ${it.danger ? 'is-danger' : ''}" data-idx="${i}"><i class="fas ${it.icon}"></i><span>${escHtml(it.label)}</span></button>`
-        ).join('');
-
-        document.body.appendChild(menu);
-        const mw = menu.offsetWidth || 210;
-        const mh = menu.offsetHeight || 200;
-        menu.style.left = `${Math.min(window.innerWidth - mw - 8, Math.max(8, clientX))}px`;
-        menu.style.top = `${Math.min(window.innerHeight - mh - 8, Math.max(8, clientY))}px`;
-        contextMenuEl = menu;
-
-        menu.querySelectorAll('.context-menu-item').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const it = items[Number(btn.dataset.idx)];
-                closeContextMenu();
-                it?.fn?.();
-            });
-        });
+        showContextMenu(clientX, clientY, items);
     }
 
     function getHitFromEvent(e) {
@@ -734,92 +695,15 @@ export function createInteractionsController(ctx) {
 
     svgEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Molette -> Zoom centré sur le curseur
-    svgEl.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-        ctx.zoomAt(factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // ---------------------------------------------------------------------
-    // RACCOURCIS CLAVIER
-    // ---------------------------------------------------------------------
-    window.addEventListener('keydown', (e) => {
-        if (document.querySelector('.modal.is-active')) return;
-
-        const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
-        const ctrl = (e.ctrlKey || e.metaKey) && !isAltGr;
-        const isAlt = e.altKey && !isAltGr;
-        const key = e.key.toLowerCase();
-
-        if (ctrl && !isAlt) {
-            if (key === 'n') { e.preventDefault(); ctx.handleNewScene?.(); return; }
-            if (key === 's') { e.preventDefault(); ctx.handleSaveJSON?.(); return; }
-            if (key === 'o') { e.preventDefault(); ctx.triggerLoadJSON?.(); return; }
-            if (key === 'p') { e.preventDefault(); ctx.openExportModal?.('print'); return; }
-        }
-
-        if (e.key === 'F1' && !ctrl && !isAlt && !e.shiftKey) {
-            e.preventDefault();
-            ctx.openShortcutsModal?.();
-            return;
-        }
-
-        if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
-
-        if (ctrl && !isAlt && key === 'z') {
-            e.preventDefault();
-            if (e.shiftKey) { if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); } }
-            else { if (store.undo()) { ctx.renderScene(); ctx.renderInspector(); } }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'y') {
-            e.preventDefault();
-            if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'c') {
-            if (store.copySelected() > 0) { e.preventDefault(); notify('Sélection copiée.'); }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'x') {
-            if (store.cutSelected() > 0) { e.preventDefault(); ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'v') {
-            if (store.hasClipboard()) { e.preventDefault(); store.pasteClipboard(); ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'd') {
-            e.preventDefault();
-            if (store.duplicateSelected()) { ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-        if (ctrl && !isAlt && key === 'a') {
-            e.preventDefault();
-            store.selectAll();
-            ctx.renderScene();
-            ctx.renderInspector();
-            return;
-        }
-        if (ctrl && !isAlt && key === 'g') {
-            e.preventDefault();
-            if (e.shiftKey) store.ungroupSelected();
-            else store.groupSelected();
-            ctx.renderScene();
-            ctx.renderInspector();
-            return;
-        }
-        if (ctrl && !isAlt && e.shiftKey && key === 'l') {
-            e.preventDefault();
-            store.toggleLockSelected();
-            ctx.renderScene();
-            ctx.renderInspector();
-            return;
-        }
-
-        if (e.key === 'Escape') {
-            closeContextMenu();
+    bindDiagramKeyboardAndWheel({
+        ctx,
+        store,
+        editor,
+        svgEl,
+        stageEl,
+        notify,
+        closeContextMenu,
+        onEscape: () => {
             closeInlineEditor();
             if (editor.pendingWire || editor.pendingVoltage) {
                 editor.pendingWire = null;
@@ -834,92 +718,61 @@ export function createInteractionsController(ctx) {
             store.clearSelection();
             ctx.renderScene();
             ctx.renderInspector();
-            return;
-        }
-
-        if (e.key === 'Tab' && editor.tool === 'wire' && editor.pendingWire) {
-            e.preventDefault();
-            editor.pendingWire.flipBend = !editor.pendingWire.flipBend;
-            ctx.renderOverlay();
-            return;
-        }
-
-        if (e.key === ' ') {
+        },
+        onTab: (e) => {
             if (editor.tool === 'wire' && editor.pendingWire) {
                 e.preventDefault();
                 editor.pendingWire.flipBend = !editor.pendingWire.flipBend;
                 ctx.renderOverlay();
-                return;
+                return true;
             }
-            e.preventDefault();
-            editor.spaceDown = true;
-            stageEl.classList.add('is-panning');
-            return;
-        }
-
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-            if (store.deleteSelected()) {
+            return false;
+        },
+        onBeforeSpace: (e) => {
+            if (editor.tool === 'wire' && editor.pendingWire) {
                 e.preventDefault();
-                ctx.renderScene();
-                ctx.renderInspector();
+                editor.pendingWire.flipBend = !editor.pendingWire.flipBend;
+                ctx.renderOverlay();
+                return true;
             }
-            return;
-        }
-
-        if (!ctrl && !isAlt && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            return false;
+        },
+        onArrowMove: (e) => {
             const entries = store.getSelectedElements().filter(en => !en.el.locked);
-            if (entries.length > 0) {
-                e.preventDefault();
-                const step = e.shiftKey ? GRID_SIZE : 5;
-                const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
-                const dy = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
-                store.pushHistory();
-                for (const { kind, el } of entries) {
-                    moveElementToDelta(kind, el, el, dx, dy);
-                }
-                ctx.renderScene();
+            if (entries.length === 0) return;
+            e.preventDefault();
+            const step = e.shiftKey ? GRID_SIZE : 5;
+            const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
+            const dy = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
+            store.pushHistory();
+            for (const { kind, el } of entries) {
+                moveElementToDelta(kind, el, el, dx, dy);
             }
-            return;
-        }
-
-        if (ctrl || isAlt) return;
-
-        if (key === 'v') ctx.setTool('select');
-        else if (key === 'h') ctx.setTool('pan');
-        else if (key === 'w') ctx.setTool('wire');
-        else if (key === 'u') ctx.setTool('voltage');
-        else if (key === 'c') ctx.setTool('current');
-        else if (key === 'o') ctx.setTool('loop');
-        else if (key === 'l') ctx.setTool('label');
-        else if (key === 'a') ctx.cycleWireMode();
-        else if (key === 'r') ctx.rotateSelectedBy(e.shiftKey ? -90 : 90);
-        else if (key === 'e') ctx.rotateSelectedBy(e.shiftKey ? -45 : 45);
-        else if (key === 'f') ctx.flipSelected(e.shiftKey ? 'y' : 'x');
-        else if (key === 'm') {
-            editor.snapEnabled = !editor.snapEnabled;
-            dom.btnToggleSnap?.classList.toggle('is-toggled', editor.snapEnabled);
-            if (!store.selection) ctx.renderInspector();
-        } else if (key === 'g') {
-            editor.showGrid = !editor.showGrid;
-            dom.btnToggleGrid?.classList.toggle('is-toggled', editor.showGrid);
-            ctx.applyViewportTransform();
-            if (!store.selection) ctx.renderInspector();
-        } else if (key === 'b') ctx.toggleDrawerHidden?.();
-        else if (key === 'i') ctx.toggleInspectorCollapsed?.();
-        else if (e.key === '+' || e.key === '=') {
-            const r = svgEl.getBoundingClientRect();
-            ctx.zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2);
-        } else if (e.key === '-') {
-            const r = svgEl.getBoundingClientRect();
-            ctx.zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2);
-        } else if (e.key === '0') ctx.fitViewToScene();
-        else if (e.key === '?') ctx.openShortcutsModal?.();
-    });
-
-    window.addEventListener('keyup', (e) => {
-        if (e.key === ' ') {
-            editor.spaceDown = false;
-            stageEl.classList.remove('is-panning');
+            ctx.renderScene();
+        },
+        onCustomKey: (key, e) => {
+            if (key === 'v') ctx.setTool('select');
+            else if (key === 'h') ctx.setTool('pan');
+            else if (key === 'w') ctx.setTool('wire');
+            else if (key === 'u') ctx.setTool('voltage');
+            else if (key === 'c') ctx.setTool('current');
+            else if (key === 'o') ctx.setTool('loop');
+            else if (key === 'l') ctx.setTool('label');
+            else if (key === 'a') ctx.cycleWireMode();
+            else if (key === 'r') ctx.rotateSelectedBy(e.shiftKey ? -90 : 90);
+            else if (key === 'e') ctx.rotateSelectedBy(e.shiftKey ? -45 : 45);
+            else if (key === 'f') ctx.flipSelected(e.shiftKey ? 'y' : 'x');
+            else if (key === 'm') {
+                editor.snapEnabled = !editor.snapEnabled;
+                dom.btnToggleSnap?.classList.toggle('is-toggled', editor.snapEnabled);
+                if (!store.selection) ctx.renderInspector();
+            } else if (key === 'g') {
+                editor.showGrid = !editor.showGrid;
+                dom.btnToggleGrid?.classList.toggle('is-toggled', editor.showGrid);
+                ctx.applyViewportTransform();
+                if (!store.selection) ctx.renderInspector();
+            } else if (key === 'b') ctx.toggleDrawerHidden?.();
+            else if (key === 'i') ctx.toggleInspectorCollapsed?.();
         }
     });
 

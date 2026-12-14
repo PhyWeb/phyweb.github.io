@@ -1,14 +1,19 @@
 // Contrôleur principal de l'applet Schémas de Chimie & Physique
-import { initApplets, showToast } from '../../common/common.js';
-import { escHtml, rectsIntersect, computeAlignmentDeltas } from '../../common/diagram/utils.js';
+import { escHtml, rectsIntersect } from '../../common/diagram/utils.js';
 import { createViewportController, bindShortcutsModal } from '../../common/diagram/viewport.js';
+import {
+    createDiagramNotify,
+    injectDiagramSvgStyles,
+    createAlignDistributeHelpers,
+    initDiagramAppNavbar,
+    bindCommonDiagramToolbar
+} from '../../common/diagram/editorBootstrap.js';
 import { SVG_SHARED_STYLES, getCatalogItem } from './catalog.js';
 import {
     getWorldAnchors,
     buildConnectorPath,
     getConnectorMidpoint,
     computeConnectorGeometry,
-    computeDistributionDeltas,
     localToWorld,
     normalizeAngle
 } from './snapping.js';
@@ -27,12 +32,7 @@ import { createInteractionsController } from './modules/interactions.js';
 import { createExportModalController } from './modules/exportModal.js';
 import { createTemplatesModalController } from './modules/templatesModal.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-const notify = (msg) => {
-    if (typeof showToast === 'function') showToast(msg);
-    else console.log(msg);
-};
+const notify = createDiagramNotify();
 
 // =========================================================================
 // ÉTAT DU STORE & DE L'ÉDITEUR
@@ -122,16 +122,10 @@ const {
 } = dom;
 
 // Injecter les styles SVG partagés dans le SVG principal et pour les miniatures du drawer (source unique : catalog.js)
-const styleEl = document.createElementNS(SVG_NS, 'style');
-styleEl.textContent = SVG_SHARED_STYLES;
-svgEl.insertBefore(styleEl, svgEl.firstChild);
-
-if (!document.getElementById('schemas-drawer-svg-styles')) {
-    const thumbStyleEl = document.createElement('style');
-    thumbStyleEl.id = 'schemas-drawer-svg-styles';
-    thumbStyleEl.textContent = SVG_SHARED_STYLES.replace(/(^|\n)\s*(\.[\w-]+)/g, '$1.drawer-card-thumb $2');
-    document.head.appendChild(thumbStyleEl);
-}
+injectDiagramSvgStyles(svgEl, SVG_SHARED_STYLES, {
+    thumbStyleId: 'schemas-drawer-svg-styles',
+    thumbSelectorPrefix: '.drawer-card-thumb'
+});
 
 // =========================================================================
 // COORDONNÉES & VIEWPORT
@@ -255,53 +249,20 @@ function findElementsInRect(x1, y1, x2, y2) {
     return expanded;
 }
 
-function alignSelectedElements(mode) {
-    const entries = store.getSelectedElements().filter(e => !e.el.locked && (e.kind === 'item' || e.kind === 'label'));
-    if (entries.length < 2) return;
-    const withBounds = entries
-        .map(e => ({ ...e, b: getElementWorldBounds(e.kind, e.el) }))
-        .filter(e => e.b);
-    const deltas = computeAlignmentDeltas(withBounds, mode);
-    if (deltas.size === 0) return;
-
-    store.pushHistory();
-    for (const { id, kind, el } of withBounds) {
-        const d = deltas.get(id);
-        if (!d) continue;
-        el.x = Math.round(el.x + d.dx);
-        el.y = Math.round(el.y + d.dy);
+const { alignSelectedElements, distributeSelectedElements } = createAlignDistributeHelpers({
+    store,
+    getElementWorldBounds,
+    filterEntry: (e) => e.kind === 'item' || e.kind === 'label',
+    renderScene,
+    moveElementByDelta: (kind, el, dx, dy) => {
+        el.x = Math.round(el.x + dx);
+        el.y = Math.round(el.y + dy);
         if (kind === 'label') {
-            el.targetX = Math.round(el.targetX + d.dx);
-            el.targetY = Math.round(el.targetY + d.dy);
+            el.targetX = Math.round(el.targetX + dx);
+            el.targetY = Math.round(el.targetY + dy);
         }
     }
-    renderScene();
-}
-
-function distributeSelectedElements(axis) {
-    const entries = store.getSelectedElements().filter(e => !e.el.locked && (e.kind === 'item' || e.kind === 'label'));
-    if (entries.length < 3) return;
-    const withBounds = entries
-        .map(e => ({ ...e, b: getElementWorldBounds(e.kind, e.el) }))
-        .filter(e => e.b);
-    if (withBounds.length < 3) return;
-
-    const deltas = computeDistributionDeltas(withBounds, axis);
-    if (deltas.size === 0) return;
-
-    store.pushHistory();
-    for (const { id, kind, el } of withBounds) {
-        const d = deltas.get(id);
-        if (!d) continue;
-        el.x = Math.round(el.x + d.dx);
-        el.y = Math.round(el.y + d.dy);
-        if (kind === 'label') {
-            el.targetX = Math.round(el.targetX + d.dx);
-            el.targetY = Math.round(el.targetY + d.dy);
-        }
-    }
-    renderScene();
-}
+});
 
 function rotateItemBy(item, deltaDeg) {
     if (!item || item.locked) return;
@@ -641,23 +602,7 @@ const ctx = {
 };
 
 const io = createIOController(ctx);
-ctx.hasSceneData = io.hasSceneData;
-ctx.hasUnsavedChanges = io.hasUnsavedChanges;
-ctx.handleNewScene = io.handleNewScene;
-ctx.handleSaveJSON = io.handleSaveJSON;
-ctx.triggerLoadJSON = io.triggerLoadJSON;
-
-let commonApp = null;
-try {
-    commonApp = initApplets('Schémas de Chimie & Physique', '../..', () => io.hasUnsavedChanges());
-} catch (e) {
-    console.warn('initApplets ignoré:', e);
-}
-ctx.modalManager = commonApp?.modalManager || null;
-if (ctx.modalManager) {
-    ctx.modalManager.onModalOpen = () => ctx.closeOverlays?.();
-}
-io.setupNavbarMenu();
+initDiagramAppNavbar({ title: 'Schémas de Chimie & Physique', ctx, io });
 
 const inspector = createInspectorController(ctx);
 ctx.renderInspector = inspector.renderInspector;
@@ -685,34 +630,8 @@ ctx.closeOverlays = () => {
 // =========================================================================
 // CÂBLAGE DE LA BARRE D'OUTILS & EXPORTS RAPIDES
 // =========================================================================
-document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-    btn.addEventListener('click', () => setTool(btn.dataset.tool));
-});
-
-btnUndo.addEventListener('click', () => { if (store.undo()) { renderScene(); inspector.renderInspector(); } });
-btnRedo.addEventListener('click', () => { if (store.redo()) { renderScene(); inspector.renderInspector(); } });
-
-btnToggleSnap.addEventListener('click', () => {
-    editor.snapEnabled = !editor.snapEnabled;
-    btnToggleSnap.classList.toggle('is-toggled', editor.snapEnabled);
-    if (!store.selection) inspector.renderInspector();
-});
-
-btnToggleGrid.addEventListener('click', () => {
-    editor.showGrid = !editor.showGrid;
-    btnToggleGrid.classList.toggle('is-toggled', editor.showGrid);
-    applyViewportTransform();
-    if (!store.selection) inspector.renderInspector();
-});
-
+bindCommonDiagramToolbar({ store, editor, dom, io, viewport, inspector, setTool, renderScene, applyViewportTransform });
 document.getElementById('btnAddTable').addEventListener('click', addOrSelectPaillasse);
-
-viewport.bindZoomButtons();
-
-document.getElementById('btnQuickCopy').addEventListener('click', io.handleCopyPNG);
-document.getElementById('btnQuickPNG').addEventListener('click', io.handleExportPNG);
-document.getElementById('btnQuickSVG').addEventListener('click', io.handleExportSVG);
-document.getElementById('btnClearScene').addEventListener('click', io.handleClearScene);
 
 // =========================================================================
 // DÉMARRAGE

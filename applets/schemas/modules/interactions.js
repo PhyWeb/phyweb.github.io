@@ -8,6 +8,7 @@ import {
 } from '../snapping.js';
 import { getLabelMetrics } from '../export.js';
 import { createDeleteZoneHelper } from '../../../common/diagram/uiHelpers.js';
+import { createContextMenuHelper, bindDiagramKeyboardAndWheel } from '../../../common/diagram/interactionsShell.js';
 
 export function createInteractionsController(ctx) {
     const { store, editor, dom, notify } = ctx;
@@ -16,26 +17,7 @@ export function createInteractionsController(ctx) {
     // =========================================================================
     // MENU CONTEXTUEL (CLIC DROIT COURT SANS DRAG)
     // =========================================================================
-    const contextMenuEl = document.createElement('div');
-    contextMenuEl.className = 'schemas-context-menu';
-    contextMenuEl.setAttribute('role', 'menu');
-    contextMenuEl.hidden = true;
-    document.body.appendChild(contextMenuEl);
-
-    function closeContextMenu() {
-        if (!contextMenuEl.hidden) {
-            contextMenuEl.hidden = true;
-            contextMenuEl.innerHTML = '';
-        }
-    }
-
-    document.addEventListener('pointerdown', (e) => {
-        if (!contextMenuEl.hidden && !contextMenuEl.contains(e.target)) {
-            closeContextMenu();
-        }
-    });
-    window.addEventListener('blur', closeContextMenu);
-    window.addEventListener('resize', closeContextMenu);
+    const { openContextMenu: showContextMenu, closeContextMenu } = createContextMenuHelper();
 
     function handleCopySelection() {
         const n = store.copySelected();
@@ -252,32 +234,7 @@ export function createInteractionsController(ctx) {
             });
         }
 
-        contextMenuEl.innerHTML = '';
-        for (const act of actions) {
-            if (act.divider) {
-                const div = document.createElement('div');
-                div.className = 'context-menu-divider';
-                contextMenuEl.appendChild(div);
-                continue;
-            }
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `context-menu-item${act.danger ? ' is-danger' : ''}`;
-            btn.disabled = Boolean(act.disabled);
-            btn.innerHTML = `<i class="fas ${act.icon}"></i><span>${act.label}</span>${act.kbd ? `<span class="context-menu-kbd">${act.kbd}</span>` : ''}`;
-            btn.addEventListener('click', () => {
-                closeContextMenu();
-                act.onClick();
-            });
-            contextMenuEl.appendChild(btn);
-        }
-
-        contextMenuEl.hidden = false;
-        const rect = contextMenuEl.getBoundingClientRect();
-        const x = Math.min(clientX, Math.max(8, window.innerWidth - rect.width - 8));
-        const y = Math.min(clientY, Math.max(8, window.innerHeight - rect.height - 8));
-        contextMenuEl.style.left = `${x}px`;
-        contextMenuEl.style.top = `${y}px`;
+        showContextMenu(clientX, clientY, actions);
     }
 
     // =========================================================================
@@ -933,66 +890,30 @@ export function createInteractionsController(ctx) {
         if (item) ctx.rotateItemBy(item, 0);
     });
 
-    svgEl.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        closeContextMenu();
-        closeInlineLabelEditor();
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-        ctx.zoomAt(factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // =========================================================================
-    // RACCOURCIS CLAVIER GLOBAUX
-    // =========================================================================
-    window.addEventListener('keydown', (e) => {
-        if (document.querySelector('.modal.is-active')) return;
-
-        const isAltGr = Boolean(e.getModifierState && e.getModifierState('AltGraph'));
-        const isCtrlOrCmd = (e.ctrlKey || e.metaKey) && !isAltGr;
-        const isAlt = e.altKey && !isAltGr;
-
-        if (isCtrlOrCmd && !isAlt) {
-            const lower = e.key.toLowerCase();
-            if (lower === 'n') {
-                e.preventDefault();
-                ctx.handleNewScene();
-                return;
-            }
-            if (lower === 's') {
-                e.preventDefault();
-                ctx.handleSaveJSON();
-                return;
-            }
-            if (lower === 'o') {
-                e.preventDefault();
-                ctx.triggerLoadJSON();
-                return;
-            }
-            if (lower === 'p') {
-                e.preventDefault();
-                ctx.openExportModal?.('print');
-                return;
-            }
-        }
-
-        if (e.key === 'F1' && !isCtrlOrCmd && !isAlt && !e.shiftKey) {
-            e.preventDefault();
-            ctx.openShortcutsModal?.();
-            return;
-        }
-
-        const tag = document.activeElement?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-        if (e.code === 'Space') {
-            e.preventDefault();
-            editor.spaceDown = true;
-            stageEl.classList.add('is-panning');
-            return;
-        }
-
-        if (e.key === 'Escape') {
+    bindDiagramKeyboardAndWheel({
+        ctx,
+        store,
+        editor,
+        svgEl,
+        stageEl,
+        notify,
+        closeContextMenu,
+        onWheelBefore: () => {
             closeContextMenu();
+            closeInlineLabelEditor();
+        },
+        onSelectAll: () => {
+            store.selectAll();
+            ctx.renderOverlay();
+            ctx.renderInspector();
+        },
+        onCopy: handleCopySelection,
+        onCut: handleCutSelection,
+        onPaste: () => handlePasteSelection(),
+        onToggleLock: handleToggleLock,
+        onGroup: handleGroupSelected,
+        onUngroup: handleUngroupSelected,
+        onEscape: () => {
             if (editor.pendingConnector) {
                 // Annuler d'abord le tracé en cours tout en restant dans l'outil Fil/Tuyau
                 editor.pendingConnector = null;
@@ -1003,125 +924,9 @@ export function createInteractionsController(ctx) {
             store.selection = null;
             ctx.renderInspector();
             ctx.renderOverlay();
-            return;
-        }
-
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'z') {
-            e.preventDefault();
-            if (e.shiftKey) { if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); } }
-            else { if (store.undo()) { ctx.renderScene(); ctx.renderInspector(); } }
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'y') {
-            e.preventDefault();
-            if (store.redo()) { ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'a') {
-            e.preventDefault();
-            store.selectAll();
-            ctx.renderOverlay();
-            ctx.renderInspector();
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'c') {
-            if (store.selected.length > 0) {
-                e.preventDefault();
-                handleCopySelection();
-            }
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'x') {
-            if (store.selected.length > 0) {
-                e.preventDefault();
-                handleCutSelection();
-            }
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'v') {
-            if (store.hasClipboard()) {
-                e.preventDefault();
-                handlePasteSelection();
-            }
-            return;
-        }
-        if (isCtrlOrCmd && e.shiftKey && e.key.toLowerCase() === 'l') {
-            if (store.selected.length > 0) {
-                e.preventDefault();
-                handleToggleLock();
-            }
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'g') {
-            e.preventDefault();
-            if (e.shiftKey) handleUngroupSelected();
-            else handleGroupSelected();
-            return;
-        }
-        if (isCtrlOrCmd && e.key.toLowerCase() === 'd') {
-            e.preventDefault();
-            if (store.duplicateSelected()) { ctx.renderScene(); ctx.renderInspector(); }
-            return;
-        }
-
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-            if (store.deleteSelected()) {
-                e.preventDefault();
-                ctx.renderScene();
-                ctx.renderInspector();
-            }
-            return;
-        }
-
-        if (!isAlt) {
-            if (e.key === '+' || e.key === '=') {
-                e.preventDefault();
-                const r = svgEl.getBoundingClientRect();
-                ctx.zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2);
-                return;
-            }
-            if (e.key === '-') {
-                e.preventDefault();
-                const r = svgEl.getBoundingClientRect();
-                ctx.zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2);
-                return;
-            }
-            if (e.key === '0') {
-                e.preventDefault();
-                ctx.fitViewToScene();
-                return;
-            }
-        }
-
-        if (isCtrlOrCmd || isAlt) return;
-
-        if (e.key === '?') {
-            e.preventDefault();
-            ctx.openShortcutsModal?.();
-            return;
-        }
-
-        const k = e.key.toLowerCase();
-        if (k === 'v') ctx.setTool('select');
-        else if (k === 'h') ctx.setTool('pan');
-        else if (k === 'w') ctx.setTool('wire');
-        else if (k === 't') ctx.setTool('hose');
-        else if (k === 'l') ctx.setTool('label');
-        else if (k === 'm') btnToggleSnap.click();
-        else if (k === 'g') btnToggleGrid.click();
-        else if (k === 'b') ctx.toggleDrawerHidden?.();
-        else if (k === 'i') document.getElementById('btnToggleInspector')?.click();
-        else if (k === 'r' && store.selected.length > 0) {
-            const rotatable = store.getSelectedElements().filter(en => en.kind === 'item' && !en.el.locked);
-            if (rotatable.length > 0) {
-                e.preventDefault();
-                const delta = e.shiftKey ? -90 : 90;
-                for (const { el } of rotatable) {
-                    ctx.rotateItemBy(el, delta);
-                }
-            }
-        }
-        else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && store.selected.length > 0) {
+        },
+        onArrowMove: (e) => {
+            if (store.selected.length === 0) return;
             const entries = store.getSelectedElements();
             const movable = entries.filter(en => !en.el.locked && (en.kind === 'item' || en.kind === 'label' || (en.kind === 'connector' && (!en.el.start.itemId || !en.el.end.itemId))));
             if (movable.length === 0) return;
@@ -1145,13 +950,27 @@ export function createInteractionsController(ctx) {
                 }
             }
             ctx.renderScene();
-        }
-    });
-
-    window.addEventListener('keyup', (e) => {
-        if (e.code === 'Space') {
-            editor.spaceDown = false;
-            if (!editor.drag) stageEl.classList.remove('is-panning');
+        },
+        onCustomKey: (k, e) => {
+            if (k === 'v') ctx.setTool('select');
+            else if (k === 'h') ctx.setTool('pan');
+            else if (k === 'w') ctx.setTool('wire');
+            else if (k === 't') ctx.setTool('hose');
+            else if (k === 'l') ctx.setTool('label');
+            else if (k === 'm') btnToggleSnap.click();
+            else if (k === 'g') btnToggleGrid.click();
+            else if (k === 'b') ctx.toggleDrawerHidden?.();
+            else if (k === 'i') document.getElementById('btnToggleInspector')?.click();
+            else if (k === 'r' && store.selected.length > 0) {
+                const rotatable = store.getSelectedElements().filter(en => en.kind === 'item' && !en.el.locked);
+                if (rotatable.length > 0) {
+                    e.preventDefault();
+                    const delta = e.shiftKey ? -90 : 90;
+                    for (const { el } of rotatable) {
+                        ctx.rotateItemBy(el, delta);
+                    }
+                }
+            }
         }
     });
 
