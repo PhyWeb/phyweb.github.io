@@ -1,7 +1,7 @@
 import '../helpers/setup.mjs';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { create as createSlider } from '../../common/noUIslider/nouislider.mjs';
+import { create as createSlider } from '../../common/noUIslider/nouislider.min.mjs';
 
 function createMockSliderElement(tag = 'div') {
   const el = {

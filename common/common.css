@@ -127,6 +127,10 @@ body, html {
 	-moz-appearance:textfield !important;
 }
 
+#file-extension-label {
+  width: 4rem;
+}
+
 .has-bottom-round-corner{
   border-end-start-radius: 0.75rem;
   border-end-end-radius: 0.75rem;

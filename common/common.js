@@ -944,22 +944,6 @@ function alertModal(_config){
   return modal;
 }
 
-function quitConfirmationModal(_cb){
-  alertModal({
-    type: "danger",
-    title: "Quitter l'application",
-    body: `<p>Etes-vous sûr de vouloir quitter l'application?</p>
-    <p> Les données non sauvegardées seront perdues.</p>`,
-    confirm:{
-      label: "Quitter",
-      type:"danger",
-      cb: _cb
-    },
-    cancel: "Annuler",
-    width: "42rem"
-  })
-}
-
 function isMacPlatform() {
   if (typeof navigator === 'undefined') return false;
   const platform = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
@@ -2521,12 +2505,8 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
     }
   });
 
-  if (typeof window !== 'undefined') {
-    window.showToast = showToast;
-  }
-
   // Initialiser la classe Common pour activer l'application (Boutons Electron, Logos SVGs, Dropdowns, etc.)
   return common;
 }
 
-export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, quitConfirmationModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common,initApplets, enforceIntegerInputs, setupGlobalShortcuts, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW,exportToCSV, exportToRW3, downloadFile, removeAccents};

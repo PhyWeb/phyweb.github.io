@@ -255,20 +255,6 @@ export default class GrapherControlsUI {
   }
 
   /**
-   * Met à jour le style actif/inactif du bouton du menu Outils (compatibilité).
-   * @param {boolean} isActive
-   */
-  setToolsButtonActive(isActive) {
-    const toolsBtn = $("#tools-dropdown-button") || $("#tools-dropdown .dropdown-trigger button");
-    if (!toolsBtn || !toolsBtn.classList) return;
-    if (isActive) {
-      toolsBtn.classList.add("is-info", "is-light");
-    } else {
-      toolsBtn.classList.remove("is-info", "is-light");
-    }
-  }
-
-  /**
    * Met à jour le style actif/inactif du bouton Zoom rectangle.
    * @param {boolean} isActive
    */

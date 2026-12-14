@@ -1090,10 +1090,6 @@ updateChart(yCurveTitles, redraw = true) {
     return this._getToolsController()._calculateSlope(point);
   }
 
-  _calculateSlopeLegacy(point) {
-    return this._getToolsController()._calculateSlopeLegacy(point);
-  }
-
   _findTangentMethodPoints(point, slope1) {
     return this._getToolsController()._findTangentMethodPoints(point, slope1);
   }

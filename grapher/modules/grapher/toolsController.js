@@ -807,47 +807,6 @@ export default class ToolsController {
     return null;
   }
 
-  _calculateSlopeLegacy(point) {
-    const series = point.series;
-    const data = series.options.data;
-    const n = data.length;
-
-    if (n < 2) return null;
-
-    const isArrayData = Array.isArray(data[0]);
-    const index = data.findIndex(p => {
-      if (isArrayData) {
-        return p[0] === point.x && p[1] === point.y;
-      }
-      return p.x === point.x && p.y === point.y;
-    });
-
-    if (index === -1) return null;
-
-    const getPointObject = (p) => {
-      if (!p) return null;
-      if (isArrayData) return { x: p[0], y: p[1] };
-      return p;
-    };
-
-    const p_minus_1 = getPointObject(index > 0 ? data[index - 1] : null);
-    const p_plus_1 = getPointObject(index < n - 1 ? data[index + 1] : null);
-    const current_point = getPointObject(data[index]);
-
-    if (p_minus_1 && p_plus_1) {
-      const dx = p_plus_1.x - p_minus_1.x;
-      return dx === 0 ? null : (p_plus_1.y - p_minus_1.y) / dx;
-    } else if (p_plus_1) {
-      const dx = p_plus_1.x - current_point.x;
-      return dx === 0 ? null : (p_plus_1.y - current_point.y) / dx;
-    } else if (p_minus_1) {
-      const dx = current_point.x - p_minus_1.x;
-      return dx === 0 ? null : (current_point.y - p_minus_1.y) / dx;
-    }
-
-    return null;
-  }
-
   _findTangentMethodPoints(point, slope1) {
     const series = point.series;
     const data = series.options.data;

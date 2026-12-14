@@ -16,8 +16,6 @@ module.exports = {
       /^\/devCert\.pfx$/,
       /\.pfx$/i,
       /^\/tests(\/|$)/,
-      /^\/test(\/|$)/,
-      /^\/scratch(\/|$)/,
       /^\/scripts(\/|$)/,
       /^\/\.github(\/|$)/,
       /^\/\.vscode(\/|$)/,

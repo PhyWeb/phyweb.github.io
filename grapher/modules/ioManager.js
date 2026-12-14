@@ -380,16 +380,9 @@ export default class IOManager {
         }
       }
 
-      const PERFORMANCE_THRESHOLD = Infinity;
       for (let i = 0; i < headers.length; i++) {
         const dataToAdd = curvesData[i];
-
-        let curve;
-        if (dataToAdd.length > PERFORMANCE_THRESHOLD) {
-          curve = this.app.addCurve(headers[i], units ? units[i] : undefined, true, false);
-        } else {
-          curve = this.app.addCurve(headers[i], units ? units[i] : undefined);
-        }
+        const curve = this.app.addCurve(headers[i], units ? units[i] : undefined);
 
         for (let j = 0; j < dataToAdd.length; j++) {
           curve.push(dataToAdd[j]);
