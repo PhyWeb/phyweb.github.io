@@ -465,38 +465,6 @@ updateChart(yCurveTitles, redraw = true) {
     }
   }
 
-  setCrosshairMode(mode) {
-    return this._getToolsController().setCrosshairMode(mode);
-  }
-
-  drawFreeCrosshair(event) {
-    return this._getToolsController().drawFreeCrosshair(event);
-  }
-
-  hideFreeCrosshair() {
-    return this._getToolsController().hideFreeCrosshair();
-  }
-
-  drawModelCrosshair(event) {
-    return this._getToolsController().drawModelCrosshair(event);
-  }
-
-  drawModelBounds(model) {
-    return this._getToolsController().drawModelBounds(model);
-  }
-
-  updateModelBoundsVisuals() {
-    return this._getToolsController().updateModelBoundsVisuals();
-  }
-
-  hideModelBounds() {
-    return this._getToolsController().hideModelBounds();
-  }
-
-  _getSafeBound(val1, val2, val3, fallback) {
-    return this._getToolsController()._getSafeBound(val1, val2, val3, fallback);
-  }
-
   /**
    * Zooms in or out on all axes.
    * @param {('in'|'out')} direction - The direction to zoom.
@@ -982,78 +950,6 @@ updateChart(yCurveTitles, redraw = true) {
     });
   }
 
-  _findNearestModelPoint(event) {
-    return this._getToolsController()._findNearestModelPoint(event);
-  }
-
-  _drawStyledCrosshair(pixelX, pixelY, valueX, valueY, targetChart = this.chart) {
-    return this._getAnnotationsRenderer()._drawStyledCrosshair(pixelX, pixelY, valueX, valueY, targetChart);
-  }
-
-  _drawEndpoint(pixelX, pixelY, targetChart = this.chart) {
-    return this._getAnnotationsRenderer()._drawEndpoint(pixelX, pixelY, targetChart);
-  }
-
-  _isInsidePlotBox(chartX, chartY, chart = this.chart) {
-    return this._getAnnotationsRenderer()._isInsidePlotBox(chartX, chartY, chart);
-  }
-
-  _clampToPlotBox(chartX, chartY, chart = this.chart) {
-    return this._getAnnotationsRenderer()._clampToPlotBox(chartX, chartY, chart);
-  }
-
-  _getPlotClipRect(targetChart = this.chart) {
-    return this._getAnnotationsRenderer()._getPlotClipRect(targetChart);
-  }
-
-  _clipToPlot(element, targetChart = this.chart) {
-    return this._getAnnotationsRenderer()._clipToPlot(element, targetChart);
-  }
-
-  _getAxisDataBounds(chart = this.chart) {
-    return this._getAnnotationsRenderer()._getAxisDataBounds(chart);
-  }
-
-  _isDataPointInBounds(pt, bounds) {
-    return this._getAnnotationsRenderer()._isDataPointInBounds(pt, bounds);
-  }
-
-  _clipLineToAxisBounds(x1, y1, x2, y2, bounds) {
-    return this._getAnnotationsRenderer()._clipLineToAxisBounds(x1, y1, x2, y2, bounds);
-  }
-
-  _clipInfiniteLineToAxisBounds(px, py, slope, bounds) {
-    return this._getAnnotationsRenderer()._clipInfiniteLineToAxisBounds(px, py, slope, bounds);
-  }
-
-  _drawSlopeLabel(pixelX, pixelY, slope, targetChart = this.chart) {
-    return this._getAnnotationsRenderer()._drawSlopeLabel(pixelX, pixelY, slope, targetChart);
-  }
-
-  drawDataCrosshair(event) {
-    return this._getToolsController().drawDataCrosshair(event);
-  }
-
-  updateToolBanner(mode) {
-    return this._getToolsController().updateToolBanner(mode);
-  }
-
-  drawAnnotations(targetChart = this.chart) {
-    return this._getAnnotationsRenderer().drawAnnotations(targetChart);
-  }
-
-  selectAnnotation(annotationId, anchorPixels = null) {
-    return this._getAnnotationsRenderer().selectAnnotation(annotationId, anchorPixels);
-  }
-
-  deselectAnnotation() {
-    return this._getAnnotationsRenderer().deselectAnnotation();
-  }
-
-  removeAnnotation(annotationId) {
-    return this._getAnnotationsRenderer().removeAnnotation(annotationId);
-  }
-
   openTextAnnotationEditor(options) {
     return this._getAnnotationUI().openTextEditor(options);
   }
@@ -1065,38 +961,32 @@ updateChart(yCurveTitles, redraw = true) {
   isTextAnnotationEditorOpen() {
     return this._getAnnotationUI().isTextEditorOpen();
   }
+}
 
-  clearAllAnnotations() {
-    return this._getAnnotationsRenderer().clearAllAnnotations();
-  }
-
-  handleMouseMove(e) {
-    return this._getToolsController().handleMouseMove(e);
-  }
-
-  handleMouseUp(e) {
-    return this._getToolsController().handleMouseUp(e);
-  }
-
-  _findNearestPoint(event) {
-    return this._getToolsController()._findNearestPoint(event);
-  }
-
-  _extractPoint(p) {
-    return this._getToolsController()._extractPoint(p);
-  }
-
-  _calculateSlope(point) {
-    return this._getToolsController()._calculateSlope(point);
-  }
-
-  _findTangentMethodPoints(point, slope1) {
-    return this._getToolsController()._findTangentMethodPoints(point, slope1);
-  }
-
-  drawTangent(event) {
-    return this._getToolsController().drawTangent(event);
+function delegateMethods(proto, getTarget, methods) {
+  for (const name of methods) {
+    proto[name] = function (...args) {
+      return getTarget.call(this)[name](...args);
+    };
   }
 }
+
+delegateMethods(Grapher.prototype, Grapher.prototype._getToolsController, [
+  'setCrosshairMode', 'drawFreeCrosshair', 'hideFreeCrosshair',
+  'drawModelCrosshair', 'drawModelBounds', 'updateModelBoundsVisuals',
+  'hideModelBounds', '_getSafeBound', '_findNearestModelPoint',
+  'drawDataCrosshair', 'updateToolBanner', 'handleMouseMove',
+  'handleMouseUp', '_findNearestPoint', '_extractPoint',
+  '_calculateSlope', '_findTangentMethodPoints', 'drawTangent'
+]);
+
+delegateMethods(Grapher.prototype, Grapher.prototype._getAnnotationsRenderer, [
+  '_drawStyledCrosshair', '_drawEndpoint', '_isInsidePlotBox',
+  '_clampToPlotBox', '_getPlotClipRect', '_clipToPlot',
+  '_getAxisDataBounds', '_isDataPointInBounds', '_clipLineToAxisBounds',
+  '_clipInfiniteLineToAxisBounds', '_drawSlopeLabel', 'drawAnnotations',
+  'selectAnnotation', 'deselectAnnotation', 'removeAnnotation',
+  'clearAllAnnotations'
+]);
 
 export {Grapher};

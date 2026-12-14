@@ -2,6 +2,19 @@ import {Serie, downloadFile, exportToPW, exportToCSV, exportToRW3, showToast, is
 
 const $ = document.querySelector.bind(document);
 
+export const POINT_COLORS = [
+  "#f14668", // Rouge
+  "#3e8ed0", // Bleu
+  "#48c774", // Vert
+  "#e6b800", // Jaune
+  "#b86bff", // Violet
+  "#ff8c00", // Orange
+  "#ff69b4", // Rose
+  "#00ced1", // Cyan
+  "#8b4513", // Marron
+  "#99cc00"  // Vert clair
+];
+
 /**
  * Arrondit de manière sécurisée une valeur numérique à n décimales.
  * Ne pollue pas Number.prototype et protège contre NaN, Infinity, null, undefined et "".
@@ -204,19 +217,6 @@ export default class MEASUREMENT {
     cell2.classList.add("has-text-centered");
     titleRow.appendChild(cell2);
 
-    const POINT_COLORS = [
-      "#f14668", // Rouge
-      "#3e8ed0", // Bleu
-      "#48c774", // Vert
-      "#e6b800", // Jaune
-      "#b86bff", // Violet
-      "#ff8c00", // Orange
-      "#ff69b4", // Rose
-      "#00ced1", // Cyan
-      "#8b4513", // Marron
-      "#99cc00"  // Vert clair
-    ];
-
     for(let i = 1; i < ppf + 1; i++){
       let cellx = document.createElement('th');
       cellx.classList.add("has-text-centered");
@@ -372,10 +372,8 @@ export default class MEASUREMENT {
   }
 
   // Méthode pour ne mettre à jour qu'une seule ligne
-  updateRow(i) {
+  updateRow(i, scaleX = this.scale.getOrientedScaleX(), scaleY = this.scale.getOrientedScaleY(this.aspectRatio)) {
     let ppf = (this.series.length - 1) / 2;
-    const scaleX = this.scale.getOrientedScaleX();
-    const scaleY = this.scale.getOrientedScaleY(this.aspectRatio);
 
     if(!this.labelsCache || !this.labelsCache[i]) return;
 
@@ -552,29 +550,7 @@ export default class MEASUREMENT {
         if (i < this.originFrame) row.classList.add("is-before-origin");
         else row.classList.remove("is-before-origin");
       }
-      
-      // Mise à jour des valeurs de temps
-      if(i < this.originFrame){
-        this.labelsCache[i].t.textContent = "";
-      } else{
-        this.labelsCache[i].t.textContent = round(this.series[0][i] - this.series[0][this.originFrame], 3);
-      }
-
-      // Mise à jour des valeurs x et y
-
-
-
-      if(i < this.originFrame){
-        for(let j = 1; j < ppf + 1; j++){
-          this.labelsCache[i].x[j].textContent = "";
-          this.labelsCache[i].y[j].textContent = "";
-        } 
-      } else{
-        for(let j = 1; j < ppf + 1; j++){
-          this.labelsCache[i].x[j].textContent = round(this.series[((j - 1) * 2) + 1][i] === "" ? "" : this.series[((j - 1) * 2) + 1].get(i, this.scale.origin.x, scaleX), this.maxDigits);
-          this.labelsCache[i].y[j].textContent = round(this.series[((j - 1) * 2) + 2][i] === "" ? "" : this.series[((j - 1) * 2) + 2].get(i, this.scale.origin.y, scaleY), this.maxDigits);
-        }
-      }
+      this.updateRow(i, scaleX, scaleY);
     }
   }
 

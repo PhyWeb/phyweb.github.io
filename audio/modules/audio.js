@@ -285,33 +285,14 @@ class PhyAudio{
     return soundBuffer;
   }
 
-  // Génération d'un fichier WAV (PCM 16 bits mono) directement depuis les échantillons Int16
-  // Sans passer par AudioContext.createBuffer (évite les limites de sampleRate du navigateur et la double conversion)
-  generateWavFile = (_data, _sr) => {
-    const len = _data ? _data.length : 0;
-    const sampleRate = Math.max(1, Math.round(_sr || (this.audioCtx ? this.audioCtx.sampleRate : 44100)));
-    const numOfChan = 1;
-    const dataLength = len * numOfChan * 2;
-    const length = dataLength + 44;
-    const buffer = new ArrayBuffer(length);
-    const view = new DataView(buffer);
+  _writeWavHeader(view, numOfChan, sampleRate, dataLength) {
     let pos = 0;
+    const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
+    const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
 
-    function setUint16(data) {
-      view.setUint16(pos, data, true);
-      pos += 2;
-    }
-
-    function setUint32(data) {
-      view.setUint32(pos, data, true);
-      pos += 4;
-    }
-
-    // Écriture de l'en-tête WAVE
     setUint32(0x46464952);                         // "RIFF"
-    setUint32(length - 8);                         // Longueur du fichier - 8
+    setUint32(dataLength + 36);                    // Longueur du fichier - 8
     setUint32(0x45564157);                         // "WAVE"
-
     setUint32(0x20746d66);                         // "fmt " chunk
     setUint32(16);                                 // length = 16
     setUint16(1);                                  // PCM (uncompressed)
@@ -320,9 +301,20 @@ class PhyAudio{
     setUint32(sampleRate * 2 * numOfChan);         // avg. bytes/sec
     setUint16(numOfChan * 2);                      // block-align
     setUint16(16);                                 // Échantillons 16 bits
-
     setUint32(0x61746164);                         // "data" - chunk
     setUint32(dataLength);                         // chunk length
+    return pos;
+  }
+
+  // Génération d'un fichier WAV (PCM 16 bits mono) directement depuis les échantillons Int16
+  // Sans passer par AudioContext.createBuffer (évite les limites de sampleRate du navigateur et la double conversion)
+  generateWavFile = (_data, _sr) => {
+    const len = _data ? _data.length : 0;
+    const sampleRate = Math.max(1, Math.round(_sr || (this.audioCtx ? this.audioCtx.sampleRate : 44100)));
+    const dataLength = len * 2;
+    const buffer = new ArrayBuffer(dataLength + 44);
+    const view = new DataView(buffer);
+    let pos = this._writeWavHeader(view, 1, sampleRate, dataLength);
 
     for (let i = 0; i < len; i++) {
       const s = Math.round(Math.max(-32768, Math.min(32767, _data[i] || 0)));
@@ -335,57 +327,28 @@ class PhyAudio{
 
   // Encodage au format WAVE (en-tête et données PCM) depuis un AudioBuffer Float32
   bufferToWave = (abuffer, len) => {
-    let numOfChan = abuffer.numberOfChannels,
-    length = len * numOfChan * 2 + 44,
-    buffer = new ArrayBuffer(length),
-    view = new DataView(buffer),
-    channels = [], i, sample,
-    offset = 0,
-    pos = 0;
+    const numOfChan = abuffer.numberOfChannels;
+    const dataLength = len * numOfChan * 2;
+    const length = dataLength + 44;
+    const buffer = new ArrayBuffer(length);
+    const view = new DataView(buffer);
+    let pos = this._writeWavHeader(view, numOfChan, abuffer.sampleRate, dataLength);
 
-    // Écriture de l'en-tête WAVE
-    setUint32(0x46464952);                         // "RIFF"
-    setUint32(length - 8);                         // Longueur du fichier - 8
-    setUint32(0x45564157);                         // "WAVE"
+    const channels = [];
+    for (let i = 0; i < numOfChan; i++) channels.push(abuffer.getChannelData(i));
 
-    setUint32(0x20746d66);                         // "fmt " chunk
-    setUint32(16);                                 // length = 16
-    setUint16(1);                                  // PCM (uncompressed)
-    setUint16(numOfChan);
-    setUint32(abuffer.sampleRate);
-    setUint32(abuffer.sampleRate * 2 * numOfChan); // avg. bytes/sec
-    setUint16(numOfChan * 2);                      // block-align
-    setUint16(16);                                 // Échantillons 16 bits
-
-    setUint32(0x61746164);                         // "data" - chunk
-    setUint32(length - pos - 4);                   // chunk length
-
-    // Écriture des données entrelacées
-    for(i = 0; i < abuffer.numberOfChannels; i++)
-      channels.push(abuffer.getChannelData(i));
-
-    while(pos < length) {
-      for(i = 0; i < numOfChan; i++) {             // Entrelacement des canaux
-        sample = Math.max(-1, Math.min(1, channels[i][offset])); // Saturation dans [-1, 1]
-        sample = Math.round(sample < 0 ? sample * 32768 : sample * 32767); // Conversion vers entier 16 bits signé
-        view.setInt16(pos, sample, true);          // Écriture de l'échantillon 16 bits
+    let offset = 0;
+    while (pos < length) {
+      for (let i = 0; i < numOfChan; i++) {
+        let sample = Math.max(-1, Math.min(1, channels[i][offset]));
+        sample = Math.round(sample < 0 ? sample * 32768 : sample * 32767);
+        view.setInt16(pos, sample, true);
         pos += 2;
       }
-      offset++                                     // Échantillon suivant
+      offset++;
     }
 
-    // Renvoi du tampon binaire
     return buffer;
-
-    function setUint16(data) {
-      view.setUint16(pos, data, true);
-      pos += 2;
-    }
-
-    function setUint32(data) {
-      view.setUint32(pos, data, true);
-      pos += 4;
-    }
   }
 }
 
@@ -512,36 +475,25 @@ class LinearData {
       return data;
     }
 
-    if (_length === undefined) {
-      if (_downSampling <= 1) {
-        return data;
-      }
-      const targetLength = Math.floor(data.length / _downSampling);
-      const ArrayConstructor = (data.constructor && typeof data.constructor === 'function' && data.constructor !== Array)
-        ? data.constructor
-        : (Array.isArray(data) ? Array : Int16Array);
-
-      const data2 = new ArrayConstructor(targetLength);
-      for (let i = 0; i < targetLength; i++) {
-        data2[i] = data[Math.floor(i * _downSampling)];
-      }
-      return data2;
-    } else {
-      const effectiveSampleRate = _sampleRate || (this.step && this.step !== 1 ? (1 / this.step) : 1);
-      const totalSamples = Math.min(Math.round(_length * effectiveSampleRate), data.length);
-      const effectiveDownSampling = _downSampling > 0 ? _downSampling : 1;
-      const targetLength = Math.floor(totalSamples / effectiveDownSampling);
-
-      const ArrayConstructor = (data.constructor && typeof data.constructor === 'function' && data.constructor !== Array)
-        ? data.constructor
-        : (Array.isArray(data) ? Array : Int16Array);
-
-      const data2 = new ArrayConstructor(targetLength);
-      for (let i = 0; i < targetLength; i++) {
-        data2[i] = data[Math.floor(i * effectiveDownSampling)];
-      }
-      return data2;
+    if (_length === undefined && _downSampling <= 1) {
+      return data;
     }
+
+    const effectiveDownSampling = _length === undefined ? _downSampling : (_downSampling > 0 ? _downSampling : 1);
+    const totalSamples = _length === undefined
+      ? data.length
+      : Math.min(Math.round(_length * (_sampleRate || (this.step && this.step !== 1 ? (1 / this.step) : 1))), data.length);
+    const targetLength = Math.floor(totalSamples / effectiveDownSampling);
+
+    const ArrayConstructor = (data.constructor && typeof data.constructor === 'function' && data.constructor !== Array)
+      ? data.constructor
+      : (Array.isArray(data) ? Array : Int16Array);
+
+    const data2 = new ArrayConstructor(targetLength);
+    for (let i = 0; i < targetLength; i++) {
+      data2[i] = data[Math.floor(i * effectiveDownSampling)];
+    }
+    return data2;
   }
 
   /**

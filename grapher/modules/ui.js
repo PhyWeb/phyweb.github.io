@@ -337,257 +337,55 @@ export default class UIManager {
     return this._getCalculationUI().updateCalculationUI();
   }
 
-  updateRecalculateButtonVisibility() {
-    return this._getModelUI().updateRecalculateButtonVisibility();
-  }
+  // Méthodes déléguées aux sous-contrôleurs (définies via delegateMethods ci-dessous)
+}
 
-  hasCalculationFormulas(text) {
-    return this._getCalculationUI().hasCalculationFormulas(text);
-  }
-
-  hasOrderDependentFormulas(text) {
-    return this._getCalculationUI().hasOrderDependentFormulas(text);
-  }
-
-  setCalculationsStale(isStale) {
-    return this._getCalculationUI().setCalculationsStale(isStale);
-  }
-
-  updateModelPanel(model) {
-    return this._getModelUI().updateModelPanel(model);
-  }
-
-  removeModelPanel(modelId) {
-    return this._getModelUI().removeModelPanel(modelId);
-  }
-
-  clearModelPanels() {
-    return this._getModelUI().clearModelPanels();
-  }
-
-  activateEditBoundsMode(modelId) {
-    return this._getModelUI().activateEditBoundsMode(modelId);
-  }
-
-  updateSortUI() {
-    return this._getCurveModalsUI().updateSortUI();
-  }
-
-  updateAllModelPanelVisibilityIcons() {
-    return this._getModelUI().updateAllModelPanelVisibilityIcons();
-  }
-
-  updateClearAnnotationsButtonVisibility() {
-    return this._getGrapherControlsUI().updateClearAnnotationsButtonVisibility();
-  }
-
-  updateXAxisSelector() {
-    return this._getGrapherControlsUI().updateXAxisSelector();
-  }
-
-  setModalLoading(isLoading) {
-    return this._getSessionUI().setModalLoading(isLoading);
-  }
-
-  initNavbar() {
-    return this._getSessionUI().initNavbar();
-  }
-
-  showTabsAndPanels() {
-    return this._getSessionUI().showTabsAndPanels();
-  }
-
-  _closeNewFileModalIfOpened(newFileModal, wasOpen) {
-    return this._getSessionUI()._closeNewFileModalIfOpened(newFileModal, wasOpen);
-  }
-
-  loadFileWithFeedback(file, options) {
-    return this._getSessionUI().loadFileWithFeedback(file, options);
-  }
-
-  loadStartupPW(importedPW, options) {
-    return this._getSessionUI().loadStartupPW(importedPW, options);
-  }
-
-  initFileModals() {
-    return this._getSessionUI().initFileModals();
-  }
-
-  initEmptyState() {
-    return this._getSessionUI().initEmptyState();
-  }
-
-  initSettingsModal() {
-    return this._getSessionUI().initSettingsModal();
-  }
-
-  readCurrentAppSettings() {
-    return this._getSessionUI().readCurrentAppSettings();
-  }
-
-  loadSettingsIntoModalUI(settings) {
-    return this._getSessionUI().loadSettingsIntoModalUI(settings);
-  }
-
-  readSettingsFromModal() {
-    return this._getSessionUI().readSettingsFromModal();
-  }
-
-  applySettingsToApp(settings) {
-    return this._getSessionUI().applySettingsToApp(settings);
-  }
-
-  initSaveModal() {
-    return this._getSessionUI().initSaveModal();
-  }
-
-  /**
-   * Initialise les contrôles du tableur et gère les événements associés.
-   */
-  initSpreadsheetControls() {
-    return this._getCurveModalsUI().initSpreadsheetControls();
-  }
-
-  initAddCurveModal() {
-    return this._getCurveModalsUI().initAddCurveModal();
-  }
-
-  initDeleteCurveModal() {
-    return this._getCurveModalsUI().initDeleteCurveModal();
-  }
-
-  initDeleteLineButton() {
-    return this._getCurveModalsUI().initDeleteLineButton();
-  }
-
-  initEditHeaderModal() {
-    return this._getCurveModalsUI().initEditHeaderModal();
-  }
-
-  initGrapherControls() {
-    return this._getGrapherControlsUI().initGrapherControls();
-  }
-
-  initXAxisSelector() {
-    return this._getGrapherControlsUI().initXAxisSelector();
-  }
-
-  initChooseCurvesModal() {
-    return this._getCurveModalsUI().initChooseCurvesModal();
-  }
-
-  initTools() {
-    return this._getGrapherControlsUI().initTools();
-  }
-
-  updateModelToolVisibility() {
-    return this._getGrapherControlsUI().updateModelToolVisibility();
-  }
-
-  initZoomControls() {
-    return this._getGrapherControlsUI().initZoomControls();
-  }
-
-  initAxisBoundsPopover() {
-    return this._getGrapherControlsUI().initAxisBoundsPopover();
-  }
-
-  resetZoomUI() {
-    return this._getGrapherControlsUI().resetZoomUI();
-  }
-
-  clearActiveTool() {
-    return this._getGrapherControlsUI().clearActiveTool();
-  }
-
-  initModelisationControls() {
-    return this._getModelUI().initModelisationControls();
-  }
-
-  openComputeModelModal(model) {
-    return this._getModelUI().openComputeModelModal(model);
-  }
-
-  openEditModelModal(model) {
-    return this._getModelUI().openEditModelModal(model);
-  }
-
-  toggleModelPanel(article) {
-    return this._getModelUI().toggleModelPanel(article);
-  }
-
-  toggleModelVisibility(model) {
-    return this._getModelUI().toggleModelVisibility(model);
-  }
-
-  initAddModelModal() {
-    return this._getModelUI().initAddModelModal();
-  }
-
-  createModelPanel(modelID) {
-    return this._getModelUI().createModelPanel(modelID);
-  }
-
-  initCalculationControls() {
-    return this._getCalculationUI().initCalculationControls();
-  }
-
-  initNewSessionModal() {
-    return this._getSessionUI().initNewSessionModal();
-  }
-  /**
-   * Initialise la modale d'exportation avec aperçu en temps réel (délégué à ExportManager)
-   */
-  initExportModal() {
-    return this.exportManager.initExportModal();
-  }
-
-  _withExportLegendState(callback) {
-    return this.exportManager._withExportLegendState(callback);
-  }
-
-  getExportDimensions(ratio = '16:10') {
-    return this.exportManager.getExportDimensions(ratio);
-  }
-
-  getExportCurveLabel(curveTitle, defaultUnit = '', overrides = this.exportManager.exportCurveLabels) {
-    return this.exportManager.getExportCurveLabel(curveTitle, defaultUnit, overrides);
-  }
-
-  getExportChartOptions(width, height, textScale = 1, curveLabels = this.exportManager.exportCurveLabels, extraOptions = {}) {
-    return this.exportManager.getExportChartOptions(width, height, textScale, curveLabels, extraOptions);
-  }
-
-  generateImagePreviewHTML(title, width, height, factor, curveLabels = this.exportManager.exportCurveLabels, imageOptions = {}) {
-    return this.exportManager.generateImagePreviewHTML(title, width, height, factor, curveLabels, imageOptions);
-  }
-
-  generatePrintHTML(
-    includeGraph,
-    includeTable,
-    includeCalc,
-    margin,
-    title,
-    width,
-    height,
-    factor,
-    curveLabels = this.exportManager.exportCurveLabels,
-    printOptions = {}
-  ) {
-    return this.exportManager.generatePrintHTML(
-      includeGraph,
-      includeTable,
-      includeCalc,
-      margin,
-      title,
-      width,
-      height,
-      factor,
-      curveLabels,
-      printOptions
-    );
+function delegateMethods(proto, getTarget, methods) {
+  for (const name of methods) {
+    proto[name] = function (...args) {
+      return getTarget.call(this)[name](...args);
+    };
   }
 }
+
+delegateMethods(UIManager.prototype, UIManager.prototype._getModelUI, [
+  'updateRecalculateButtonVisibility', 'updateModelPanel', 'removeModelPanel',
+  'clearModelPanels', 'activateEditBoundsMode', 'updateAllModelPanelVisibilityIcons',
+  'initModelisationControls', 'openComputeModelModal', 'openEditModelModal',
+  'toggleModelPanel', 'toggleModelVisibility', 'initAddModelModal', 'createModelPanel'
+]);
+
+delegateMethods(UIManager.prototype, UIManager.prototype._getCalculationUI, [
+  'hasCalculationFormulas', 'hasOrderDependentFormulas', 'setCalculationsStale',
+  'initCalculationControls'
+]);
+
+delegateMethods(UIManager.prototype, UIManager.prototype._getCurveModalsUI, [
+  'updateSortUI', 'initSpreadsheetControls', 'initAddCurveModal',
+  'initDeleteCurveModal', 'initDeleteLineButton', 'initEditHeaderModal',
+  'initChooseCurvesModal'
+]);
+
+delegateMethods(UIManager.prototype, UIManager.prototype._getGrapherControlsUI, [
+  'updateClearAnnotationsButtonVisibility', 'updateXAxisSelector',
+  'initGrapherControls', 'initXAxisSelector', 'initTools',
+  'updateModelToolVisibility', 'initZoomControls', 'initAxisBoundsPopover',
+  'resetZoomUI', 'clearActiveTool'
+]);
+
+delegateMethods(UIManager.prototype, UIManager.prototype._getSessionUI, [
+  'setModalLoading', 'initNavbar', 'showTabsAndPanels',
+  '_closeNewFileModalIfOpened', 'loadFileWithFeedback', 'loadStartupPW',
+  'initFileModals', 'initEmptyState', 'initSettingsModal',
+  'readCurrentAppSettings', 'loadSettingsIntoModalUI', 'readSettingsFromModal',
+  'applySettingsToApp', 'initSaveModal', 'initNewSessionModal'
+]);
+
+delegateMethods(UIManager.prototype, function () { return this.exportManager; }, [
+  'initExportModal', '_withExportLegendState', 'getExportDimensions',
+  'getExportCurveLabel', 'getExportChartOptions', 'generateImagePreviewHTML',
+  'generatePrintHTML'
+]);
 
 UIManager.MAX_PRINT_TABLE_POINTS = MAX_PRINT_TABLE_POINTS;
 UIManager.escapeHTML = escapeHTML;

@@ -522,27 +522,13 @@ self.onmessage = async function (e) {
 
       if (needsAlglib && self.Alglib) {
         let iterationCount = 0;
-        const fn1 = function (a) {
-          iterationCount++;
-          if (iterationCount % 1000 === 0) {
-            self.postMessage({ type: 'partial_update', params: Array.from(a) });
-          }
-          return computeResidualNorm(f, data, a);
-        };
-
         const startGuess = bestParams || candidates[0].params || initialGuess || new Array(m).fill(1);
         const scales = startGuess.map(v => {
           const av = Math.abs(v);
           return Number.isFinite(av) && av > 1e-6 ? av : 1;
         });
 
-        let solver = new Alglib();
-        solver.add_function(fn1);
-        await solver.promise;
-        solver.solve('min', startGuess, scales);
-        const alglibParams = solver.get_results();
-        const termType = solver.termType;
-        solver.remove();
+        const { params: alglibParams, termType } = await runAlglibMin(f, data, startGuess, scales);
 
         if (termType !== -8 && Array.isArray(alglibParams) && alglibParams.every(p => Number.isFinite(p))) {
           const alglibNorm = computeResidualNorm(f, data, alglibParams);
@@ -580,43 +566,9 @@ self.onmessage = async function (e) {
     return;
   }
 
-  let iterationCount = 0; // Compteur d'itérations
-
   try {
     const f = getFunction(modelType);
-
-    const fn1 = function (a) {
-      iterationCount++;
-
-      // Notification périodique de l'état intermédiaire
-      if (iterationCount % 1000 === 0) {
-        self.postMessage({ 
-          type: 'partial_update', 
-          params: Array.from(a) 
-        });
-      }
-
-      // Calcul des moindres carrés avec protection contre les singularités et divisions par zéro
-      let sum = 0;
-      for (let i = 0; i < data.length; i++) {
-        const val = f(a, data[i][0]);
-        if (!Number.isFinite(val)) return 1e30; // Pénalité forte si le paramètre sort du domaine
-        const diff = data[i][1] - val;
-        sum += diff * diff;
-      }
-      const norm = Math.sqrt(sum);
-      if (!Number.isFinite(norm)) return 1e30;
-      return norm;
-    };
-
-    let solver = new Alglib();
-    solver.add_function(fn1);
-    await solver.promise;
-
-    solver.solve('min', initialGuess);
-    let params = solver.get_results();
-    const termType = solver.termType;
-    solver.remove();
+    const { params, termType } = await runAlglibMin(f, data, initialGuess);
 
     if (termType === -8 || (Array.isArray(params) && params.some(p => !Number.isFinite(p)))) {
       self.postMessage({
@@ -634,3 +586,23 @@ self.onmessage = async function (e) {
     self.postMessage({ type: 'error', success: false, error: error.message });
   }
 };
+
+async function runAlglibMin(f, data, startGuess, scales) {
+  let iterationCount = 0;
+  const fn1 = function (a) {
+    iterationCount++;
+    if (iterationCount % 1000 === 0) {
+      self.postMessage({ type: 'partial_update', params: Array.from(a) });
+    }
+    return computeResidualNorm(f, data, a);
+  };
+  const solver = new Alglib();
+  solver.add_function(fn1);
+  await solver.promise;
+  if (scales) solver.solve('min', startGuess, scales);
+  else solver.solve('min', startGuess);
+  const params = solver.get_results();
+  const termType = solver.termType;
+  solver.remove();
+  return { params, termType };
+}

@@ -1,3 +1,23 @@
+function fitLinearOLS(data, mapPoint) {
+  let sumU = 0, sumV = 0, sumUV = 0, sumUU = 0, count = 0;
+  for (let i = 0; i < data.length; i++) {
+    const pt = mapPoint(data[i][0], data[i][1]);
+    if (!pt) continue;
+    const [u, v] = pt;
+    sumU += u;
+    sumV += v;
+    sumUV += u * v;
+    sumUU += u * u;
+    count++;
+  }
+  if (count < 2) return null;
+  const denom = count * sumUU - sumU * sumU;
+  if (Math.abs(denom) < 1e-9) return null;
+  const slope = (count * sumUV - sumU * sumV) / denom;
+  const intercept = (sumV - slope * sumU) / count;
+  return { slope, intercept };
+}
+
 /**
  * Estime des paramètres initiaux basés sur les données pour aider l'algorithme d'ajustement.
  * @param {string} type - Le type de modèle (ex: 'linear', 'affine', 'sin', ...).
@@ -58,23 +78,8 @@ export function estimateInitialGuess(type, data) {
 
     case 'power': // y = a*x^b
       {
-        let sLnX = 0, sLnY = 0, sLnXLnY = 0, sLnXLnX = 0;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-          if (data[i][0] > 0 && data[i][1] > 0) {
-            const lx = Math.log(data[i][0]);
-            const ly = Math.log(data[i][1]);
-            sLnX += lx; sLnY += ly;
-            sLnXLnY += lx * ly; sLnXLnX += lx * lx;
-            count++;
-          }
-        }
-        if (count < 2) return [1, 1];
-        const denomPow = (count * sLnXLnX - sLnX * sLnX);
-        if (Math.abs(denomPow) < 1e-9) return [1, 1];
-        const b = (count * sLnXLnY - sLnX * sLnY) / denomPow;
-        const lnA = (sLnY - b * sLnX) / count;
-        return [Math.exp(lnA), b];
+        const fit = fitLinearOLS(data, (x, y) => (x > 0 && y > 0 ? [Math.log(x), Math.log(y)] : null));
+        return fit ? [Math.exp(fit.intercept), fit.slope] : [1, 1];
       }
 
     case 'exp1': // y = a*e^(-x/b)
@@ -84,38 +89,25 @@ export function estimateInitialGuess(type, data) {
         const sign = isNegative ? -1 : 1;
         const defaultA = isNegative ? (minY !== 0 ? minY : -1) : (maxY !== 0 ? maxY : 1);
 
-        let sX = 0, sLnY = 0, sXLnY = 0, sXX_exp = 0;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-          const val = sign * data[i][1];
-          if (val > 0) {
-            const x = data[i][0];
-            const ly = Math.log(val);
-            sX += x; sLnY += ly;
-            sXLnY += x * ly; sXX_exp += x * x;
-            count++;
-          }
-        }
-        if (count < 2) return [defaultA, defaultTau];
-        const denomExp = (count * sXX_exp - sX * sX);
-        if (Math.abs(denomExp) < 1e-9) return [defaultA, defaultTau];
-        const m = (count * sXLnY - sX * sLnY) / denomExp; // m = -1/b
-        const b = Math.abs(m) > 1e-9 ? -1.0 / m : defaultTau;
-        const interceptExp = (sLnY - m * sX) / count; // ln(|a|)
+        const fit = fitLinearOLS(data, (x, y) => {
+          const val = sign * y;
+          return val > 0 ? [x, Math.log(val)] : null;
+        });
+        if (!fit) return [defaultA, defaultTau];
 
+        let b = Math.abs(fit.slope) > 1e-9 ? -1.0 / fit.slope : defaultTau;
         // Évite un dépassement exponentiel si x0 >> tau
         let a;
-        if (interceptExp > 700) {
+        if (fit.intercept > 700) {
           a = defaultA;
-        } else if (interceptExp < -700) {
+        } else if (fit.intercept < -700) {
           a = 0;
         } else {
-          a = sign * Math.exp(interceptExp);
+          a = sign * Math.exp(fit.intercept);
         }
 
         if (!Number.isFinite(a)) a = defaultA;
         if (!Number.isFinite(b) || b === 0) b = defaultTau;
-
         return [a, b];
       }
 
@@ -127,67 +119,26 @@ export function estimateInitialGuess(type, data) {
           ? (minY !== 0 ? minY * 1.05 : -1)
           : (maxY > 0 ? maxY * 1.05 : 1);
 
-        let sX = 0, sLnDiff = 0, sXLnDiff = 0, sXX_exp2 = 0;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-          const diff = isNegative ? (data[i][1] - a) : (a - data[i][1]);
-          if (diff > 0) {
-            const x = data[i][0];
-            const ldiff = Math.log(diff);
-            sX += x; sLnDiff += ldiff;
-            sXLnDiff += x * ldiff; sXX_exp2 += x * x;
-            count++;
-          }
-        }
-        if (count < 2) return [a, defaultTau];
-        const denomExp2 = (count * sXX_exp2 - sX * sX);
-        if (Math.abs(denomExp2) < 1e-9) return [a, defaultTau];
-        const m = (count * sXLnDiff - sX * sLnDiff) / denomExp2; // m = -1/b
+        const fit = fitLinearOLS(data, (x, y) => {
+          const diff = isNegative ? (y - a) : (a - y);
+          return diff > 0 ? [x, Math.log(diff)] : null;
+        });
+        if (!fit) return [a, defaultTau];
         // Pour une relaxation physique, ln(diff) décroît avec x => m < 0 et b = -1/m > 0
-        const b = (m < -1e-9) ? -1.0 / m : defaultTau;
+        const b = (fit.slope < -1e-9) ? -1.0 / fit.slope : defaultTau;
         return [a, b];
       }
 
     case 'ln': // y = a*ln(x) + b
       {
-        let sLnX = 0, sY_ln = 0, sLnXY = 0, sLnXLnX = 0;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-          if (data[i][0] > 0) {
-            const lx = Math.log(data[i][0]);
-            const y = data[i][1];
-            sLnX += lx; sY_ln += y;
-            sLnXY += lx * y; sLnXLnX += lx * lx;
-            count++;
-          }
-        }
-        if (count < 2) return [1, 1];
-        const denomLn = (count * sLnXLnX - sLnX * sLnX);
-        if (Math.abs(denomLn) < 1e-9) return [1, 1];
-        const a = (count * sLnXY - sLnX * sY_ln) / denomLn;
-        const b = (sY_ln - a * sLnX) / count;
-        return [a, b];
+        const fit = fitLinearOLS(data, (x, y) => (x > 0 ? [Math.log(x), y] : null));
+        return fit ? [fit.slope, fit.intercept] : [1, 1];
       }
 
     case 'log': // y = a*log10(x) + b
       {
-        let sLogX = 0, sY_log = 0, sLogXY = 0, sLogXLogX = 0;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-          if (data[i][0] > 0) {
-            const lx = Math.log10(data[i][0]);
-            const y = data[i][1];
-            sLogX += lx; sY_log += y;
-            sLogXY += lx * y; sLogXLogX += lx * lx;
-            count++;
-          }
-        }
-        if (count < 2) return [1, 1];
-        const denomLog = (count * sLogXLogX - sLogX * sLogX);
-        if (Math.abs(denomLog) < 1e-9) return [1, 1];
-        const a = (count * sLogXY - sLogX * sY_log) / denomLog;
-        const b = (sY_log - a * sLogX) / count;
-        return [a, b];
+        const fit = fitLinearOLS(data, (x, y) => (x > 0 ? [Math.log10(x), y] : null));
+        return fit ? [fit.slope, fit.intercept] : [1, 1];
       }
 
     case 'sin': // y = a*sin(bx+c) + d

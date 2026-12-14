@@ -1,4 +1,5 @@
 import { showToast, isNumber, escapeHtml, isTypingElement } from "../../common/common.js";
+import { POINT_COLORS } from "./measurement.js";
 
 const $ = document.querySelector.bind(document);
 
@@ -308,18 +309,6 @@ export default class PLAYER {
       const fractionStr = `<span style="display: inline-block; width: ${fractionWidth}ch; text-align: left;">${this.currentFrame + 1}/${totalFrames}</span>`;
 
       if (maxPoints > 1) {
-        const POINT_COLORS = [
-          "#f14668", // Rouge
-          "#3e8ed0", // Bleu
-          "#48c774", // Vert
-          "#e6b800", // Jaune
-          "#b86bff", // Violet
-          "#ff8c00", // Orange
-          "#ff69b4", // Rose
-          "#00ced1", // Cyan
-          "#8b4513", // Marron
-          "#99cc00"  // Vert clair
-        ];
         const color = POINT_COLORS[this.currentPoint % POINT_COLORS.length];
         $("#frame-label").innerHTML = `Image n° ${fractionStr}<span class="tag is-normal" style="background-color: ${color}; color: white; font-weight: bold; margin-left: 0.5rem; vertical-align: middle; min-width: 4.5rem; justify-content: center;">Point ${this.currentPoint + 1}</span>`;
       } else {
@@ -711,31 +700,7 @@ export default class PLAYER {
       : 0;
     const maxPoints = (this.measurement.series.length - 1) / 2;
 
-    // Vérifie si l'image courante possède au moins un point saisi
-    let lastPointIndex = -1;
-    for (let p = maxPoints - 1; p >= 0; p--) {
-      const val = this.measurement.series[(p * 2) + 1]?.[this.currentFrame];
-      if (val !== "" && val !== null && val !== undefined) {
-        lastPointIndex = p;
-        break;
-      }
-    }
-
-    if (lastPointIndex >= 0) {
-      if (lastPointIndex === 0) {
-        this.clearRow(this.currentFrame);
-      } else {
-        this.measurement.series[(lastPointIndex * 2) + 1][this.currentFrame] = "";
-        this.measurement.series[(lastPointIndex * 2) + 2][this.currentFrame] = "";
-        this.measurement.updateRow(this.currentFrame);
-        this.currentPoint = lastPointIndex;
-        this.drawFrame(this.currentFrame);
-      }
-      return;
-    }
-
-    // Si l'image courante n'a aucun point saisi, cherche en reculant
-    for (let f = this.currentFrame - 1; f >= origin; f--) {
+    for (let f = this.currentFrame; f >= origin; f--) {
       let lastP = -1;
       for (let p = maxPoints - 1; p >= 0; p--) {
         const val = this.measurement.series[(p * 2) + 1]?.[f];
@@ -744,20 +709,19 @@ export default class PLAYER {
           break;
         }
       }
+      if (lastP < 0) continue;
 
-      if (lastP >= 0) {
-        this.setFrame(f);
-        if (lastP === 0) {
-          this.clearRow(f);
-        } else {
-          this.measurement.series[(lastP * 2) + 1][f] = "";
-          this.measurement.series[(lastP * 2) + 2][f] = "";
-          this.measurement.updateRow(f);
-          this.currentPoint = lastP;
-          this.drawFrame(f);
-        }
-        break;
+      if (f !== this.currentFrame) this.setFrame(f);
+      if (lastP === 0) {
+        this.clearRow(f);
+      } else {
+        this.measurement.series[(lastP * 2) + 1][f] = "";
+        this.measurement.series[(lastP * 2) + 2][f] = "";
+        this.measurement.updateRow(f);
+        this.currentPoint = lastP;
+        this.drawFrame(f);
       }
+      return;
     }
   }
 
@@ -1030,41 +994,26 @@ export default class PLAYER {
       case 'ArrowRight':
       case 'ArrowDown':
         e.preventDefault();
-        if (e.shiftKey) {
-          const target = Math.min(this.decodedVideo.frames.length - 1, this.currentFrame + 10);
-          this.setFrame(target);
-        } else {
-          this.nextFrame();
-        }
+        if (e.shiftKey) this.jumpFrames(10);
+        else this.nextFrame();
         break;
 
       case 'ArrowLeft':
       case 'ArrowUp':
         e.preventDefault();
-        if (e.shiftKey) {
-          const origin = (this.measurement && typeof this.measurement.originFrame === 'number')
-            ? this.measurement.originFrame
-            : 0;
-          const target = Math.max(origin, this.currentFrame - 10);
-          this.setFrame(target);
-        } else {
-          this.previousFrame();
-        }
+        if (e.shiftKey) this.jumpFrames(-10);
+        else this.previousFrame();
         break;
 
       case 'PageDown':
         e.preventDefault();
-        this.setFrame(Math.min(this.decodedVideo.frames.length - 1, this.currentFrame + 10));
+        this.jumpFrames(10);
         break;
 
-      case 'PageUp': {
+      case 'PageUp':
         e.preventDefault();
-        const origin = (this.measurement && typeof this.measurement.originFrame === 'number')
-          ? this.measurement.originFrame
-          : 0;
-        this.setFrame(Math.max(origin, this.currentFrame - 10));
+        this.jumpFrames(-10);
         break;
-      }
 
       case 'Home':
         e.preventDefault();
@@ -1103,47 +1052,62 @@ export default class PLAYER {
     }
   }
 
+  jumpFrames(delta) {
+    const origin = (this.measurement && typeof this.measurement.originFrame === 'number')
+      ? this.measurement.originFrame
+      : 0;
+    const maxFrame = this.decodedVideo.frames.length - 1;
+    this.setFrame(Math.max(origin, Math.min(maxFrame, this.currentFrame + delta)));
+  }
+
+  _enterCalibrationMode({ hint, clickHandler, exitHandler, keyHandler }) {
+    $("#canvas-shadow").style.display = "block";
+    this.videoCanvas.style.zIndex = "100";
+    this._setCalibrationHint(hint);
+    $("#canvas-shadow").addEventListener("click", exitHandler);
+    this.videoCanvas.removeEventListener("click", this.onClick);
+    this.videoCanvas.addEventListener("click", clickHandler);
+    document.addEventListener("keydown", keyHandler);
+  }
+
+  _exitCalibrationMode({ clickHandler, exitHandler, keyHandler }) {
+    $("#canvas-shadow").style.display = "none";
+    $("#canvas-shadow").removeEventListener("click", exitHandler);
+    this.videoCanvas.addEventListener("click", this.onClick);
+    this.videoCanvas.removeEventListener("click", clickHandler);
+    this.videoCanvas.style.zIndex = "auto";
+    this._setCalibrationHint(null);
+    document.removeEventListener("keydown", keyHandler);
+    this.drawFrame(this.currentFrame);
+  }
+
   enterOriginMode(_type){
     if (this.isScaleMode) {
       this.exitScaleMode();
     }
     this.originFlag = _type;
-    $("#canvas-shadow").style.display= "block";
-    this.videoCanvas.style.zIndex = "100";
-    this._setCalibrationHint("Cliquez sur la vidéo pour placer l'origine des axes — Échap pour annuler");
-
-    $("#canvas-shadow").addEventListener("click", this.exitOriginMode);
-    this.videoCanvas.removeEventListener("click", this.onClick);
-    this.videoCanvas.addEventListener("click", this.onOriginClick);
-
-    // Raccourci clavier Échap
-    document.addEventListener("keydown", this.originModeKeyboardShortcut);
+    this._enterCalibrationMode({
+      hint: "Cliquez sur la vidéo pour placer l'origine des axes — Échap pour annuler",
+      clickHandler: this.onOriginClick,
+      exitHandler: this.exitOriginMode,
+      keyHandler: this.originModeKeyboardShortcut
+    });
   }
 
   exitOriginMode = () => {
-    $("#canvas-shadow").style.display= "none";
-    $("#canvas-shadow").removeEventListener("click", this.exitOriginMode);
-
-    this.videoCanvas.addEventListener("click", this.onClick);
-    this.videoCanvas.removeEventListener("click", this.onOriginClick);
-
-    this.videoCanvas.style.zIndex = "auto";
-
     this.videoCanvas.style.cursor = "crosshair";
     this.originFlag = "none";
-    this._setCalibrationHint(null);
-
-    // Suppression du raccourci clavier
-    document.removeEventListener("keydown", this.originModeKeyboardShortcut);
-    this.drawFrame(this.currentFrame);
+    this._exitCalibrationMode({
+      clickHandler: this.onOriginClick,
+      exitHandler: this.exitOriginMode,
+      keyHandler: this.originModeKeyboardShortcut
+    });
   }
 
   onOriginClick = (ev) => {
     const { distPoint } = this.getCanvasCoordinates(ev);
 
-    console.log(this.measurement.scale.origin.type, this.originFlag);
     this.measurement.scale.origin.type = this.originFlag;
-    console.log(this.measurement.scale.origin.type, this.originFlag);
 
     this.measurement.scale.origin.x = distPoint.x + 0.5;
     this.measurement.scale.origin.y = distPoint.y + 0.5;
@@ -1174,41 +1138,27 @@ export default class PLAYER {
       this.exitOriginMode();
     }
     this.isScaleMode = true;
-    $("#canvas-shadow").style.display= "block";
-    this.videoCanvas.style.zIndex = "100";
-    this._setCalibrationHint("Cliquez le 1er point du segment d'étalonnage — Échap pour annuler");
-
     $("#segment-button").classList.add("is-active");
-
-    $("#canvas-shadow").addEventListener("click", this.exitScaleMode);
-    this.videoCanvas.removeEventListener("click", this.onClick);
-    this.videoCanvas.addEventListener("click", this.onScaleClick);
-
-    // Raccourci clavier Échap
-    document.addEventListener("keydown", this.scaleModeKeyboardShortcut);
+    this._enterCalibrationMode({
+      hint: "Cliquez le 1er point du segment d'étalonnage — Échap pour annuler",
+      clickHandler: this.onScaleClick,
+      exitHandler: this.exitScaleMode,
+      keyHandler: this.scaleModeKeyboardShortcut
+    });
   }
 
   exitScaleMode = () => {
     this.isScaleMode = false;
-    $("#canvas-shadow").style.display= "none";
-    $("#canvas-shadow").removeEventListener("click", this.exitScaleMode);
-
     $("#segment-button").classList.remove("is-active");
-
-    this.videoCanvas.addEventListener("click", this.onClick);
-    this.videoCanvas.removeEventListener("click", this.onScaleClick);
-
-    this.videoCanvas.style.zIndex = "auto";
-
     this.segment.x1 = null;
     this.segment.x2 = null;
     this.segment.y1 = null;
     this.segment.y2 = null;
-    this._setCalibrationHint(null);
-
-    // Suppression du raccourci clavier
-    document.removeEventListener("keydown", this.scaleModeKeyboardShortcut);
-    this.drawFrame(this.currentFrame);
+    this._exitCalibrationMode({
+      clickHandler: this.onScaleClick,
+      exitHandler: this.exitScaleMode,
+      keyHandler: this.scaleModeKeyboardShortcut
+    });
   }
 
   onScaleClick = (ev) => {

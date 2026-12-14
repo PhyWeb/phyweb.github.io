@@ -300,12 +300,8 @@ export default class EXTRACTOR {
     if(this.mp4boxfile) this.mp4boxfile.flush();
     this.mp4boxfile = MP4Box.createFile(true);
     this.mp4boxfile.onError = (e) => {
-      this.abortFlag = true;
-      this._closeDecoder();
       console.error("MP4Box error: ", e);
-      if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
-      showToast("Erreur de lecture du fichier vidéo.", "is-danger");
-      this._openModal("#new-modal");
+      this._abortWithError("Erreur de lecture du fichier vidéo.");
     };
     this.mp4boxfile.onReady = (info) => {
       isReady = true;
@@ -314,11 +310,7 @@ export default class EXTRACTOR {
     this.mp4boxfile.onSamples = (track_id, ref, samples) => this.onSamples(samples);
 
     const handleReadError = () => {
-      this.abortFlag = true;
-      this._closeDecoder();
-      if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
-      showToast("Erreur lors de la lecture du fichier.", "is-danger");
-      this._openModal("#new-modal");
+      this._abortWithError("Erreur lors de la lecture du fichier.");
     };
 
     var onBlockRead = async (evt) => {
@@ -326,11 +318,7 @@ export default class EXTRACTOR {
       if (offset >= fileSize) {
         this.mp4boxfile.flush();
         if (!isReady && !this.abortFlag) {
-          this.abortFlag = true;
-          this._closeDecoder();
-          if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
-          showToast("Fichier vidéo invalide ou non reconnu.", "is-danger");
-          this._openModal("#new-modal");
+          this._abortWithError("Fichier vidéo invalide ou non reconnu.");
         }
         return;
       }
@@ -370,10 +358,7 @@ export default class EXTRACTOR {
 
     const firstTrack = _info?.videoTracks?.[0];
     if (!_info || !_info.videoTracks || _info.videoTracks.length === 0 || !firstTrack || !firstTrack.video || !firstTrack.video.height || !firstTrack.video.width) {
-      this.abortFlag = true;
-      this._closeDecoder();
-      showToast("Aucune piste vidéo trouvée dans ce fichier.", "is-danger");
-      this._openModal("#new-modal");
+      this._abortWithError("Aucune piste vidéo trouvée dans ce fichier.");
       return;
     }
 
@@ -432,10 +417,7 @@ export default class EXTRACTOR {
         .then((support) => {
           if (this.abortFlag) return;
           if (!support || !support.supported) {
-            this.abortFlag = true;
-            this._closeDecoder();
-            showToast(`Codec vidéo non supporté (${this.config.codec}). Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).`, "is-danger");
-            this._openModal("#new-modal");
+            this._abortWithError(`Codec vidéo non supporté (${this.config.codec}). Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).`);
             return;
           }
           this._finalizeCheckSize();
@@ -443,10 +425,7 @@ export default class EXTRACTOR {
         .catch((err) => {
           console.warn("VideoDecoder.isConfigSupported error:", err);
           if (this.abortFlag) return;
-          this.abortFlag = true;
-          this._closeDecoder();
-          showToast(`Codec vidéo non supporté (${this.config.codec}).`, "is-danger");
-          this._openModal("#new-modal");
+          this._abortWithError(`Codec vidéo non supporté (${this.config.codec}).`);
         });
       return;
     }
@@ -477,13 +456,18 @@ export default class EXTRACTOR {
       await this._onReadyWebDemuxer();
     } catch(e) {
       clearInterval(progressInterval);
-      this._closeDecoder();
       if (this.demuxer) { this.demuxer.destroy(); this.demuxer = null; }
       console.error("WebDemuxer error: ", e);
-      if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
-      showToast("Erreur de lecture du fichier vidéo.", "is-danger");
-      this._openModal("#new-modal");
+      this._abortWithError("Erreur de lecture du fichier vidéo.", { setAbort: false });
     }
+  }
+
+  _abortWithError(message, { setAbort = true } = {}) {
+    if (setAbort) this.abortFlag = true;
+    this._closeDecoder();
+    if ($("#checksize-loading-modal")) $("#checksize-loading-modal").remove();
+    showToast(message, "is-danger");
+    this._openModal("#new-modal");
   }
 
   async _onReadyWebDemuxer(){

@@ -13,6 +13,16 @@
 
 "use strict";
 
+const nayukiCache = new Map();
+function getCachedNayuki(n) {
+    let inst = nayukiCache.get(n);
+    if (!inst) {
+        inst = new Nayuki(n);
+        nayukiCache.set(n, inst);
+    }
+    return inst;
+}
+
 /* 
  * Construct an object for calculating the discrete Fourier transform (DFT) of size n, where n is a power of 2.
  */
@@ -89,55 +99,11 @@ function Nayuki(n) {
     }
 
     this.transformRadix2 = function(real, imag) {
-        // Repli de compatibilité
         var n = real.length;
         if (n != imag.length) throw "Mismatched lengths";
         if (n == 1) return;
-        var levels = -1;
-        for (var i = 0; i < 32; i++) {
-            if (1 << i == n) levels = i;
-        }
-        if (levels == -1) throw "Length is not a power of 2";
-        
-        var cosTable = new Array(n / 2);
-        var sinTable = new Array(n / 2);
-        for (var i = 0; i < n / 2; i++) {
-            cosTable[i] = Math.cos(2 * Math.PI * i / n);
-            sinTable[i] = Math.sin(2 * Math.PI * i / n);
-        }
-        
-        for (var i = 0; i < n; i++) {
-            var j = reverseBits(i, levels);
-            if (j > i) {
-                var temp = real[i]; real[i] = real[j]; real[j] = temp;
-                temp = imag[i]; imag[i] = imag[j]; imag[j] = temp;
-            }
-        }
-        
-        for (var size = 2; size <= n; size *= 2) {
-            var halfsize = size / 2;
-            var tablestep = n / size;
-            for (var i = 0; i < n; i += size) {
-                for (var j = i, k = 0; j < i + halfsize; j++, k += tablestep) {
-                    var l = j + halfsize;
-                    var tpre =  real[l] * cosTable[k] + imag[l] * sinTable[k];
-                    var tpim = -real[l] * sinTable[k] + imag[l] * cosTable[k];
-                    real[l] = real[j] - tpre;
-                    imag[l] = imag[j] - tpim;
-                    real[j] += tpre;
-                    imag[j] += tpim;
-                }
-            }
-        }
-        
-        function reverseBits(x, bits) {
-            var y = 0;
-            for (var i = 0; i < bits; i++) {
-                y = (y << 1) | (x & 1);
-                x >>>= 1;
-            }
-            return y;
-        }
+        const solver = n === this.n ? this : getCachedNayuki(n);
+        solver.fastTransformRadix2(real, imag);
     }
 
     this.inverseTransform = function(real, imag) {
@@ -210,10 +176,7 @@ function Nayuki(n) {
     }
 
     this.newArrayOfZeros = function(n) {
-        var result = [];
-        for (var i = 0; i < n; i++)
-            result.push(0);
-        return result;
+        return new Array(n).fill(0);
     }
 }
 
