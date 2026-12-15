@@ -322,4 +322,62 @@ describe('RW3 Intégration End-to-End (App + Data + Calculation + IOManager)', (
     assert.equal(dst.data.getCurveByTitle('I')[N - 1], 0.05);
     assert.ok(elapsed < 3000, `Import 25 000 lignes trop lent (${elapsed} ms)`);
   });
+
+  it('évalue correctement les formules Regressi portant un suffixe _unité en fin d\'expression (diff()_m/s, v^2_J, 9.81_m.s⁻²)', async () => {
+    const buf = makeRegressiBinaryBuffer([
+      'EVARISTE REGRESSI WINDOWS 1.0',
+      '£5 NOM VAR',
+      't',
+      'x',
+      'v_x',
+      'Ec',
+      'c',
+      '£5 GENRE VAR',
+      '0',
+      '0',
+      '2',
+      '1',
+      '1',
+      '£5 UNITE VAR',
+      's',
+      'm',
+      '',
+      '',
+      'mol L⁻¹',
+      '£1 TRIGO',
+      '0',
+      '£5 MEMO GRANDEURS',
+      'm = 0.5_kg',
+      'g = 9.81_m.s⁻²',
+      'v_x = diff(x, t)_m/s',
+      'Ec = 0.5 * m * v_x^2_J',
+      'c = x / 2',
+      '£1 PAGE COMMENT',
+      '',
+      '&3 VALEUR VAR',
+      '0\t0',
+      '1\t2',
+      '2\t4'
+    ]);
+
+    const { app, data } = createRealGrapherApp();
+    await app.ioManager.loadRW3File(bufferToMockFile(buf, 'unites_memo.rw3'));
+
+    assert.equal(data.parameters.m.value, 0.5);
+    assert.equal(data.parameters.m.unit, 'kg');
+    assert.equal(data.parameters.g.value, 9.81);
+    assert.equal(data.parameters.g.unit, 'm.s⁻²');
+
+    const vX = data.getCurveByTitle('vX');
+    assert.equal(vX.unit, 'm/s');
+    assert.ok(Math.abs(vX[1] - 2) < 1e-6);
+
+    const ec = data.getCurveByTitle('Ec');
+    assert.equal(ec.unit, 'J');
+    assert.ok(Math.abs(ec[1] - 1) < 1e-6);
+
+    const c = data.getCurveByTitle('c');
+    assert.equal(c.unit, 'mol.L⁻¹');
+    assert.equal(c[1], 1);
+  });
 });

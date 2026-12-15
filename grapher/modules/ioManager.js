@@ -364,6 +364,9 @@ export default class IOManager {
       } else if (parsed.warnings.hasPython) {
         showToast("Note : le code Python Regressi présent dans ce fichier n'est pas importé automatiquement.", "is-info", 5000);
       }
+      if (parsed.warnings.hasUnitSIConversion) {
+        showToast("Note : ce fichier utilisait la conversion automatique des préfixes SI dans Regressi. PhyWeb calcule sur les valeurs affichées dans le tableur.", "is-info", 7000);
+      }
     } catch (error) {
       if (error?.isCancelled) throw error;
       throw new Error(`Le fichier RW3 ne peut pas être lu : ${error?.message || error}`);

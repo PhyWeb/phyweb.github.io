@@ -6,8 +6,24 @@ import {
   updateFormulasReferences
 } from './formulaUtils.js';
 
+const FORMULA_UNIT_CHARS = "a-zA-ZÀ-ÖØ-öø-ÿ0-9µ°Ω%\\/\\-\\.·\\^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻";
+
 /**
- * Déplace un suffixe d'unité commun (ex: _J) du membre de droite vers la gauche.
+ * Formate une unité pour le membre de gauche d'une formule PhyWeb (variable_unité = ...).
+ * Remplace les underscores par '-' et les espaces internes par '.' afin d'éviter
+ * qu'ils ne soient collés par le parseur de formules (ex: "mol L⁻¹" -> "mol.L⁻¹").
+ * @param {string} unit
+ * @returns {string}
+ */
+function formatFormulaUnit(unit) {
+  const cleaned = sanitizeUnit(unit);
+  if (!cleaned) return '';
+  return cleaned.replace(/\s+/g, '.');
+}
+
+/**
+ * Déplace un suffixe d'unité Regressi (ex: "_m/s" en fin d'expression ou "_J" commun aux termes)
+ * du membre de droite vers la gauche.
  * Préserve les variables indicées connues (ex: v_x, E_c, U_R) pour éviter toute mutation erronée.
  * @param {string} line
  * @param {Set<string>} [knownSymbols] - Ensemble optionnel de noms bruts de variables/constantes du fichier.
@@ -23,42 +39,75 @@ export function moveUnitSuffixToLHS(line, knownSymbols = null) {
 
   const lhs = s.slice(0, eq).trim();
   const rhs = s.slice(eq + 1).trim();
+  if (!lhs || !rhs) return t;
 
-  const unitRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿ0-9µ°Ω\\/\\-\\.\\^]+";
+  const unitRegexStr = `[${FORMULA_UNIT_CHARS}]+`;
   const varRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿ][a-zA-Z0-9À-ÖØ-öø-ÿ]*";
-
   const boundLeft = "(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])";
-  const boundRight = "(?![a-zA-Z0-9À-ÖØ-öø-ÿ_])";
+  const boundRight = `(?![${FORMULA_UNIT_CHARS}_])`;
 
-  const extractRegex = new RegExp(`${boundLeft}(${varRegexStr})_(${unitRegexStr})${boundRight}`, 'g');
-  const unitMatches = [...rhs.matchAll(extractRegex)];
-
-  if (unitMatches.length === 0) return t;
-
-  // Si un des tokens trouvés correspond à un nom réel de variable/constante (ex: v_x, v_x^2, U_R),
-  // ce n'est pas un suffixe d'unité : ne pas muter la formule.
-  if (knownSymbols && knownSymbols.size > 0) {
-    const matchesKnownSymbol = unitMatches.some(m => {
-      const fullToken = m[0];
-      const baseToken = fullToken.split(/[\^\/]/)[0];
-      return knownSymbols.has(fullToken) || knownSymbols.has(baseToken);
-    });
-    if (matchesKnownSymbol) return t;
+  // Si le membre de gauche porte déjà une unité explicite (et n'est pas juste une variable indicée connue comme v_x)
+  const lhsIsKnownSymbol = Boolean(knownSymbols && knownSymbols.has(lhs));
+  if (!lhsIsKnownSymbol && new RegExp(`_(${unitRegexStr})$`).test(lhs)) {
+    return t;
   }
 
-  const suffixes = new Set(unitMatches.map(m => m[2]));
-  if (suffixes.size !== 1) return t;
-  const unit = [...suffixes][0];
+  // 1. Cas multi-termes avec suffixe d'unité commun (ex: "Em = Ec_J + Ep_J")
+  const extractRegex = new RegExp(`${boundLeft}(${varRegexStr})_(${unitRegexStr})${boundRight}`, 'g');
+  const allMatches = [...rhs.matchAll(extractRegex)];
+  const nonKnownMatches = knownSymbols && knownSymbols.size > 0
+    ? allMatches.filter(m => {
+        const fullToken = m[0];
+        const baseToken = fullToken.split(/[\^\/]/)[0];
+        return !knownSymbols.has(fullToken) && !knownSymbols.has(baseToken);
+      })
+    : allMatches;
 
-  if (new RegExp(`_(${unitRegexStr})$`).test(lhs)) return t;
+  if (nonKnownMatches.length >= 2) {
+    const suffixes = new Set(nonKnownMatches.map(m => m[2]));
+    if (suffixes.size !== 1) return t;
+    const unit = formatFormulaUnit([...suffixes][0]);
+    const escapedUnit = [...suffixes][0].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const replaceRegex = new RegExp(`${boundLeft}(${varRegexStr})_${escapedUnit}${boundRight}`, 'g');
+    const rhsNew = rhs.replace(replaceRegex, '$1');
+    return `${lhs}_${unit} = ${rhsNew}`;
+  }
 
-  const lhsNew = `${lhs}_${unit}`;
+  // 2. Syntaxe officielle Regressi (compile.pas:3159) : suffixe "_unité" en fin de membre de droite
+  //    Ex: "v = diff(x, t)_m/s", "Ec = 0.5*m*v^2_J", "g = 9.81_m.s⁻²", "T = t/Nbo_s"
+  const trailingMatch = rhs.match(new RegExp(`^(.+?)_(${unitRegexStr})\\s*$`));
+  if (trailingMatch) {
+    const exprBefore = trailingMatch[1];
+    const rawUnit = trailingMatch[2];
 
-  const escapedUnit = unit.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-  const replaceRegex = new RegExp(`${boundLeft}(${varRegexStr})_${escapedUnit}${boundRight}`, 'g');
-  const rhsNew = rhs.replace(replaceRegex, '$1');
+    // Vérifier que le token final avant la fin de ligne n'est pas une variable indicée connue (ex: "... * v_x")
+    const trailingIdentMatch = rhs.match(new RegExp(`(${varRegexStr}_${unitRegexStr})\\s*$`));
+    if (trailingIdentMatch && knownSymbols && knownSymbols.size > 0) {
+      const fullToken = trailingIdentMatch[1];
+      const baseToken = fullToken.split(/[\^\/]/)[0];
+      if (knownSymbols.has(fullToken) || knownSymbols.has(baseToken)) {
+        return t;
+      }
+    }
 
-  return `${lhsNew} = ${rhsNew}`;
+    // Ne pas déplacer si le '_' est collé à un autre '_' ou en tout début d'expression
+    if (exprBefore.trim().length > 0 && !exprBefore.endsWith('_')) {
+      const unit = formatFormulaUnit(rawUnit);
+      return `${lhs}_${unit} = ${exprBefore.trimEnd()}`;
+    }
+  }
+
+  // 3. Cas d'une seule occurrence var_unit au milieu de l'expression (hors variables connues)
+  if (nonKnownMatches.length === 1) {
+    const rawUnit = nonKnownMatches[0][2];
+    const unit = formatFormulaUnit(rawUnit);
+    const escapedUnit = rawUnit.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const replaceRegex = new RegExp(`${boundLeft}(${varRegexStr})_${escapedUnit}${boundRight}`, 'g');
+    const rhsNew = rhs.replace(replaceRegex, '$1');
+    return `${lhs}_${unit} = ${rhsNew}`;
+  }
+
+  return t;
 }
 
 /**
@@ -241,11 +290,12 @@ function injectMissingUnitAndExtractLHS(line, unitByCleanName) {
   const varName = trimmedLhs;
   const knownUnit = unitByCleanName.get(varName);
   if (knownUnit) {
+    const formulaUnit = formatFormulaUnit(knownUnit);
     const leadingMatch = rawLhs.match(/^(\s*)/);
     const trailingMatch = rawLhs.match(/(\s*)$/);
     const leading = leadingMatch ? leadingMatch[1] : '';
     const trailing = trailingMatch ? trailingMatch[1] : '';
-    const updated = `${leading}${varName}_${knownUnit}${trailing}=${rawRhs}${comment}`;
+    const updated = `${leading}${varName}_${formulaUnit}${trailing}=${rawRhs}${comment}`;
     return { line: updated, definedVar: varName };
   }
 
@@ -305,10 +355,12 @@ export function parseRW3Buffer(buf) {
   let capturedGraphY = false;
 
   let angleUnit = 'rad';
+  let uniteSI = false;
   const warnings = {
     hasModels: false,
     hasPython: false,
     hasUncertainties: false,
+    hasUnitSIConversion: false,
     truncatedColumns: false,
     pageCount: 0
   };
@@ -378,6 +430,10 @@ export function parseRW3Buffer(buf) {
         section = 'HEADER';
         const val = (blockLines[0] ?? '').trim();
         angleUnit = val && val !== '0' ? 'deg' : 'rad';
+      } else if (/^UNITESI\b/.test(key)) {
+        section = 'HEADER';
+        const val = (blockLines[0] ?? '').trim();
+        uniteSI = Boolean(val && val !== '0');
       } else if (/^GRAPHE\s+VAR\b/.test(key)) {
         if (!seenGrapheVar) {
           seenGrapheVar = true;
@@ -585,7 +641,8 @@ export function parseRW3Buffer(buf) {
       // Ne pas dupliquer si déjà définie dans MEMO GRANDEURS (évite l'erreur de double définition)
       if (memoDefinedVars.has(name)) continue;
 
-      const lhs = unit ? `${name}_${unit}` : name;
+      const formulaUnit = formatFormulaUnit(unit);
+      const lhs = formulaUnit ? `${name}_${formulaUnit}` : name;
       paramLines.push(`${lhs} = ${displayVal}`);
     }
 
@@ -605,6 +662,15 @@ export function parseRW3Buffer(buf) {
   });
 
   warnings.pageCount = pages.length;
+
+  // Détecte si uniteSI=1 était actif avec des formules et au moins une unité à préfixe non-SI
+  if (uniteSI && hasNonCommentMemo) {
+    const nonSIPrefixRegex = /^(?:[cdmµμnpfkMGT](?:m|s|A|V|W|J|Hz|F|H|Ω|S|L|mol|g|Pa|N|bar)|g|min|h|cm|mm|km|mL|cL|dL)(?:[\/.\s·^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻-]|$)/;
+    const allUnits = [...headerUnits, ...expConstUnits].filter(Boolean);
+    if (allUnits.some(u => nonSIPrefixRegex.test(u.trim()))) {
+      warnings.hasUnitSIConversion = true;
+    }
+  }
 
   const firstPage = pages[0];
   const graphX = rawGraphX.map(t => nameMap[t] || t);

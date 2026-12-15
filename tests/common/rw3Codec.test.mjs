@@ -236,11 +236,56 @@ describe('RW3 Parseur (parseRW3Buffer) - Robustesse, cas limites et fidélité R
     assert.ok(parsed.finalText.includes('v = diff(x, t)'));
   });
 
-  it('moveUnitSuffixToLHS ne corrompt pas les variables indicées connues (v_x, U_R)', () => {
-    const known = new Set(['v_x', 'U_R', 'm', 'Ec']);
+  it('moveUnitSuffixToLHS gère la syntaxe Regressi _unité en fin d\'expression et préserve les variables indicées (v_x, U_R)', () => {
+    const known = new Set(['v_x', 'U_R', 'm', 'x', 't', 'Ec', 'I', 'P', 'Nbo']);
+    // Variables indicées connues non mutées
     assert.equal(moveUnitSuffixToLHS('Ec = 0.5 * m * v_x^2', known), 'Ec = 0.5 * m * v_x^2');
+    assert.equal(moveUnitSuffixToLHS('Ec = 0.5 * m * v_x', known), 'Ec = 0.5 * m * v_x');
     assert.equal(moveUnitSuffixToLHS('P = U_R * I', known), 'P = U_R * I');
+
+    // Syntaxe officielle Regressi (compile.pas:3159) : _unité en fin de RHS
+    assert.equal(moveUnitSuffixToLHS('v = diff(x, t)_m/s', known), 'v_m/s = diff(x, t)');
+    assert.equal(moveUnitSuffixToLHS('v_x = diff(x, t)_m/s', known), 'v_x_m/s = diff(x, t)');
+    assert.equal(moveUnitSuffixToLHS('Ec = 0.5 * m * v_x^2_J', known), 'Ec_J = 0.5 * m * v_x^2');
+    assert.equal(moveUnitSuffixToLHS('g = 9.81_m.s⁻²', known), 'g_m.s⁻² = 9.81');
+    assert.equal(moveUnitSuffixToLHS('T = t / Nbo_s', known), 'T_s = t / Nbo');
+    assert.equal(moveUnitSuffixToLHS('c = n / V_mol.L⁻¹', known), 'c_mol.L⁻¹ = n / V');
+
+    // Cas multi-termes historique
     assert.equal(moveUnitSuffixToLHS('Em = Ec_J + Ep_J', known), 'Em_J = Ec + Ep');
+  });
+
+  it('normalise les espaces internes des unités dans les formules (mol L⁻¹ -> mol.L⁻¹) et détecte uniteSI=1 avec préfixes non-SI', () => {
+    const buf = makeRegressiBinaryBuffer([
+      'EVARISTE REGRESSI WINDOWS 1.0',
+      '£3 NOM VAR',
+      't',
+      'x',
+      'c',
+      '£3 GENRE VAR',
+      '0',
+      '0',
+      '1',
+      '£3 UNITE VAR',
+      'ms',
+      'cm',
+      'mol L⁻¹',
+      '£1 uniteSI',
+      '1',
+      '£2 MEMO GRANDEURS',
+      'v = diff(x, t)_m.s⁻¹',
+      'c = x / 10',
+      '£1 PAGE COMMENT',
+      '',
+      '&2 VALEUR VAR',
+      '0\t0',
+      '1\t2'
+    ]);
+
+    const parsed = parseRW3Buffer(buf);
+    assert.ok(parsed.finalText.includes('v_m.s⁻¹ = diff(x, t)'));
+    assert.ok(parsed.finalText.includes('c_mol.L⁻¹ = x / 10'));
+    assert.equal(parsed.warnings.hasUnitSIConversion, true);
   });
 
   it('transliterateGreek, sanitizeSymbol et updateFormulasReferences préservent les noms scientifiques et variables indicées', () => {
