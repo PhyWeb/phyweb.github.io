@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="light">
+<html lang="fr" data-theme="light" class="is-activities-theme">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Actions Mécaniques et Forces - PhyWeb</title>
     <meta name="description" content="Activité interactive de physique (niveau Seconde) pour découvrir les actions mécaniques, les diagrammes objets-interactions et la représentation des forces.">
-    <meta name="theme-color" content="#0fbda3">
+    <meta name="theme-color" content="#3e8ed0">
     <link rel="canonical" href="https://phyweb.fr/applets/force/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fr_FR">
@@ -126,7 +126,7 @@
         try {
             const module = await import('../../common/common.js');
             if (module && module.initApplets) {
-                module.initApplets("Actions Mécaniques et Forces", "../..");
+                module.initApplets("Actions Mécaniques et Forces", "../..", () => false, { theme: 'activities' });
             }
         } catch (e) {
             console.log("Mode autonome hors PhyWeb.");

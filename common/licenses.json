@@ -72,12 +72,6 @@
     "text": "Free for non-commercial use under the Handsontable Non-Commercial License. A commercial license is required for commercial use.\n\nDetails: https://handsontable.com/license"
   },
   {
-    "name": "Alglib",
-    "author": "ALGLIB Project",
-    "license": "GPL / Commercial",
-    "text": "Available under the GNU General Public License (GPL) for open source/free software projects, or a commercial license for proprietary applications.\n\nDetails: https://www.alglib.net/download.php"
-  },
-  {
     "name": "web-demuxer",
     "author": "ForeverSc",
     "license": "MIT",

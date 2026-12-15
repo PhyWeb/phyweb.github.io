@@ -8,38 +8,36 @@ import { fileURLToPath } from 'node:url';
 import Data, { Model } from '../../grapher/modules/data.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const alglibPath = path.resolve(__dirname, '../../common/alglib/alglib-v1.1.0.js');
-const alglibCode = fs.readFileSync(alglibPath, 'utf8');
+const workerFilePath = path.resolve(__dirname, '../../grapher/modules/fitter.worker.js');
+const workerCode = fs.readFileSync(workerFilePath, 'utf8');
 
-function createAlglib() {
+async function fitWithWorker(modelType, data, initialGuess) {
+  const messages = [];
   const sandbox = {
     self: null,
-    console: console,
+    postMessage: (msg) => messages.push(msg),
+    console: { error: () => {}, warn: () => {}, log: () => {} },
     Math,
+    Number,
     Array,
     Promise,
-    WebAssembly,
-    ArrayBuffer,
-    Uint8Array,
-    Float64Array,
-    Float32Array,
-    Int8Array,
-    Int16Array,
-    Int32Array,
-    Uint16Array,
-    Uint32Array,
-    performance,
-    setTimeout,
-    clearTimeout
+    Error,
+    Function
   };
   sandbox.self = sandbox;
   const context = vm.createContext(sandbox);
-  vm.runInContext(alglibCode, context);
-  return sandbox.Alglib;
+  vm.runInContext(workerCode, context);
+
+  await sandbox.onmessage({
+    data: { data, modelType, initialGuess }
+  });
+
+  const finalMsg = messages.find(m => m.type === 'final_result');
+  assert.ok(finalMsg && finalMsg.success, `Échec du fit ${modelType}: ${JSON.stringify(messages)}`);
+  return finalMsg.params;
 }
 
 describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateInitialGuess)', () => {
-  const Alglib = createAlglib();
   const mockData = { parameters: {}, curves: [] };
 
   describe('Modèle exp2 : gestion des grandeurs négatives (a < 0)', () => {
@@ -63,7 +61,7 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
       assert.ok(Math.abs(guess[1] - 0.1) < 0.08, `b doit être dans l'ordre de grandeur de tau = 0.1 s (reçu: ${guess[1]})`);
     });
 
-    it('permet à Alglib de converger parfaitement sur des données négatives grâce à l\'estimation corrigée', async () => {
+    it('permet au solveur maison de converger parfaitement sur des données négatives grâce à l\'estimation corrigée', async () => {
       const N = 30;
       const data = [];
       for (let i = 0; i < N; i++) {
@@ -74,27 +72,13 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
 
       const model = new Model([], [], 'exp2', mockData);
       const guess = model._estimateInitialGuess(data);
+      const res = await fitWithWorker('exp2', data, guess);
 
       const fExp2 = (an, x) => an[0] * (1 - Math.exp(-x / an[1]));
-      const objective = (a) => {
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          sum += Math.pow(data[i][1] - fExp2(a, data[i][0]), 2);
-        }
-        return Math.sqrt(sum);
-      };
-
-      const solver = new Alglib();
-      solver.add_function(objective);
-      await solver.promise;
-      solver.solve('min', guess);
-      const res = solver.get_results();
-      solver.remove();
-
-      const rmse = objective(res) / Math.sqrt(N);
-      assert.ok(rmse < 0.01, `RMSE après fit doit être négligeable (reçu: ${rmse})`);
-      assert.ok(Math.abs(res[0] - (-5.0)) < 0.05, `Asymptote a attendue ~-5.0 (reçu: ${res[0]})`);
-      assert.ok(Math.abs(res[1] - 0.1) < 0.01, `Tau attendu ~0.1 s (reçu: ${res[1]})`);
+      const rmse = Math.sqrt(data.reduce((s, [x, y]) => s + Math.pow(y - fExp2(res, x), 2), 0) / N);
+      assert.ok(rmse < 1e-6, `RMSE après fit doit être négligeable (reçu: ${rmse})`);
+      assert.ok(Math.abs(res[0] - (-5.0)) < 1e-5, `Asymptote a attendue ~-5.0 (reçu: ${res[0]})`);
+      assert.ok(Math.abs(res[1] - 0.1) < 1e-5, `Tau attendu ~0.1 s (reçu: ${res[1]})`);
     });
   });
 
@@ -132,7 +116,7 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
       assert.ok(Math.abs(guess[1] - expectedTau) < 1e-6, `b doit basculer sur defaultTau ~${expectedTau} s (reçu: ${guess[1]})`);
     });
 
-    it('permet la convergence d\'Alglib sur une échelle rapide (tau = 0.5 ms) avec le guess adapté', async () => {
+    it('permet la convergence du solveur maison sur une échelle rapide (tau = 0.5 ms) avec le guess adapté', async () => {
       const N = 25;
       const tau = 0.0005; // 0.5 ms
       const aReal = 5.0;
@@ -148,24 +132,10 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
 
       assert.ok(guess[1] < 0.01, `b estimé doit être dans l'ordre de grandeur des ms (reçu: ${guess[1]})`);
 
-      const fExp2 = (an, x) => an[0] * (1 - Math.exp(-x / an[1]));
-      const objective = (a) => {
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          sum += Math.pow(data[i][1] - fExp2(a, data[i][0]), 2);
-        }
-        return Math.sqrt(sum);
-      };
+      const res = await fitWithWorker('exp2', data, guess);
 
-      const solver = new Alglib();
-      solver.add_function(objective);
-      await solver.promise;
-      solver.solve('min', guess);
-      const res = solver.get_results();
-      solver.remove();
-
-      assert.ok(Math.abs(res[0] - aReal) < 0.05, `Amplitude a attendue ~5.0 (reçu: ${res[0]})`);
-      assert.ok(Math.abs(res[1] - tau) < 1e-4, `Tau attendu ~0.0005 s (reçu: ${res[1]})`);
+      assert.ok(Math.abs(res[0] - aReal) < 1e-5, `Amplitude a attendue ~5.0 (reçu: ${res[0]})`);
+      assert.ok(Math.abs(res[1] - tau) < 1e-7, `Tau attendu ~0.0005 s (reçu: ${res[1]})`);
     });
   });
 
@@ -189,7 +159,7 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
       assert.ok(Math.abs(guess[1] - 0.1) < 0.02, `b doit être proche de tau = 0.1 s (reçu: ${guess[1]})`);
     });
 
-    it('permet à Alglib de converger pour exp1 avec grandeurs négatives', async () => {
+    it('permet au solveur maison de converger pour exp1 avec grandeurs négatives', async () => {
       const N = 20;
       const data = [];
       for (let i = 0; i < N; i++) {
@@ -199,25 +169,10 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
 
       const model = new Model([], [], 'exp1', mockData);
       const guess = model._estimateInitialGuess(data);
+      const res = await fitWithWorker('exp1', data, guess);
 
-      const fExp1 = (an, x) => an[0] * Math.exp(-x / an[1]);
-      const objective = (a) => {
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          sum += Math.pow(data[i][1] - fExp1(a, data[i][0]), 2);
-        }
-        return Math.sqrt(sum);
-      };
-
-      const solver = new Alglib();
-      solver.add_function(objective);
-      await solver.promise;
-      solver.solve('min', guess);
-      const res = solver.get_results();
-      solver.remove();
-
-      assert.ok(Math.abs(res[0] - (-5.0)) < 0.05, `Amplitude a attendue ~-5.0 (reçu: ${res[0]})`);
-      assert.ok(Math.abs(res[1] - 0.1) < 0.01, `Tau attendu ~0.1 s (reçu: ${res[1]})`);
+      assert.ok(Math.abs(res[0] - (-5.0)) < 1e-5, `Amplitude a attendue ~-5.0 (reçu: ${res[0]})`);
+      assert.ok(Math.abs(res[1] - 0.1) < 1e-5, `Tau attendu ~0.1 s (reçu: ${res[1]})`);
     });
 
     it('doit utiliser defaultTau en cas d\'échec de régression sur exp1', () => {
@@ -233,7 +188,7 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
       const guess = model._estimateInitialGuess(data);
 
       assert.ok(guess);
-      assert.ok(Math.abs(guess[1] - expectedTau) < 1e-6, `b doit valoir (maxX - minX)/3 ~${expectedTau} (reçu: ${guess[1]})`);
+      assert.ok(Math.abs(guess[1] - expectedTau) < 1e-6, `b doit valoir (maxX - minX)/3 ~${expectedTau} s (reçu: ${guess[1]})`);
     });
   });
 
@@ -260,7 +215,7 @@ describe('Résolution du Bug 2.1 : Estimation initiale exp1 et exp2 (_estimateIn
 
     it('ne doit pas produire de NaN ni division par zéro si minY === maxY (données constantes)', () => {
       const data = [[0, 5], [1, 5], [2, 5], [3, 5]];
-      
+
       const modelExp1 = new Model([], [], 'exp1', mockData);
       const guess1 = modelExp1._estimateInitialGuess(data);
       assert.ok(guess1);

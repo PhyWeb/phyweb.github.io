@@ -1132,7 +1132,7 @@ async function aboutModal(_app){
   let description = "";
   switch (_app) {
     case "":
-      description = `<p>PhyWeb est une suite d'outils numériques interactifs conçus pour l'enseignement des sciences physiques.</p> 
+      description = `<p>PhyWeb est une suite gratuite à code source ouvert d'outils numériques interactifs conçus pour l'enseignement des sciences physiques (usage éducatif et non commercial).</p> 
       <p>Accessible directement depuis le navigateur, la suite est également téléchargeable pour une utilisation hors connexion.</p>
       `
       break;
@@ -1187,20 +1187,21 @@ async function aboutModal(_app){
         + platformInfo
         + aboutRow('fa-brands fa-github fa-2xl', `
             <div class="content">
-              <p class="pt-3">
-                <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
+              <p class="pt-2">
+                Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
               </p>
             </div>`)
         + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { fieldClass: 'pt-2' })
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>PhyWeb ${_app} Copyright (c) ${year} Gaétan Walter</a>
+                <a>PhyWeb ${_app} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
               </div>
               <div class="message-body is-hidden" id="licence-body">
-                <p class="block has-text-justified">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
-                <p class="block has-text-justified">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
-                <p class="block has-text-justified">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+                <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter — PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
+                <p class="block has-text-justified">Ce logiciel est distribué sous licence <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer"><strong>PolyForm Noncommercial License 1.0.0</strong></a>.</p>
+                <p class="block has-text-justified">Vous êtes autorisé à utiliser, copier, modifier et redistribuer ce logiciel gratuitement à des fins <strong>strictement non commerciales</strong> (usage personnel, enseignement, établissements scolaires, recherche publique, organismes à but non lucratif), à condition de conserver la mention de copyright et le lien vers la licence ci-dessus. Toute utilisation commerciale nécessite une autorisation écrite préalable de l'auteur.</p>
+                <p class="block has-text-justified">Dans les limites autorisées par la loi, le logiciel est fourni « tel quel », sans aucune garantie d'aucune sorte, et l'auteur ne pourra être tenu responsable d'aucun dommage lié à son utilisation.</p>
               </div>
             </article>
             <article class="message is-info mt-3">
@@ -1211,6 +1212,17 @@ async function aboutModal(_app){
                 <div id="third-party-content" style="max-height: 250px; overflow-y: auto; padding: 1.25em;">
                   <i>Chargement des licences...</i>
                 </div>
+              </div>
+            </article>
+            <article class="message is-success mt-3">
+              <div class="message-header" id="privacy-header" style="border-radius:6px; cursor:pointer;">
+                <a>Mentions légales &amp; Confidentialité (RGPD)</a>
+              </div>
+              <div class="message-body is-hidden" id="privacy-body">
+                <p class="block has-text-justified"><strong>Éditeur :</strong> Gaétan Walter — projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
+                <p class="block has-text-justified"><strong>Hébergement (version web) :</strong> GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis).</p>
+                <p class="block has-text-justified"><strong>Données personnelles &amp; traitement local :</strong> PhyWeb ne nécessite aucune création de compte et ne collecte aucune donnée personnelle. Tous vos fichiers (<code>.pw</code>, <code>.pws</code>, CSV, Regressi <code>.rw3</code>), vidéos, enregistrements audio et préférences sont traités exclusivement en local sur votre appareil et ne sont jamais transmis à un serveur. Aucun cookie n'est déposé et toutes les bibliothèques et polices sont auto-hébergées.</p>
+                <p class="block has-text-justified"><strong>Mesure d'audience :</strong> sur le site <code>phyweb.fr</code> uniquement, une mesure d'audience agrégée, anonyme et sans cookie est assurée par Cloudflare Web Analytics (aucun suivi individuel ni profilage). Elle est totalement désactivée dans les applications hors-ligne (Windows / Linux).</p>
               </div>
             </article>`),
   });
@@ -1228,6 +1240,11 @@ async function aboutModal(_app){
   // LICENCE
   $("#licence-header").addEventListener("click", ()=>{
     $("#licence-body").classList.toggle("is-hidden");
+  });
+
+  // MENTIONS LÉGALES & CONFIDENTIALITÉ (RGPD)
+  $("#privacy-header").addEventListener("click", ()=>{
+    $("#privacy-body").classList.toggle("is-hidden");
   });
 
   // THIRD PARTY LICENCES
@@ -2307,7 +2324,12 @@ if (typeof window !== 'undefined') {
  * @param {string} basePath - Le chemin relatif vers la racine du projet (ex: "../..").
  * @returns {Common} L'instance de la classe Common configurée.
  */
-function initApplets(title, basePath = "..", hasDataCallback = () => false) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
+function initApplets(title, basePath = "..", hasDataCallback = () => false, options = {}) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
+  const isActivitiesTheme = options?.theme === 'activities';
+  if (isActivitiesTheme && typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.add('is-activities-theme');
+  }
+
   let container = document.getElementById('navbar-container');
   if (!container) {
     container = document.createElement('div');
@@ -2325,9 +2347,19 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   nav.style.height = '56px';
   nav.style.minHeight = '56px';
 
+  const activitiesHref = isWebEnvironment() ? `${basePath}/activites/` : `${basePath}/index.html#activites`;
+  const brandHref = isActivitiesTheme ? activitiesHref : `${basePath}/index.html`;
+  const activitiesDropdownItem = isActivitiesTheme
+    ? `
+            <a class="navbar-item is-size-5 has-text-weight-bold" href="${activitiesHref}">
+              <span class="icon has-text-primary"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span>Activités</span>
+            </a>`
+    : '';
+
   nav.innerHTML = `
     <div class="navbar-brand" style="height: 100%;">
-      <a href="${basePath}/index.html" class="navbar-item is-size-4 has-text-weight-bold" style="gap:0.3rem; height: 100%;">
+      <a href="${brandHref}" class="navbar-item is-size-4 has-text-weight-bold" style="gap:0.3rem; height: 100%;">
         <span class="is-flex has-text-primary">
           <svg width="28" height="28" viewBox="0 0 30 50" fill="currentColor" aria-hidden="true">
             <path d="M0 0v14.149746l3.6344035-5.011805H14.204818c3.314029-.0000968 6.000531 2.7278249 6.00015 6.0926599-.000475 3.364219-2.686727 6.091182-6.00015 6.091086H0V50l14.470951-19.53985c8.284355.000066 15.52935-6.818718 15.529285-15.230075C30.000301 6.818718 23.284473-.000066 15.000118 0Z"/>
@@ -2346,7 +2378,7 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
             <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/index.html">
               <span class="icon has-text-primary"><i class="fa fa-home"></i></span>
               <span>Accueil</span>
-            </a>
+            </a>${activitiesDropdownItem}
             <hr class="navbar-divider">
             <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/audio/index.html">
               <span class="is-flex has-text-primary">

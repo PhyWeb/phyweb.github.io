@@ -308,7 +308,7 @@ sub { bottom: -0.25em; }
 
 .tp-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--bulma-primary, #0fbda3), #0f766e);
+    background: linear-gradient(90deg, var(--bulma-primary, #3e8ed0), hsl(var(--bulma-primary-h, 204deg), var(--bulma-primary-s, 71%), 32%));
     transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

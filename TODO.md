@@ -39,7 +39,11 @@
  - tester le flatpak puis flathub
  - tester sous linux la préselection automatique de l'onglet linux dans la modale de téléchargement
 
- - tester sur une tablette (apk ?)
+ - tester sur une tablette (pwa)
+
+ - améliorer compatibilité rw3
+
+ - tester si les pwa marchent et sont associés aux .pw
 
 
 # Idées

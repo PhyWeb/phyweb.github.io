@@ -4,8 +4,254 @@
   --l: var(--bulma-primary-l);
 }
 
-.app-content > .container {
-  padding: 2.5rem 1.25rem 3rem;
+.app-content.home-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.home-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  will-change: transform, opacity;
+}
+
+.home-view > .container {
+  padding: 2.5rem 1.25rem 2.25rem;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- TRANSITION THÈME VERT -> BLEU (PHYWEB : ACTIVITÉS) --- */
+#app.is-activities-mode {
+  --bulma-primary-h: var(--bulma-info-h);
+  --bulma-primary-s: var(--bulma-info-s);
+  --bulma-primary-l: var(--bulma-info-l);
+  --h: var(--bulma-info-h);
+  --s: var(--bulma-info-s);
+  --l: var(--bulma-info-l);
+}
+
+.home-brand {
+  user-select: none;
+}
+
+#app.is-activities-mode .home-brand {
+  cursor: pointer;
+}
+
+.home-brand-logo,
+#download-button,
+#update-button {
+  transition: color 0.4s ease, background-color 0.4s ease, border-color 0.4s ease;
+}
+
+.home-brand-title {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.home-brand-suffix {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(6px);
+  color: hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 1);
+  font-weight: 600;
+  transition:
+    max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#app.is-activities-mode .home-brand-suffix {
+  max-width: 11rem;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-view-main {
+  z-index: 1;
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+#app.is-activities-mode .home-view-main {
+  transform: translateY(-28px) scale(0.985);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-view-activities {
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    hsla(var(--bulma-info-h), var(--bulma-info-s), 96%, 1) 0%,
+    var(--phyweb-bg, #f8fafc) 260px
+  );
+  border-top: 3px solid hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.85);
+  box-shadow: 0 -16px 40px -12px rgba(15, 23, 42, 0.12);
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease;
+}
+
+#app.is-activities-mode .home-view-activities {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Désactive l'animation lors d'un chargement direct sur #activites */
+#app.is-instant-switch .home-view-main,
+#app.is-instant-switch .home-view-activities,
+#app.is-instant-switch .home-brand-suffix {
+  transition: none !important;
+}
+
+/* --- BOUTON DE BASCULE VERS PHYWEB : ACTIVITÉS --- */
+.activities-switcher-footer {
+  margin-top: auto;
+  padding-top: 2.25rem;
+  display: flex;
+  justify-content: center;
+}
+
+.activities-launch-button {
+  --info-accent: hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.35);
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px -4px hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.2);
+  color: var(--phyweb-text, #1e293b);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease;
+}
+
+.activities-launch-button:hover {
+  border-color: var(--info-accent);
+  background-color: hsla(var(--bulma-info-h), var(--bulma-info-s), 97%, 1);
+  box-shadow: 0 12px 24px -8px hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.32);
+  transform: translateY(-2px);
+}
+
+.activities-launch-button:active {
+  transform: translateY(0);
+}
+
+.activities-launch-button:focus-visible {
+  outline: 2px solid var(--info-accent);
+  outline-offset: 3px;
+}
+
+.activities-launch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background-color: hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.14);
+  color: var(--info-accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.activities-launch-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.activities-launch-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--phyweb-text, #1e293b);
+}
+
+.activities-launch-subtitle {
+  font-size: 0.8rem;
+  color: var(--phyweb-muted, #64748b);
+}
+
+.activities-launch-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.25rem;
+  color: var(--info-accent);
+  font-size: 0.85rem;
+  transition: transform 0.2s ease;
+}
+
+.activities-launch-button:hover .activities-launch-arrow {
+  transform: translateY(-2px);
+}
+
+/* --- VUE PHYWEB : ACTIVITÉS --- */
+.activities-topbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.activities-back-button {
+  border: 1px solid var(--phyweb-border, #e2e8f0) !important;
+  border-radius: 9999px !important;
+  font-weight: 600;
+  color: var(--phyweb-text, #1e293b) !important;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease !important;
+}
+
+.activities-back-button:hover {
+  border-color: hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.6) !important;
+  box-shadow: 0 6px 16px -6px hsla(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l), 0.25);
+  transform: translateY(-1px);
+}
+
+.activities-intro {
+  margin: -0.4rem 0 1.5rem;
+  color: var(--phyweb-muted, #64748b);
+  font-size: 0.95rem;
+}
+
+.app-tile.is-activity-tile {
+  --h: var(--bulma-info-h);
+  --s: var(--bulma-info-s);
+  --l: var(--bulma-info-l);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-view-main,
+  .home-view-activities,
+  .home-brand-suffix,
+  .home-brand-logo,
+  #download-button,
+  #update-button,
+  .activities-launch-button,
+  .activities-launch-arrow {
+    transition: none !important;
+  }
 }
 
 /* --- EN-TÊTES DE SECTIONS --- */
@@ -256,9 +502,13 @@ html.is-electron .navbar .navbar-item#download-nav-item {
 
 /* --- COMPACTAGE VERTICAL POUR ÉCRANS < 780px --- */
 @media screen and (max-height: 780px) {
-  .app-content > .container {
+  .home-view > .container {
     padding-top: 1.4rem;
-    padding-bottom: 2rem;
+    padding-bottom: 1.6rem;
+  }
+
+  .activities-switcher-footer {
+    padding-top: 1.4rem;
   }
 
   .app-content .mt-6 {

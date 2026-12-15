@@ -301,17 +301,20 @@ export class Model {
             this._applyParams(message.params, data);
             worker.terminate();
             this.activeWorker = null;
+            this.resolveFit = null;
             document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
             resolve(this);
           } else {
             worker.terminate();
             this.activeWorker = null;
+            this.resolveFit = null;
             document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
             reject(new Error(message.error));
           }
         } else if (message.type === 'error') {
           worker.terminate();
           this.activeWorker = null;
+          this.resolveFit = null;
           document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
           reject(new Error(message.error));
         }
@@ -320,6 +323,7 @@ export class Model {
       worker.onerror = (error) => {
         worker.terminate();
         this.activeWorker = null;
+        this.resolveFit = null;
         document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
         reject(error);
       };
@@ -368,7 +372,9 @@ export class Model {
 
       document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
       if (this.resolveFit) {
-        this.resolveFit(this);
+        const resolve = this.resolveFit;
+        this.resolveFit = null;
+        resolve(this);
       }
     }
   }
@@ -423,6 +429,9 @@ export class Model {
 
       if (xVal !== null && yVal !== null && isFinite(xVal) && isFinite(yVal)) {
         const predictedY = f(paramValues, xVal);
+        if (!isFinite(predictedY)) {
+          continue;
+        }
         const error = yVal - predictedY;
         sumOfSquaredErrors += Math.pow(error, 2);
         validPointsCount++;
@@ -441,24 +450,32 @@ export class Model {
     }
 
     const f = this._getFunction();
-    const validPoints = points.filter(p => p[0] !== null && p[1] !== null && isFinite(p[0]) && isFinite(p[1]));
+    const paramValues = this.parameters.map(p => p.value);
+    const evaluatedPoints = [];
 
-    if (validPoints.length < 2) {
+    for (let i = 0; i < points.length; i++) {
+      const xVal = points[i][0];
+      const yVal = points[i][1];
+      if (xVal !== null && yVal !== null && isFinite(xVal) && isFinite(yVal)) {
+        const predictedY = f(paramValues, xVal);
+        if (isFinite(predictedY)) {
+          evaluatedPoints.push([yVal, predictedY]);
+        }
+      }
+    }
+
+    if (evaluatedPoints.length < 2) {
       this.rSquared = 0;
       return;
     }
 
-    const meanY = validPoints.reduce((sum, point) => sum + point[1], 0) / validPoints.length;
+    const meanY = evaluatedPoints.reduce((sum, pt) => sum + pt[0], 0) / evaluatedPoints.length;
 
-    const paramValues = this.parameters.map(p => p.value);
     let totalSumOfSquares = 0;
     let residualSumOfSquares = 0;
 
-    for (let i = 0; i < validPoints.length; i++) {
-      const xVal = validPoints[i][0];
-      const yVal = validPoints[i][1];
-
-      const predictedY = f(paramValues, xVal);
+    for (let i = 0; i < evaluatedPoints.length; i++) {
+      const [yVal, predictedY] = evaluatedPoints[i];
       totalSumOfSquares += Math.pow(yVal - meanY, 2);
       residualSumOfSquares += Math.pow(yVal - predictedY, 2);
     }

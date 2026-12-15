@@ -30,6 +30,12 @@
   src: url('./assets/fonts/InterVariable-Italic.woff2') format('woff2');
 }
 
+html.is-activities-theme {
+  --bulma-primary-h: var(--bulma-info-h);
+  --bulma-primary-s: var(--bulma-info-s);
+  --bulma-primary-l: var(--bulma-info-l);
+}
+
 :root {
   /* Palette sémantique unifiée (harmonisées avec les éditeurs récents) */
   --phyweb-bg: #f5f7fa;

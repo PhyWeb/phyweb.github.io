@@ -1,10 +1,11 @@
-const CACHE_NAME = 'phyweb-v0.4.11';
+const CACHE_NAME = 'phyweb-v0.5.0';
 const VIDEO_CACHE_NAME = 'phyweb-videos-v1';
 
 // Ressources cœur pré-cachées à l'installation pour un fonctionnement hors-ligne immédiat
 const CORE_ASSETS = [
   './',
   './index.html',
+  './activites/',
   './home.css',
   './home.js',
   './manifest.webmanifest',

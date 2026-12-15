@@ -1,6 +1,6 @@
 {
   "name": "phyweb",
-  "version": "0.4.11",
+  "version": "0.5.0",
   "description": "PhyWeb apps",
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,7 @@
     "version": "node scripts/sync-version.js && git add appxmanifest.xml sw.js"
   },
   "author": "Gaétan Walter",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "devDependencies": {
     "@electron-forge/cli": "^7.11.1",
     "@electron-forge/core": "^7.11.1",
