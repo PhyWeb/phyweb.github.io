@@ -5,6 +5,108 @@ document.addEventListener('DOMContentLoaded', () => {
   let common = new Common();
   let navigationManager = new NavigationManager(() => { return false; });
 
+  // Bascule entre PhyWeb (thème vert) et PhyWeb : Activités (thème bleu)
+  const appRoot = document.getElementById('app');
+  const homeBrand = document.getElementById('home-brand');
+  const homeBrandSuffix = document.getElementById('home-brand-suffix');
+  const mainView = document.getElementById('home-main-view');
+  const activitiesView = document.getElementById('home-activities-view');
+  const openActivitiesBtn = document.getElementById('open-activities-button');
+  const closeActivitiesBtn = document.getElementById('close-activities-button');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const THEME_COLOR_MAIN = '#0fbda3';
+  const THEME_COLOR_ACTIVITIES = '#3e8ed0';
+  const ACTIVITIES_HASH = '#activites';
+
+  const setActivitiesMode = (active, { updateHash = true, instant = false, manageFocus = true } = {}) => {
+    if (!appRoot || !mainView || !activitiesView) return;
+
+    if (instant) {
+      appRoot.classList.add('is-instant-switch');
+    }
+
+    appRoot.classList.toggle('is-activities-mode', active);
+
+    if (active) {
+      mainView.setAttribute('aria-hidden', 'true');
+      mainView.inert = true;
+      activitiesView.setAttribute('aria-hidden', 'false');
+      activitiesView.inert = false;
+      activitiesView.scrollTop = 0;
+    } else {
+      activitiesView.setAttribute('aria-hidden', 'true');
+      activitiesView.inert = true;
+      mainView.setAttribute('aria-hidden', 'false');
+      mainView.inert = false;
+    }
+
+    if (openActivitiesBtn) {
+      openActivitiesBtn.setAttribute('aria-expanded', active ? 'true' : 'false');
+    }
+    if (homeBrandSuffix) {
+      homeBrandSuffix.setAttribute('aria-hidden', active ? 'false' : 'true');
+    }
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', active ? THEME_COLOR_ACTIVITIES : THEME_COLOR_MAIN);
+    }
+
+    if (updateHash && window.history && typeof window.history.pushState === 'function') {
+      const currentHash = window.location.hash.toLowerCase();
+      if (active && currentHash !== ACTIVITIES_HASH) {
+        window.history.pushState({ activities: true }, '', ACTIVITIES_HASH);
+      } else if (!active && currentHash === ACTIVITIES_HASH) {
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.history.pushState({ activities: false }, '', cleanUrl);
+      }
+    }
+
+    if (instant) {
+      requestAnimationFrame(() => appRoot.classList.remove('is-instant-switch'));
+    }
+
+    if (manageFocus) {
+      if (active && closeActivitiesBtn) {
+        closeActivitiesBtn.focus({ preventScroll: true });
+      } else if (!active && openActivitiesBtn) {
+        openActivitiesBtn.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  if (openActivitiesBtn) {
+    openActivitiesBtn.addEventListener('click', () => setActivitiesMode(true));
+  }
+  if (closeActivitiesBtn) {
+    closeActivitiesBtn.addEventListener('click', () => setActivitiesMode(false));
+  }
+  if (homeBrand) {
+    homeBrand.addEventListener('click', () => {
+      if (appRoot && appRoot.classList.contains('is-activities-mode')) {
+        setActivitiesMode(false);
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!appRoot || !appRoot.classList.contains('is-activities-mode')) return;
+    // Ne ferme pas l'espace Activités si une modale (À propos / Télécharger) est ouverte
+    if (document.querySelector('.modal.is-active')) return;
+    setActivitiesMode(false);
+  });
+
+  const syncFromLocationHash = () => {
+    const isHashActivities = window.location.hash.toLowerCase() === ACTIVITIES_HASH;
+    setActivitiesMode(isHashActivities, { updateHash: false, manageFocus: false });
+  };
+
+  window.addEventListener('hashchange', syncFromLocationHash);
+  window.addEventListener('popstate', syncFromLocationHash);
+
+  if (window.location.hash.toLowerCase() === ACTIVITIES_HASH) {
+    setActivitiesMode(true, { updateHash: false, instant: true, manageFocus: false });
+  }
+
   // Gestion des onglets OS dans la modale de téléchargement
   const osTabs = document.querySelectorAll('.os-tab:not([disabled])');
   const osContents = document.querySelectorAll('.os-content');
