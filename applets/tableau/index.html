@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="light">
+<html lang="fr" data-theme="light" class="is-activities-theme">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Classification Périodique - PhyWeb</title>
     <meta name="description" content="Activité interactive de chimie (niveau Seconde) pour découvrir la classification périodique des éléments de Mendeleïev.">
-    <meta name="theme-color" content="#0fbda3">
+    <meta name="theme-color" content="#3e8ed0">
     <link rel="canonical" href="https://phyweb.fr/applets/tableau/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fr_FR">
@@ -93,7 +93,7 @@
 
     <script type="module">
         import { initApplets } from '../../common/common.js';
-        const common = initApplets("La Classification Périodique", "../..");
+        const common = initApplets("La Classification Périodique", "../..", () => false, { theme: 'activities' });
     </script>
 
 </body>

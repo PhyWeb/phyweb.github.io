@@ -2324,7 +2324,12 @@ if (typeof window !== 'undefined') {
  * @param {string} basePath - Le chemin relatif vers la racine du projet (ex: "../..").
  * @returns {Common} L'instance de la classe Common configurée.
  */
-function initApplets(title, basePath = "..", hasDataCallback = () => false) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
+function initApplets(title, basePath = "..", hasDataCallback = () => false, options = {}) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
+  const isActivitiesTheme = options?.theme === 'activities';
+  if (isActivitiesTheme && typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.add('is-activities-theme');
+  }
+
   let container = document.getElementById('navbar-container');
   if (!container) {
     container = document.createElement('div');
@@ -2342,9 +2347,18 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
   nav.style.height = '56px';
   nav.style.minHeight = '56px';
 
+  const brandHref = isActivitiesTheme ? `${basePath}/index.html#activites` : `${basePath}/index.html`;
+  const activitiesDropdownItem = isActivitiesTheme
+    ? `
+            <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/index.html#activites">
+              <span class="icon has-text-primary"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span>Activités</span>
+            </a>`
+    : '';
+
   nav.innerHTML = `
     <div class="navbar-brand" style="height: 100%;">
-      <a href="${basePath}/index.html" class="navbar-item is-size-4 has-text-weight-bold" style="gap:0.3rem; height: 100%;">
+      <a href="${brandHref}" class="navbar-item is-size-4 has-text-weight-bold" style="gap:0.3rem; height: 100%;">
         <span class="is-flex has-text-primary">
           <svg width="28" height="28" viewBox="0 0 30 50" fill="currentColor" aria-hidden="true">
             <path d="M0 0v14.149746l3.6344035-5.011805H14.204818c3.314029-.0000968 6.000531 2.7278249 6.00015 6.0926599-.000475 3.364219-2.686727 6.091182-6.00015 6.091086H0V50l14.470951-19.53985c8.284355.000066 15.52935-6.818718 15.529285-15.230075C30.000301 6.818718 23.284473-.000066 15.000118 0Z"/>
@@ -2363,7 +2377,7 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false) {  /
             <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/index.html">
               <span class="icon has-text-primary"><i class="fa fa-home"></i></span>
               <span>Accueil</span>
-            </a>
+            </a>${activitiesDropdownItem}
             <hr class="navbar-divider">
             <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/audio/index.html">
               <span class="is-flex has-text-primary">
