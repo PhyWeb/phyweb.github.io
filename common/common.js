@@ -1213,6 +1213,17 @@ async function aboutModal(_app){
                   <i>Chargement des licences...</i>
                 </div>
               </div>
+            </article>
+            <article class="message is-success mt-3">
+              <div class="message-header" id="privacy-header" style="border-radius:6px; cursor:pointer;">
+                <a>Mentions légales &amp; Confidentialité (RGPD)</a>
+              </div>
+              <div class="message-body is-hidden" id="privacy-body">
+                <p class="block has-text-justified"><strong>Éditeur :</strong> Gaétan Walter — projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
+                <p class="block has-text-justified"><strong>Hébergement (version web) :</strong> GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis).</p>
+                <p class="block has-text-justified"><strong>Données personnelles &amp; traitement local :</strong> PhyWeb ne nécessite aucune création de compte et ne collecte aucune donnée personnelle. Tous vos fichiers (<code>.pw</code>, <code>.pws</code>, CSV, Regressi <code>.rw3</code>), vidéos, enregistrements audio et préférences sont traités exclusivement en local sur votre appareil et ne sont jamais transmis à un serveur. Aucun cookie n'est déposé et toutes les bibliothèques et polices sont auto-hébergées.</p>
+                <p class="block has-text-justified"><strong>Mesure d'audience :</strong> sur le site <code>phyweb.fr</code> uniquement, une mesure d'audience agrégée, anonyme et sans cookie est assurée par Cloudflare Web Analytics (aucun suivi individuel ni profilage). Elle est totalement désactivée dans les applications hors-ligne (Windows / Linux).</p>
+              </div>
             </article>`),
   });
 
@@ -1229,6 +1240,11 @@ async function aboutModal(_app){
   // LICENCE
   $("#licence-header").addEventListener("click", ()=>{
     $("#licence-body").classList.toggle("is-hidden");
+  });
+
+  // MENTIONS LÉGALES & CONFIDENTIALITÉ (RGPD)
+  $("#privacy-header").addEventListener("click", ()=>{
+    $("#privacy-body").classList.toggle("is-hidden");
   });
 
   // THIRD PARTY LICENCES

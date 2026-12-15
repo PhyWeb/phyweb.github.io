@@ -44,6 +44,15 @@ npm test    # Exécute la suite de tests unitaires (node --test)
 
 ---
 
+## Confidentialité & RGPD
+
+* **Aucune donnée personnelle collectée**, aucune création de compte, aucun cookie.
+* **Traitement 100 % local** : les fichiers (`.pw`, `.pws`, CSV, `.rw3`), vidéos, signaux audio et préférences restent sur le poste de l'utilisateur.
+* **Zéro CDN tiers** : toutes les polices et bibliothèques sont auto-hébergées.
+* **Mesure d'audience** : sur `phyweb.fr` uniquement, comptage de visites anonyme et sans cookie via Cloudflare Web Analytics (désactivé dans les versions hors-ligne Windows / Linux).
+
+---
+
 ## Droits d'auteur et licence
 
 **Copyright (c) Gaétan Walter — PhyWeb**
