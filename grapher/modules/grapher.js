@@ -1,7 +1,6 @@
 import {
   ANIMATION_FLAG,
   ARROW_CLEARANCE_PX,
-  ZERO_PLOT_LINE,
   GRID_STYLE,
   computeAutoZoomPaddingRatio,
   computeOrthonormalBounds,
@@ -44,6 +43,7 @@ export default class Grapher {
     this.grid = initialSettings.grapherGrid; // Visibilité de la grille principale
     this.minorGrid = initialSettings.minorGrid ?? true;
     this.highlightZeroAxes = initialSettings.highlightZeroAxes ?? true;
+    this.arrowsOnZeroAxes = initialSettings.arrowsOnZeroAxes ?? true;
     this.disableScientificNotation = initialSettings.disableScientificNotation || false;
     this.includeOriginOnAutoZoom = initialSettings.includeOriginOnAutoZoom ?? true;
     this.hasUserZoom = false;
@@ -407,21 +407,17 @@ updateChart(yCurveTitles, redraw = true) {
     }
   }
 
-  _getZeroPlotLines() {
-    return this.highlightZeroAxes ? [{ ...ZERO_PLOT_LINE }] : [];
-  }
-
   setHighlightZeroAxes(enabled) {
     this.highlightZeroAxes = Boolean(enabled);
     if (this.chart) {
-      this.chart.update({
-        xAxis: {
-          plotLines: this._getZeroPlotLines()
-        },
-        yAxis: {
-          plotLines: this._getZeroPlotLines()
-        }
-      });
+      this.chart.redraw();
+    }
+  }
+
+  setArrowsOnZeroAxes(enabled) {
+    this.arrowsOnZeroAxes = Boolean(enabled);
+    if (this.chart) {
+      this.chart.redraw();
     }
   }
 

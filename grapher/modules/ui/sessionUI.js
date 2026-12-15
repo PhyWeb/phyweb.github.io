@@ -438,6 +438,11 @@ export default class SessionUI {
       });
     });
 
+    const highlightZeroAxesSwitch = document.getElementById('highlight-zero-axes-switch');
+    highlightZeroAxesSwitch?.addEventListener('change', () => {
+      this._syncZeroAxesSubOptionUI();
+    });
+
     const settingsTabs = document.querySelectorAll('#settings-tabs li');
     const settingsTabContents = document.querySelectorAll('.settings-panel-content');
 
@@ -458,6 +463,22 @@ export default class SessionUI {
   }
 
   /**
+   * Synchronise l'état activé/désactivé de la sous-option des flèches sur les axes à zéro.
+   */
+  _syncZeroAxesSubOptionUI() {
+    const highlightSwitch = document.getElementById('highlight-zero-axes-switch');
+    const arrowsSwitch = document.getElementById('arrows-on-zero-axes-switch');
+    const arrowsRow = document.getElementById('arrows-on-zero-axes-row');
+    const enabled = Boolean(highlightSwitch?.checked);
+    if (arrowsSwitch) {
+      arrowsSwitch.disabled = !enabled;
+    }
+    if (arrowsRow?.classList) {
+      arrowsRow.classList.toggle('is-disabled', !enabled);
+    }
+  }
+
+  /**
    * Lit l'état actuel des paramètres de l'app.
    * @returns {object}
    */
@@ -467,6 +488,7 @@ export default class SessionUI {
       grapherGrid: this.ui.grapher.grid,
       minorGrid: this.ui.grapher.minorGrid,
       highlightZeroAxes: this.ui.grapher.highlightZeroAxes,
+      arrowsOnZeroAxes: this.ui.grapher.arrowsOnZeroAxes ?? true,
       disableScientificNotation: this.ui.grapher.disableScientificNotation,
       includeOriginOnAutoZoom: this.ui.grapher.includeOriginOnAutoZoom,
       derivatePoints: this.ui.calculation.derivatePoints,
@@ -484,6 +506,11 @@ export default class SessionUI {
     $('#graph-grid-switch').checked = settings.grapherGrid;
     $('#graph-grid-minor-switch').checked = settings.minorGrid ?? true;
     $('#highlight-zero-axes-switch').checked = settings.highlightZeroAxes ?? true;
+    const arrowsOnZeroSwitch = $('#arrows-on-zero-axes-switch');
+    if (arrowsOnZeroSwitch) {
+      arrowsOnZeroSwitch.checked = settings.arrowsOnZeroAxes ?? true;
+    }
+    this._syncZeroAxesSubOptionUI();
     $('#graph-disable-scientific-switch').checked = settings.disableScientificNotation || false;
     $('#include-origin-switch').checked = settings.includeOriginOnAutoZoom;
     $('#derivative-points-select').value = settings.derivatePoints;
@@ -502,11 +529,13 @@ export default class SessionUI {
    */
   readSettingsFromModal() {
     const angleUnitSelect = document.getElementById('angle-unit-select');
+    const arrowsOnZeroSwitch = document.getElementById('arrows-on-zero-axes-switch');
     return {
       significantDigits: parseInt(document.getElementById('significant-digits-select').value) || 4,
       grapherGrid: document.getElementById('graph-grid-switch').checked,
       minorGrid: document.getElementById('graph-grid-minor-switch').checked,
       highlightZeroAxes: document.getElementById('highlight-zero-axes-switch').checked,
+      arrowsOnZeroAxes: arrowsOnZeroSwitch ? arrowsOnZeroSwitch.checked : true,
       disableScientificNotation: document.getElementById('graph-disable-scientific-switch').checked,
       includeOriginOnAutoZoom: document.getElementById('include-origin-switch').checked,
       derivatePoints: parseInt(document.getElementById('derivative-points-select').value),
@@ -538,6 +567,10 @@ export default class SessionUI {
 
     if (this.ui.grapher.highlightZeroAxes !== settings.highlightZeroAxes) {
       this.ui.grapher.setHighlightZeroAxes(settings.highlightZeroAxes);
+    }
+
+    if (typeof settings.arrowsOnZeroAxes === 'boolean' && this.ui.grapher.arrowsOnZeroAxes !== settings.arrowsOnZeroAxes) {
+      this.ui.grapher.setArrowsOnZeroAxes?.(settings.arrowsOnZeroAxes);
     }
 
     if (this.ui.grapher.disableScientificNotation !== settings.disableScientificNotation) {

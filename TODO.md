@@ -19,8 +19,6 @@
 # Grapher
     - possibilité d'avoir 2 axes y
 
-    une option pour avoir les fleches au bout des lignes foncées 0/0
-
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
 # Applets

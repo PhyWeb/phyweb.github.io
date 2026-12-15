@@ -37,6 +37,89 @@ export const ZERO_PLOT_LINE = {
   color: '#555555',
   zIndex: 2
 };
+
+/**
+ * Calcule la position et la couleur des flèches d'axes ainsi que les segments des lignes zéro
+ * (x = 0, y = 0) lorsqu'elles sont strictement à l'intérieur de la zone de tracé.
+ * Les lignes zéro ne sont pas tracées lorsqu'elles coïncident avec une bordure d'axe, et
+ * s'arrêtent pile à la base de la flèche lorsque celle-ci est placée dessus.
+ * @param {object} chart
+ * @param {object} grapher
+ * @param {number} [arrowLen=10]
+ * @returns {{
+ *   xEnd: number, yPos: number, fillX: string,
+ *   xPos: number, yEnd: number, fillY: string,
+ *   zeroLineX: { x1: number, x2: number, y: number } | null,
+ *   zeroLineY: { x: number, y1: number, y2: number } | null,
+ *   thickXBorder: boolean,
+ *   thickYBorder: boolean
+ * }}
+ */
+export function computeAxisArrowPositions(chart, grapher, arrowLen = 10) {
+  const xAxis = chart.xAxis[0];
+  const yAxis = chart.yAxis[0];
+
+  const plotLeft = chart.plotLeft;
+  const plotRight = chart.plotLeft + chart.plotWidth;
+  const plotTop = chart.plotTop;
+  const plotBottom = chart.plotTop + chart.plotHeight;
+
+  const xEnd = xAxis.toPixels(xAxis.max);
+  const yEnd = yAxis.toPixels(yAxis.max);
+
+  let yPos = plotBottom;
+  let fillX = 'black';
+  let xPos = plotLeft;
+  let fillY = 'black';
+  let zeroLineX = null;
+  let zeroLineY = null;
+  let thickXBorder = false;
+  let thickYBorder = false;
+
+  if (grapher?.highlightZeroAxes) {
+    const moveArrowsToZero = Boolean(grapher?.arrowsOnZeroAxes);
+
+    if (Number.isFinite(yAxis.min) && Number.isFinite(yAxis.max) && yAxis.min < yAxis.max) {
+      const yZeroPx = yAxis.toPixels(0);
+      if (Number.isFinite(yZeroPx)) {
+        if (Math.abs(yZeroPx - plotBottom) <= 0.5) {
+          thickXBorder = true;
+        } else if (yZeroPx > plotTop && yZeroPx < plotBottom - 0.5) {
+          zeroLineX = {
+            x1: plotLeft,
+            x2: moveArrowsToZero ? Math.max(plotLeft, xEnd - arrowLen) : plotRight,
+            y: yZeroPx
+          };
+          if (moveArrowsToZero) {
+            yPos = yZeroPx;
+            fillX = ZERO_PLOT_LINE.color;
+          }
+        }
+      }
+    }
+
+    if (Number.isFinite(xAxis.min) && Number.isFinite(xAxis.max) && xAxis.min < xAxis.max) {
+      const xZeroPx = xAxis.toPixels(0);
+      if (Number.isFinite(xZeroPx)) {
+        if (Math.abs(xZeroPx - plotLeft) <= 0.5) {
+          thickYBorder = true;
+        } else if (xZeroPx > plotLeft + 0.5 && xZeroPx < plotRight) {
+          zeroLineY = {
+            x: xZeroPx,
+            y1: plotBottom,
+            y2: moveArrowsToZero ? Math.min(plotBottom, yEnd + arrowLen) : plotTop
+          };
+          if (moveArrowsToZero) {
+            xPos = xZeroPx;
+            fillY = ZERO_PLOT_LINE.color;
+          }
+        }
+      }
+    }
+  }
+
+  return { xEnd, yPos, fillX, xPos, yEnd, fillY, zeroLineX, zeroLineY, thickXBorder, thickYBorder };
+}
 export const GRID_STYLE = {
   majorColor: '#cccccc',
   majorWidth: 1,
@@ -358,18 +441,53 @@ export function buildChartOptions(grapher) {
             const arrowScale = chart.renderer?.forExport ? (chart.options?.chart?.exportTextScale || 1) : 1;
             const arrowLen = Math.round(10 * arrowScale);
             const arrowHalfW = Math.round(5 * arrowScale);
+            const thinAxisWidth = Math.max(1, Math.round(1 * arrowScale));
+            const zeroLineWidth = Math.max(1, Math.round(ZERO_PLOT_LINE.width * arrowScale));
+
+            const {
+              xEnd, yPos, fillX, xPos, yEnd, fillY,
+              zeroLineX, zeroLineY, thickXBorder, thickYBorder
+            } = computeAxisArrowPositions(chart, grapher, arrowLen);
+
+            if (xAxis.axisLine) {
+              xAxis.axisLine.attr({ 'stroke-width': thickXBorder ? zeroLineWidth : thinAxisWidth });
+            }
+            if (yAxis.axisLine) {
+              yAxis.axisLine.attr({ 'stroke-width': thickYBorder ? zeroLineWidth : thinAxisWidth });
+            }
+
+            if (zeroLineX) {
+              const lineX = chart.renderer.path([
+                'M', zeroLineX.x1, zeroLineX.y,
+                'L', zeroLineX.x2, zeroLineX.y
+              ]).attr({
+                stroke: ZERO_PLOT_LINE.color,
+                'stroke-width': zeroLineWidth,
+                zIndex: ZERO_PLOT_LINE.zIndex
+              }).add();
+              chart.customArrows.push(lineX);
+            }
+
+            if (zeroLineY) {
+              const lineY = chart.renderer.path([
+                'M', zeroLineY.x, zeroLineY.y1,
+                'L', zeroLineY.x, zeroLineY.y2
+              ]).attr({
+                stroke: ZERO_PLOT_LINE.color,
+                'stroke-width': zeroLineWidth,
+                zIndex: ZERO_PLOT_LINE.zIndex
+              }).add();
+              chart.customArrows.push(lineY);
+            }
 
             // Flèche X (droite)
-            const xEnd = xAxis.toPixels(xAxis.max);
-            const yPos = chart.plotHeight + chart.plotTop;
-
             const arrowX = chart.renderer.path([
               'M', xEnd, yPos,
               'L', xEnd - arrowLen, yPos - arrowHalfW,
               'L', xEnd - arrowLen, yPos + arrowHalfW,
               'Z'
             ]).attr({
-              fill: 'black',
+              fill: fillX,
               zIndex: 10
             }).add();
 
@@ -386,16 +504,13 @@ export function buildChartOptions(grapher) {
             }
 
             // Flèche Y (haut)
-            const yEnd = yAxis.toPixels(yAxis.max);
-            const xPos = chart.plotLeft;
-
             const arrowY = chart.renderer.path([
               'M', xPos, yEnd,
               'L', xPos - arrowHalfW, yEnd + arrowLen,
               'L', xPos + arrowHalfW, yEnd + arrowLen,
               'Z'
             ]).attr({
-              fill: 'black',
+              fill: fillY,
               zIndex: 10
             }).add();
 
@@ -530,6 +645,7 @@ export function buildChartOptions(grapher) {
       title: {
         text: null
       },
+      lineWidth: 1,
       gridLineWidth: grapher.grid ? GRID_STYLE.majorWidth : 0,
       gridLineColor: GRID_STYLE.majorColor,
       minorGridLineWidth: grapher.minorGrid ? GRID_STYLE.minorWidth : 0,
@@ -538,7 +654,6 @@ export function buildChartOptions(grapher) {
       minorTickWidth: grapher.minorGrid ? GRID_STYLE.minorTickWidth : 0,
       minorTickLength: GRID_STYLE.minorTickLength,
       minorTickColor: GRID_STYLE.minorTickColor,
-      plotLines: grapher._getZeroPlotLines(),
       startOnTick: false,
       endOnTick: false,
       minPadding: 0,
@@ -594,7 +709,6 @@ export function buildChartOptions(grapher) {
       minorTickWidth: grapher.minorGrid ? GRID_STYLE.minorTickWidth : 0,
       minorTickLength: GRID_STYLE.minorTickLength,
       minorTickColor: GRID_STYLE.minorTickColor,
-      plotLines: grapher._getZeroPlotLines(),
       tickWidth: 1,
       startOnTick: false,
       endOnTick: false,

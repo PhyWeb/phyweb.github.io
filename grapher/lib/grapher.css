@@ -49,6 +49,15 @@
   color: var(--bulma-text-strong, #363636);
 }
 
+.settings-switch-row.settings-sub-option {
+  padding-top: 0;
+  padding-left: 1.75rem;
+}
+
+.settings-switch-row.settings-sub-option.is-disabled {
+  opacity: 0.5;
+}
+
 /* Pousse le conteneur du bouton vers le bas */
 .reset-button-container {
   margin-top: auto; /* La propriété magique qui fait tout le travail */

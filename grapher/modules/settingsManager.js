@@ -3,6 +3,7 @@ export const DEFAULT_SETTINGS = {
   grapherGrid: true,
   minorGrid: true,
   highlightZeroAxes: true,
+  arrowsOnZeroAxes: true,
   disableScientificNotation: false,
   includeOriginOnAutoZoom: true,
   derivatePoints: 5,
