@@ -2347,10 +2347,11 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   nav.style.height = '56px';
   nav.style.minHeight = '56px';
 
-  const brandHref = isActivitiesTheme ? `${basePath}/index.html#activites` : `${basePath}/index.html`;
+  const activitiesHref = isWebEnvironment() ? `${basePath}/activites/` : `${basePath}/index.html#activites`;
+  const brandHref = isActivitiesTheme ? activitiesHref : `${basePath}/index.html`;
   const activitiesDropdownItem = isActivitiesTheme
     ? `
-            <a class="navbar-item is-size-5 has-text-weight-bold" href="${basePath}/index.html#activites">
+            <a class="navbar-item is-size-5 has-text-weight-bold" href="${activitiesHref}">
               <span class="icon has-text-primary"><i class="fa-solid fa-graduation-cap"></i></span>
               <span>Activités</span>
             </a>`

@@ -57,6 +57,19 @@
   </head>
   <body>
   <div id="app" class="has-background-light" >
+  <script>
+    (function () {
+      try {
+        var openFromSession = sessionStorage.getItem('phyweb:open-activities') === '1';
+        var openFromHash = window.location.hash.toLowerCase() === '#activites';
+        var openFromPath = /\/activites\/?$/i.test(window.location.pathname);
+        if (openFromSession || openFromHash || openFromPath) {
+          var appEl = document.getElementById('app');
+          if (appEl) appEl.classList.add('is-activities-mode', 'is-instant-switch');
+        }
+      } catch (_) {}
+    })();
+  </script>
   <!------------------------------------------------------------------------------------------------------------>
   <!---------------------------------------------------NAVBAR--------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>

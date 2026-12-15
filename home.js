@@ -17,8 +17,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const THEME_COLOR_MAIN = '#0fbda3';
   const THEME_COLOR_ACTIVITIES = '#3e8ed0';
   const ACTIVITIES_HASH = '#activites';
+  const ACTIVITIES_SESSION_KEY = 'phyweb:open-activities';
+  const isWebMode = !window.electronAPI && window.location.protocol !== 'file:';
+  const homeBasePath = isWebMode
+    ? window.location.pathname.replace(/\/activites\/?$/i, '/').replace(/\/index\.html$/i, '/')
+    : window.location.pathname;
+  const activitiesCleanPath = isWebMode
+    ? `${homeBasePath.replace(/\/+$/, '')}/activites`
+    : ACTIVITIES_HASH;
 
-  const setActivitiesMode = (active, { updateHash = true, instant = false, manageFocus = true } = {}) => {
+  const isActivitiesLocation = () => {
+    if (window.location.hash.toLowerCase() === ACTIVITIES_HASH) return true;
+    return isWebMode && /\/activites\/?$/i.test(window.location.pathname);
+  };
+
+  const setActivitiesMode = (active, { updateUrl = true, replaceUrl = false, instant = false, manageFocus = true } = {}) => {
     if (!appRoot || !mainView || !activitiesView) return;
 
     if (instant) {
@@ -50,13 +63,24 @@ document.addEventListener('DOMContentLoaded', () => {
       themeColorMeta.setAttribute('content', active ? THEME_COLOR_ACTIVITIES : THEME_COLOR_MAIN);
     }
 
-    if (updateHash && window.history && typeof window.history.pushState === 'function') {
-      const currentHash = window.location.hash.toLowerCase();
-      if (active && currentHash !== ACTIVITIES_HASH) {
-        window.history.pushState({ activities: true }, '', ACTIVITIES_HASH);
-      } else if (!active && currentHash === ACTIVITIES_HASH) {
-        const cleanUrl = window.location.pathname + window.location.search;
-        window.history.pushState({ activities: false }, '', cleanUrl);
+    if (updateUrl && window.history) {
+      const historyMethod = replaceUrl ? 'replaceState' : 'pushState';
+      if (typeof window.history[historyMethod] === 'function') {
+        if (isWebMode) {
+          const targetUrl = (active ? activitiesCleanPath : homeBasePath) + window.location.search;
+          const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+          if (currentUrl !== targetUrl) {
+            window.history[historyMethod]({ activities: active }, '', targetUrl);
+          }
+        } else {
+          const currentHash = window.location.hash.toLowerCase();
+          if (active && currentHash !== ACTIVITIES_HASH) {
+            window.history[historyMethod]({ activities: true }, '', ACTIVITIES_HASH);
+          } else if (!active && currentHash === ACTIVITIES_HASH) {
+            const cleanUrl = window.location.pathname + window.location.search;
+            window.history[historyMethod]({ activities: false }, '', cleanUrl);
+          }
+        }
       }
     }
 
@@ -95,16 +119,21 @@ document.addEventListener('DOMContentLoaded', () => {
     setActivitiesMode(false);
   });
 
-  const syncFromLocationHash = () => {
-    const isHashActivities = window.location.hash.toLowerCase() === ACTIVITIES_HASH;
-    setActivitiesMode(isHashActivities, { updateHash: false, manageFocus: false });
+  const syncFromLocation = () => {
+    setActivitiesMode(isActivitiesLocation(), { updateUrl: false, manageFocus: false });
   };
 
-  window.addEventListener('hashchange', syncFromLocationHash);
-  window.addEventListener('popstate', syncFromLocationHash);
+  window.addEventListener('hashchange', syncFromLocation);
+  window.addEventListener('popstate', syncFromLocation);
 
-  if (window.location.hash.toLowerCase() === ACTIVITIES_HASH) {
-    setActivitiesMode(true, { updateHash: false, instant: true, manageFocus: false });
+  let openFromSession = false;
+  try {
+    openFromSession = sessionStorage.getItem(ACTIVITIES_SESSION_KEY) === '1';
+    if (openFromSession) sessionStorage.removeItem(ACTIVITIES_SESSION_KEY);
+  } catch (_) {}
+
+  if (openFromSession || isActivitiesLocation()) {
+    setActivitiesMode(true, { updateUrl: isWebMode, replaceUrl: true, instant: true, manageFocus: false });
   }
 
   // Gestion des onglets OS dans la modale de téléchargement

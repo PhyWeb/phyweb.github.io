@@ -5,6 +5,7 @@ const VIDEO_CACHE_NAME = 'phyweb-videos-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './activites/',
   './home.css',
   './home.js',
   './manifest.webmanifest',
