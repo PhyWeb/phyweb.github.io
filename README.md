@@ -1,6 +1,6 @@
 # PhyWeb
 
-**PhyWeb** est une suite gratuite d'applications web et hors-ligne dédiée à l'enseignement de la physique-chimie.
+**PhyWeb** est une suite gratuite à code source ouvert d'applications web et hors-ligne dédiée à l'enseignement de la physique-chimie (usage éducatif et non commercial).
 
 🌐 **Application en ligne :** [https://phyweb.fr](https://phyweb.fr)
 

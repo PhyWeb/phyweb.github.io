@@ -1132,7 +1132,7 @@ async function aboutModal(_app){
   let description = "";
   switch (_app) {
     case "":
-      description = `<p>PhyWeb est une suite d'outils numériques interactifs conçus pour l'enseignement des sciences physiques.</p> 
+      description = `<p>PhyWeb est une suite gratuite à code source ouvert d'outils numériques interactifs conçus pour l'enseignement des sciences physiques (usage éducatif et non commercial).</p> 
       <p>Accessible directement depuis le navigateur, la suite est également téléchargeable pour une utilisation hors connexion.</p>
       `
       break;
