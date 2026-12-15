@@ -1,4 +1,5 @@
 import Papa from './papaparse/papaparse.esm.js';
+import { buildRW3Text, encodeRW3Bytes, decodeRW3Buffer } from './modules/rw3.js';
 
 const $ = (sel) => (typeof document !== 'undefined' ? document.querySelector(sel) : null);
 
@@ -1992,153 +1993,15 @@ function removeAccents(str) {
   return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function exportToRW3(_series = [], _rowMustBeComplete = false, _title = ""){
-  if (!Array.isArray(_series)) {
-    _series = [];
-  }
-
-  let rw3 = [];
-
-  let dataRows = [];
-  let largestSerieLength = 0;
-  let hasIncompleteRows = false;
-
-  for (let i = 0; i < _series.length; i++) {
-      if (_series[i] && _series[i].length > largestSerieLength) {
-          largestSerieLength = _series[i].length;
-      }
-  }
-
-  for (let i = 0; i < largestSerieLength; i++) {
-      let row = [];
-      let rowIsComplete = true;
-      for (let j = 0; j < _series.length; j++) {
-          const value = _series[j] ? _series[j][i] : undefined;
-          if (value === undefined || value === null || value === "") {
-              row.push('');
-              rowIsComplete = false;
-          } else {
-              row.push(String(value).replace('.', ','));
-          }
-      }
-
-      if (!_rowMustBeComplete || rowIsComplete) {
-          dataRows.push(row.join('\t'));
-      }
-      if (!rowIsComplete && !_rowMustBeComplete) {
-          hasIncompleteRows = true;
-      }
-  }
-
-  if (hasIncompleteRows) {
-      showToast("Le fichier généré contient des lignes incomplètes. Le logiciel Regressi risque de ne pas pouvoir le lire correctement.", "is-warning", 6000);
-  }
-
-  rw3.push("EVARISTE REGRESSI WINDOWS 1.0");
-
-  // Noms des grandeurs
-  rw3.push("£" + _series.length + " NOM VAR");
-  for (let i = 0; i < _series.length; i++) {
-    rw3.push(removeAccents((_series[i] && _series[i].title) || ""));
-  }
-
-  // Genre ???
-  rw3.push("£" + _series.length + " GENRE VAR");
-  for(let i = 0; i < _series.length; i++){
-    rw3.push("0");
-  }
-
-  // Unités
-  rw3.push("£" + _series.length + " UNITE VAR");
-  for(let i = 0; i < _series.length; i++){
-    if(_series[i] && _series[i].unit){
-      rw3.push(removeAccents(_series[i].unit));
-    } else{
-      rw3.push("");
-    }
-  }
-
-  rw3.push("£1 TRIGO");
-  rw3.push("0");
-  rw3.push("£1 LOG");
-  rw3.push("0");
-  rw3.push("£1 MEMO GRANDEURS");
-  if (_title) {
-    const cleanTitle = removeAccents(_title);
-    rw3.push(cleanTitle.startsWith("'") ? cleanTitle : "'" + cleanTitle);
-  } else {
-    rw3.push("");
-  }
-  rw3.push("£2 ACQUISITION");
-  rw3.push("CLAVIER");
-  rw3.push("");
-  rw3.push("£0 GRAPHE VAR");
-  let xSerie = _series.find(s => s && s.type === "x");
-  let ySeries = _series.filter(s => s && s.type === "y");
-
-  if(ySeries.length === 0){
-    if (_series.length >= 2) {
-      rw3.push("&1 X");
-      rw3.push(removeAccents(xSerie ? xSerie.title : (_series[0]?.title || "")));
-      rw3.push("&1 Y");
-      rw3.push(removeAccents(_series[1]?.title || ""));
-    } else if (_series.length === 1) {
-      const title = removeAccents(_series[0]?.title || "");
-      rw3.push("&1 X");
-      rw3.push(title);
-      rw3.push("&1 Y");
-      rw3.push(title);
-    } else {
-      rw3.push("&0 X");
-      rw3.push("&0 Y");
-    }
-  } else{
-    rw3.push("&" + ySeries.length + " X");
-    const xTitle = removeAccents(xSerie ? xSerie.title : (_series[0]?.title || ""));
-    for(let i = 0; i < ySeries.length; i++){
-      rw3.push(xTitle);
-    }
-    rw3.push("&" + ySeries.length + " Y");
-    for(let i = 0; i < ySeries.length; i++){
-      rw3.push(removeAccents(ySeries[i]?.title || ""));
-    }
-  }
-  rw3.push("&5 MONDE");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("&3 GRADUATION");
-  rw3.push("0");
-  rw3.push("0");
-  rw3.push("0");
-  rw3.push("&3 ZERO");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("1");
-  rw3.push("&7 OPTIONS");
-  rw3.push("12");
-  rw3.push("2");
-  rw3.push("1");
-  rw3.push("3");
-  rw3.push("3");
-  rw3.push("0");
-  rw3.push("0");
-  rw3.push("£1 PAGE COMMENT");
-  rw3.push("");
-
-  // Valeurs
-  rw3.push("&" + dataRows.length + " VALEUR VAR");
-  for (const row of dataRows) {
-      rw3.push(row);
-  }
-
-  rw3.push("&2 OPTIONS");
-  rw3.push("1");
-  rw3.push("1");
-
-  return rw3.join("\n");
+function exportToRW3(_series = [], _rowMustBeComplete = false, _title = "", _options = {}) {
+  return buildRW3Text({
+    series: _series,
+    rowMustBeComplete: _rowMustBeComplete,
+    title: _title,
+    graphX: _options?.graphX ?? null,
+    graphY: _options?.graphY ?? null,
+    angleUnit: _options?.angleUnit ?? 'rad'
+  });
 }
 
 async function downloadFile(_file, _type, _name, revokeDelayMs = 60000){
@@ -2147,7 +2010,7 @@ async function downloadFile(_file, _type, _name, revokeDelayMs = 60000){
   const mimeTypes = {
     wav: "audio/wav",
     csv: "text/csv;charset=utf-8",
-    rw3: "text/plain;charset=utf-8",
+    rw3: "text/plain;charset=windows-1252",
     pw: "application/json;charset=utf-8",
     pws: "application/json;charset=utf-8",
     json: "application/json;charset=utf-8",
@@ -2159,7 +2022,8 @@ async function downloadFile(_file, _type, _name, revokeDelayMs = 60000){
     txt: "text/plain;charset=utf-8"
   };
   const mime = mimeTypes[extLower] || "application/octet-stream";
-  const blob = _file instanceof Blob ? _file : new Blob([_file], { type: mime });
+  const payload = (extLower === "rw3" && typeof _file === "string") ? encodeRW3Bytes(_file) : _file;
+  const blob = payload instanceof Blob ? payload : new Blob([payload], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -2473,4 +2337,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   return common;
 }
 
-export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, downloadFile, removeAccents};
+export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};

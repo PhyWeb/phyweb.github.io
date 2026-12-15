@@ -262,6 +262,10 @@ export default class SessionUI {
         await new Promise(resolve => setTimeout(resolve, 50));
         this.ui.markAsSaved();
       } catch (error) {
+        if (error?.isCancelled) {
+          this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
+          return;
+        }
         console.error(logLabel, error);
         this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
         alertModal({
@@ -645,7 +649,7 @@ export default class SessionUI {
       if (newFormat === 'csv') {
         warningElement.innerHTML = "Le format CSV ne sauvegarde que les données du tableur. Les courbes calculées, modèles et annotations seront perdus.";
       } else if (newFormat === 'rw3') {
-        warningElement.innerHTML = "Le format RW3 ne sauvegarde que les données du tableur et les courbes calculées. Les modèles et annotations seront perdus.";
+        warningElement.innerHTML = "Le format RW3 exporte uniquement les données numériques du tableur et le graphique affiché. Les formules, modèles et annotations ne sont pas conservés.";
       } else {
         warningElement.innerHTML = "";
       }
@@ -675,6 +679,109 @@ export default class SessionUI {
       this.ui.app.ioManager.saveFile(fileName, selectedFormat, unitFormat ? { unitFormat } : {});
       this.ui.markAsSaved();
       this.ui.common.modalManager.closeAllModals();
+    });
+  }
+
+  /**
+   * Ouvre la modale de sélection de page pour un fichier Regressi (.rw3) multi-pages.
+   * @param {Array<{ index: number, comment: string, rowCount: number, constSummary: string[] }>} pages
+   * @param {string} [fileName='']
+   * @returns {Promise<number|null>} Index de la page sélectionnée, ou null si annulé.
+   */
+  promptRW3PageSelection(pages, fileName = '') {
+    const modal = $('#rw3-page-modal');
+    const listContainer = $('#rw3-page-list');
+    const confirmBtn = $('#rw3-page-confirm-button');
+    const cancelBtn = $('#rw3-page-cancel-button');
+    const closeBtn = $('#rw3-page-close-button');
+    const descEl = $('#rw3-page-modal-description');
+
+    // Repli en environnement sans DOM complet (ex: tests unitaires)
+    if (!modal || !listContainer || !confirmBtn) {
+      return Promise.resolve(0);
+    }
+
+    if (descEl) {
+      const label = fileName ? `Le fichier « ${fileName} »` : 'Ce fichier Regressi';
+      descEl.textContent = `${label} contient ${pages.length} pages de mesures. Sélectionnez celle que vous souhaitez ouvrir dans PhyWeb :`;
+    }
+
+    listContainer.innerHTML = '';
+    let selectedIndex = 0;
+
+    pages.forEach((page, idx) => {
+      const labelEl = document.createElement('label');
+      labelEl.className = 'box is-flex is-align-items-center mb-2 p-3';
+      labelEl.style.cursor = 'pointer';
+
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'rw3-page-choice';
+      radio.value = String(idx);
+      radio.checked = idx === 0;
+      radio.className = 'mr-3';
+      radio.addEventListener('change', () => {
+        selectedIndex = idx;
+      });
+
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'is-flex-grow-1';
+
+      const titleLine = document.createElement('div');
+      titleLine.className = 'has-text-weight-semibold';
+      const commentPart = page.comment ? ` — ${page.comment}` : '';
+      titleLine.textContent = `Page ${idx + 1}${commentPart}`;
+
+      const metaLine = document.createElement('div');
+      metaLine.className = 'is-size-7 has-text-grey';
+      const pointsText = `${page.rowCount} point${page.rowCount > 1 ? 's' : ''}`;
+      const constText = page.constSummary?.length ? ` · ${page.constSummary.join(', ')}` : '';
+      metaLine.textContent = `${pointsText}${constText}`;
+
+      infoDiv.appendChild(titleLine);
+      infoDiv.appendChild(metaLine);
+      labelEl.appendChild(radio);
+      labelEl.appendChild(infoDiv);
+      listContainer.appendChild(labelEl);
+    });
+
+    // Masque temporairement le spinner de #new-file-modal pendant le choix
+    this.ui.setModalLoading(false);
+    modal.classList.add('is-active');
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const bg = modal.querySelector('.modal-background');
+
+      const cleanup = (result) => {
+        if (settled) return;
+        settled = true;
+        modal.classList.remove('is-active');
+        confirmBtn.removeEventListener('click', onConfirm);
+        cancelBtn?.removeEventListener('click', onCancel);
+        closeBtn?.removeEventListener('click', onCancel);
+        bg?.removeEventListener('click', onCancel);
+        document.removeEventListener('keydown', onKeyDown);
+        resolve(result);
+      };
+
+      const onConfirm = () => cleanup(selectedIndex);
+      const onCancel = () => cleanup(null);
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(null);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          cleanup(selectedIndex);
+        }
+      };
+
+      confirmBtn.addEventListener('click', onConfirm);
+      cancelBtn?.addEventListener('click', onCancel);
+      closeBtn?.addEventListener('click', onCancel);
+      bg?.addEventListener('click', onCancel);
+      document.addEventListener('keydown', onKeyDown);
     });
   }
 

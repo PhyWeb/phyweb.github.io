@@ -316,7 +316,8 @@ export default class App {
     this.uiManager.updateModelToolVisibility();
   }
 
-  applyCalculation(text) {
+  applyCalculation(text, options = {}) {
+    const { tolerant = false, silentEmptyData = false } = options || {};
     // Analyse syntaxique et validation des formules
     const formulasToEvaluate = [];
     const parsingWarnings = [];
@@ -381,23 +382,30 @@ export default class App {
 
       // Validation des symboles (conflits avec modèles, grandeurs existantes ou doublons)
       if (modelParameterNames.includes(variableName)) {
-        showToast(`Le symbole "${variableName}" est un paramètre de modèle et ne peut pas être redéfini.`, "is-danger");
+        const msg = `Le symbole "${variableName}" est un paramètre de modèle et ne peut pas être redéfini.`;
+        if (tolerant) { parsingWarnings.push(msg); continue; }
+        showToast(msg, "is-danger");
         return;
       }
 
       if (rawCurveTitles.includes(variableName)) {
-        showToast(`Le symbole "${variableName}" est une grandeur existante et ne peut pas être redéfini.`, "is-danger");
+        const msg = `Le symbole "${variableName}" est une grandeur existante et ne peut pas être redéfini.`;
+        if (tolerant) { parsingWarnings.push(msg); continue; }
+        showToast(msg, "is-danger");
         return;
       }
 
       const validationResult = this.symbolValidator.validate(variableName);
       if (!validationResult.isValid && !validationResult.message.includes('déjà utilisé')) {
+        if (tolerant) { parsingWarnings.push(validationResult.message); continue; }
         showToast(validationResult.message, "is-danger");
         return;
       }
 
       if (definedInBlock.has(variableName)) {
-        showToast(`Le symbole "${variableName}" est défini plusieurs fois dans ce bloc de calcul.`, "is-danger");
+        const msg = `Le symbole "${variableName}" est défini plusieurs fois dans ce bloc de calcul.`;
+        if (tolerant) { parsingWarnings.push(msg); continue; }
+        showToast(msg, "is-danger");
         return;
       }
       definedInBlock.add(variableName);
@@ -499,15 +507,19 @@ export default class App {
       });
     }
 
+    const visibleErrors = silentEmptyData
+      ? errors.filter(err => !String(err.error || '').includes('ne contient aucune donnée'))
+      : errors;
+
     const allErrors = [
       ...parsingWarnings,
-      ...errors.map(err => `Calcul impossible pour "${err.variableName}": ${err.error}`)
+      ...visibleErrors.map(err => `Calcul impossible pour "${err.variableName}": ${err.error}`)
     ];
 
     if (allErrors.length > 0) {
       console.error("Erreurs de calcul:", allErrors);
       allErrors.forEach(errMsg => {
-        showToast(errMsg, "is-danger", 6000);
+        showToast(errMsg, tolerant ? "is-warning" : "is-danger", 6000);
       });
     }
 
@@ -535,8 +547,10 @@ export default class App {
       const existing = this.data.curves.map(c => c.title);
       const want = this.pendingRW3.y.filter(t => existing.includes(t));
       if (want.length) {
-        const currentList = this.grapher.chart?.series?.map(s => s.name) || [];
-        const merged = Array.from(new Set([...currentList, ...want]));
+        const currentVisible = (this.grapher.chart?.series || [])
+          .filter(s => s.visible !== false && !s.options?.id?.startsWith('model-'))
+          .map(s => s.name);
+        const merged = Array.from(new Set([...currentVisible, ...want]));
         this.grapher.updateChart(merged);
       }
       this.pendingRW3 = null;

@@ -57,7 +57,7 @@ describe('IOManager - Codecs RW3, CSV et utilitaires de formules', () => {
     assert.ok(csvNone.startsWith('t;U\r\n0;2,5'));
   });
 
-  it('generateRW3 exporte les grandeurs mesurées, valeurs FR et convertit MEMO GRANDEURS', () => {
+  it('generateRW3 exporte les données numériques (mesurées + calculées), valeurs FR, TRIGO et GRAPHE VAR', () => {
     const data = new Data();
     const t = data.addCurve('t', 's'); t.push(0, 0.5);
     const x = data.addCurve('élongation', 'm'); x.push(1.2, 2.4);
@@ -65,18 +65,27 @@ describe('IOManager - Codecs RW3, CSV et utilitaires de formules', () => {
     v.type = 'calculation';
     v.push(2.4, 2.4);
 
-    const calcScript = "// Vitesse\nv_m/s = diff(élongation, t)\n# constante\ng_N/kg = 9.81";
-    const io = new IOManager(createMockApp(data, calcScript));
+    const app = createMockApp(data, "v_m/s = diff(élongation, t)");
+    app.grapher.currentXCurve = 't';
+    app.grapher.chart.series = [
+      { name: 'élongation', visible: true, options: {} },
+      { name: 'v', visible: false, options: {} }
+    ];
+    app.calculation = { angleUnit: 'deg' };
+
+    const io = new IOManager(app);
     const rw3 = io.generateRW3();
 
     assert.ok(rw3.includes('EVARISTE REGRESSI WINDOWS 1.0'));
-    assert.ok(rw3.includes('£2 NOM VAR\nt\nelongation\n'));
-    assert.ok(rw3.includes('£2 UNITE VAR\ns\nm\n'));
-    assert.ok(rw3.includes('&2 VALEUR VAR\n0\t1,2\n0,5\t2,4'));
-    assert.ok(rw3.includes("£4 MEMO GRANDEURS\n'Vitesse\nv = diff(elongation, t)\n'constante\ng = 9.81"));
+    assert.ok(rw3.includes('£3 NOM VAR\nt\nelongation\nv\n'));
+    assert.ok(rw3.includes('£3 GENRE VAR\n0\n0\n0\n'));
+    assert.ok(rw3.includes('£3 UNITE VAR\ns\nm\nm/s\n'));
+    assert.ok(rw3.includes('£1 TRIGO\n1\n'));
+    assert.ok(rw3.includes('&1 X\nt\n&1 Y\nelongation\n'));
+    assert.ok(rw3.includes('&2 VALEUR VAR\n0\t1,2\t2,4\n0,5\t2,4\t2,4'));
   });
 
-  it('loadRW3File charge les constantes, formules MEMO, GRAPHE VAR et pendingRW3', async () => {
+  it('loadRW3File charge les constantes, formules MEMO avec unités UNITE VAR, GRAPHE VAR et pendingRW3', async () => {
     const data = new Data();
     const app = createMockApp(data);
     const io = new IOManager(app);
@@ -118,8 +127,8 @@ describe('IOManager - Codecs RW3, CSV et utilitaires de formules', () => {
 
     assert.deepEqual(data.curves.map(c => c.title), ['t', 'x']);
     assert.equal(app.grapher.currentXCurve, 't');
-    assert.ok(app.editor.getValue().includes('m_kg = 0,5'));
-    assert.ok(app.editor.getValue().includes('Ec = 0.5 * m * x^2'));
+    assert.ok(app.editor.getValue().includes('m_kg = 0.5'));
+    assert.ok(app.editor.getValue().includes('Ec_J = 0.5 * m * x^2'));
     assert.deepEqual(app.pendingRW3, { x: 't', y: ['Ec'] });
   });
 

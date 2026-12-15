@@ -16,23 +16,42 @@ export const FUNCTION_ALIASES = {
   'intégrale': 'integrate',
   primitive: 'integrate',
   intg: 'integrate',
+  integ: 'integrate',
+  integr: 'integrate',
 
   // Lissage
   lissage: 'smooth',
   lisser: 'smooth',
+  liss: 'smooth',
+  lisse: 'smooth',
 
-  // Racines & logarithmes
+  // Racines, puissances & logarithmes
   racine: 'sqrt',
   rac: 'sqrt',
   log10: 'log',
+  lg: 'log',
+  puiss: 'pow',
 
-  // Trigonométrie réciproque
+  // Arrondis
+  ent: 'floor',
+  int: 'floor',
+
+  // Trigonométrie & hyperboliques (notations françaises / Regressi)
+  tg: 'tan',
   arcsin: 'asin',
   arccos: 'acos',
   arctan: 'atan',
+  arctg: 'atan',
+  atn: 'atan',
+  sh: 'sinh',
+  ch: 'cosh',
+  th: 'tanh',
   arcsinh: 'asinh',
   arccosh: 'acosh',
   arctanh: 'atanh',
+  argsh: 'asinh',
+  argch: 'acosh',
+  argth: 'atanh',
 
   // Statistiques
   moyenne: 'mean',
@@ -100,7 +119,7 @@ export function preprocessSpecialCharacters(expression) {
     '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
     '⁺': '+', '⁻': '-'
   };
-  return expression.replace(/([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (match) => {
+  return expression.replace(/\*\*/g, '^').replace(/([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (match) => {
     const ascii = match.split('').map(ch => superscriptMap[ch] || ch).join('');
     if (ascii.startsWith('-') || ascii.startsWith('+')) {
       return `^(${ascii})`;

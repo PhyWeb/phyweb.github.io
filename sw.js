@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './assets/icons/phyweb.png',
   './common/common.css',
   './common/common.js',
+  './common/modules/rw3.js',
   './common/canvasApplet.css',
   './common/canvasUtils.js',
   './common/formatter.js',

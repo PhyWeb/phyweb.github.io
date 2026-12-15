@@ -124,6 +124,9 @@ dist
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
 
+# Corpus local de fichiers Regressi (.rw3) externes pour tests manuels et automatisés
+tests/fixtures/rw3_corpus/
+
 # yarn v2
 .yarn/cache
 .yarn/unplugged

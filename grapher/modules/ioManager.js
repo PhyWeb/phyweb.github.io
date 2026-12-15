@@ -23,7 +23,16 @@ import {
   parseRW3Buffer
 } from './io/rw3Codec.js';
 import { parseCellValue } from './models/parseCellValue.js';
-import { downloadFile } from '../../common/common.js';
+import { downloadFile, showToast } from '../../common/common.js';
+import { encodeRW3Bytes } from '../../common/modules/rw3.js';
+
+export class RW3LoadCancelledError extends Error {
+  constructor() {
+    super('Import RW3 annulé par l\'utilisateur.');
+    this.name = 'RW3LoadCancelledError';
+    this.isCancelled = true;
+  }
+}
 
 //-----------------------------------------------------------------------------------------------
 // --------------------------------------------IOManager-----------------------------------------
@@ -56,7 +65,7 @@ export default class IOManager {
       mimeType = 'text/csv;charset=utf-8';
     } else if (format === 'rw3') {
       content = this.generateRW3();
-      mimeType = 'text/plain;charset=utf-8';
+      mimeType = 'text/plain;charset=windows-1252';
     } else if (format === 'pw') {
       content = this.generatePW();
       mimeType = 'application/json;charset=utf-8';
@@ -103,8 +112,16 @@ export default class IOManager {
   triggerDownload(content, fileName, mimeType = 'text/plain;charset=utf-8') {
     // Le BOM UTF-8 (\uFEFF) n'est nécessaire que pour les fichiers CSV afin qu'Excel sous Windows reconnaisse l'encodage UTF-8.
     // Pour les fichiers JSON (.pw), le BOM est interdit par la RFC 8259 et cause des SyntaxError lors de JSON.parse.
-    const isCsv = fileName.toLowerCase().endsWith('.csv');
-    const blob = new Blob(isCsv ? ['\uFEFF', content] : [content], { type: mimeType });
+    // Pour les fichiers Regressi (.rw3), encodage binaire ANSI 1 octet + CRLF (table UnicodeVersRW3).
+    const lowerName = fileName.toLowerCase();
+    const isCsv = lowerName.endsWith('.csv');
+    const isRw3 = lowerName.endsWith('.rw3');
+    let blob;
+    if (isRw3 && typeof content === 'string') {
+      blob = new Blob([encodeRW3Bytes(content)], { type: 'text/plain;charset=windows-1252' });
+    } else {
+      blob = new Blob(isCsv ? ['\uFEFF', content] : [content], { type: mimeType });
+    }
     const dotIdx = fileName.lastIndexOf('.');
     const ext = dotIdx > 0 ? fileName.slice(dotIdx + 1) : '';
     downloadFile(blob, ext, fileName, 1000);
@@ -238,48 +255,118 @@ export default class IOManager {
   }
 
   /**
-   * Charge et restaure une "session" depuis un fichier .rw3.
+   * Charge et restaure une session depuis un fichier Regressi (.rw3).
    * @param {File} file
+   * @param {{ pageIndex?: number }} [options]
    */
-  async loadRW3File(file) {
+  async loadRW3File(file, options = {}) {
+    let parsed;
     try {
       const buf = await file.arrayBuffer();
-      const { tsvOutput, finalText, graphX, graphY, nameMap } = parseRW3Buffer(buf);
+      parsed = parseRW3Buffer(buf);
+    } catch (error) {
+      throw new Error(`Le fichier RW3 ne peut pas être lu : ${error?.message || error}`);
+    }
 
-      // Réinitialiser la session uniquement après lecture et validation complètes du fichier
+    // Choix de la page si le fichier Regressi est multi-pages
+    let selectedPageIndex = 0;
+    if (parsed.pages.length > 1) {
+      if (typeof options.pageIndex === 'number' && options.pageIndex >= 0 && options.pageIndex < parsed.pages.length) {
+        selectedPageIndex = options.pageIndex;
+      } else if (typeof this.app.uiManager?.promptRW3PageSelection === 'function') {
+        const chosen = await this.app.uiManager.promptRW3PageSelection(parsed.pages, file?.name || '');
+        if (chosen === null || chosen === undefined || chosen < 0 || chosen >= parsed.pages.length) {
+          throw new RW3LoadCancelledError();
+        }
+        selectedPageIndex = chosen;
+      } else {
+        selectedPageIndex = 0;
+        showToast(`Ce fichier Regressi contient ${parsed.pages.length} pages. La page 1 a été chargée.`, 'is-info', 5000);
+      }
+    }
+
+    const selectedPage = parsed.pages[selectedPageIndex] || parsed.pages[0];
+
+    try {
+      // Réinitialiser la session uniquement après validation et sélection de page
       this.app.resetSession?.();
 
-      if (finalText) {
-        this.app.editor.setValue(finalText.endsWith('\n') ? finalText : finalText + '\n');
+      // Synchroniser l'unité angulaire (TRIGO : rad / deg)
+      if (this.app.calculation && parsed.angleUnit) {
+        this.app.calculation.angleUnit = parsed.angleUnit === 'deg' ? 'deg' : 'rad';
+        this.app.uiManager?.calculationUI?.updateAngleUnitUI?.();
       }
 
-      this.loadData(tsvOutput);
+      // Injecter l'éditeur de calculs (constantes dédupliquées + formules normalisées)
+      if (selectedPage.finalText) {
+        this.app.editor.setValue(
+          selectedPage.finalText.endsWith('\n') ? selectedPage.finalText : selectedPage.finalText + '\n'
+        );
+      }
 
-      // Configurer le graphe
-      const cleanGraphX = graphX.map(t => nameMap[t] || t);
-      const cleanGraphY = graphY.map(t => nameMap[t] || t);
+      // Injection directe des colonnes mesurées dans Data (sans re-parsing TSV)
+      for (const col of selectedPage.columns) {
+        const curve = this.app.addCurve(col.title, col.unit);
+        if (curve) {
+          for (let r = 0; r < col.values.length; r++) {
+            curve.push(col.values[r]);
+          }
+        }
+      }
 
+      // Évaluer les formules en mode tolérant (n'interrompt pas le bloc si une ligne Regressi est exotique)
+      this.app.applyCalculation(this.app.editor.getValue(), {
+        tolerant: true,
+        silentEmptyData: selectedPage.rowCount === 0
+      });
+
+      this.app.spreadsheet.focusFirstCell?.(false);
+      this.app.spreadsheet.update?.();
+
+      // Configurer le graphique (GRAPHE VAR) après le calcul pour inclure les grandeurs calculées
       const existingTitles = this.app.data.curves.map(c => c.title);
-      const chosenX = cleanGraphX.find(t => existingTitles.includes(t)) || existingTitles[0];
+      const chosenX = parsed.graphX.find(t => existingTitles.includes(t)) || existingTitles[0];
       if (chosenX) this.app.grapher.setXCurve(chosenX, false);
 
-      const yNow = cleanGraphY.filter(t => existingTitles.includes(t));
-      this.app.grapher.updateChart();
-      this.app.grapher.reorderLegendByVisibility();
+      const yNow = Array.from(
+        new Set(parsed.graphY.filter(t => existingTitles.includes(t) && t !== chosenX))
+      );
+      this.app.grapher.updateChart(yNow.length ? yNow : undefined);
       if (yNow.length) {
         this.app.grapher.setVisibilityFromList(yNow);
         if (!this.app.grapher.hasUserZoom) {
           this.app.grapher.resetZoom?.(true);
         }
       }
+      this.app.grapher.reorderLegendByVisibility();
 
-      // Y à activer plus tard (courbes calculées absentes pour l'instant)
+      this.app.grapher.chart?.xAxis?.[0]?.setExtremes?.(null, null);
+      this.app.grapher.chart?.yAxis?.[0]?.setExtremes?.(null, null);
+
+      this.app.uiManager?.updateCalculationUI?.();
+      this.app.uiManager?.updateSortUI?.();
+      this.app.uiManager?.updateXAxisSelector?.();
+
+      // Conserver pendingRW3 pour les éventuelles courbes calculées non encore présentes
       this.app.pendingRW3 = {
         x: chosenX || null,
-        y: cleanGraphY.filter(t => !existingTitles.includes(t))
+        y: Array.from(new Set(parsed.graphY.filter(t => !existingTitles.includes(t))))
       };
+
+      // Notifications informatives non bloquantes
+      if (parsed.warnings.truncatedColumns) {
+        showToast("Certaines colonnes de données excédentaires ont été ignorées (aucun en-tête correspondant).", "is-warning", 5000);
+      }
+      if (parsed.warnings.hasModels && parsed.warnings.hasPython) {
+        showToast("Note : les modèles et le code Python Regressi de ce fichier ne sont pas importés automatiquement.", "is-info", 6000);
+      } else if (parsed.warnings.hasModels) {
+        showToast("Note : les modèles Regressi présents dans ce fichier ne sont pas importés automatiquement.", "is-info", 5000);
+      } else if (parsed.warnings.hasPython) {
+        showToast("Note : le code Python Regressi présent dans ce fichier n'est pas importé automatiquement.", "is-info", 5000);
+      }
     } catch (error) {
-      throw new Error(`Le fichier RW3 ne peut pas être lu : ${error}`);
+      if (error?.isCancelled) throw error;
+      throw new Error(`Le fichier RW3 ne peut pas être lu : ${error?.message || error}`);
     }
   }
 

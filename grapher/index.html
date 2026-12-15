@@ -1412,6 +1412,33 @@
     </div>
   </div>
   <!------------------------------------------------------------------------------------------------------------>
+  <!-----------------------------------------------RW3 PAGE MODAL----------------------------------------------->
+  <!------------------------------------------------------------------------------------------------------------>
+  <div id="rw3-page-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title">Choisir la page Regressi à importer</p>
+        <button class="delete" aria-label="close" id="rw3-page-close-button"></button>
+      </header>
+      <section class="modal-card-body">
+        <p class="mb-3" id="rw3-page-modal-description">
+          Ce fichier Regressi contient plusieurs pages de mesures. Sélectionnez celle que vous souhaitez ouvrir dans PhyWeb :
+        </p>
+        <div id="rw3-page-list" style="max-height: 50vh; overflow-y: auto;"></div>
+      </section>
+      <footer class="modal-card-foot">
+        <div class="buttons">
+          <button class="button" id="rw3-page-cancel-button">Annuler</button>
+          <button class="button is-primary" id="rw3-page-confirm-button">
+            <span class="icon"><i class="fas fa-file-import"></i></span>
+            <span>Importer la page</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
   <!-----------------------------------------------DOWNLOAD MODAL----------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
   <div id="download-modal" class="modal">

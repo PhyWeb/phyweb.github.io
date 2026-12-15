@@ -22,7 +22,7 @@ export default class Calculation {
    */
   constructor(initialSettings) {
     this.scalarFunctions = [
-      'sqrt', 'cbrt', 'abs', 'exp', 'log', 'ln',
+      'sqrt', 'cbrt', 'abs', 'sign', 'exp', 'log', 'ln',
       'round', 'floor', 'ceil',
       'sin', 'cos', 'tan', 'asin', 'acos', 'atan',
       'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh'
@@ -53,6 +53,18 @@ export default class Calculation {
 
     // Garantir la reconnaissance de pi insensible à la casse dans le scope
     mathInstance.import({ Pi: mathInstance.pi }, { override: false });
+
+    // Fonction sqr(x) = x² (syntaxe Pascal/Regressi), null-aware et vectorisée
+    const safeSqr = (val) => {
+      if (val === null || val === undefined || typeof val !== 'number' || !Number.isFinite(val)) return null;
+      const res = val * val;
+      return Number.isFinite(res) ? res : null;
+    };
+    const typedSqr = mathInstance.typed('sqr', {
+      'Array | Matrix': (x) => mathInstance.map(x, safeSqr),
+      'any': safeSqr
+    });
+    mathInstance.import({ sqr: typedSqr }, { override: true });
 
     // Redéfinir les fonctions scalaires pour qu'elles fonctionnent sur les tableaux
     const directTrigFunctions = new Set(['sin', 'cos', 'tan']);
@@ -498,7 +510,7 @@ export default class Calculation {
   getAvailableFunctions() {
     return [
       ...this.scalarFunctions,
-      'atan2',
+      'sqr', 'atan2',
       'diff', 'integrate', 'smooth',
       'mean', 'median', 'std', 'min', 'max', 'sum'
     ];

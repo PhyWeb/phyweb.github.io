@@ -378,7 +378,8 @@ delegateMethods(UIManager.prototype, UIManager.prototype._getSessionUI, [
   '_closeNewFileModalIfOpened', 'loadFileWithFeedback', 'loadStartupPW',
   'initFileModals', 'initEmptyState', 'initSettingsModal',
   'readCurrentAppSettings', 'loadSettingsIntoModalUI', 'readSettingsFromModal',
-  'applySettingsToApp', 'initSaveModal', 'initNewSessionModal'
+  'applySettingsToApp', 'initSaveModal', 'initNewSessionModal',
+  'promptRW3PageSelection'
 ]);
 
 delegateMethods(UIManager.prototype, function () { return this.exportManager; }, [

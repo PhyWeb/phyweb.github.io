@@ -1,15 +1,22 @@
-import { removeAccents, showToast } from '../../../common/common.js';
-import { sanitizeSymbol, sanitizeUnit, updateFormulasReferences } from './formulaUtils.js';
+import { buildRW3Text, decodeRW3Buffer } from '../../../common/modules/rw3.js';
+import {
+  sanitizeSymbol,
+  sanitizeUnit,
+  splitCodeAndComment,
+  updateFormulasReferences
+} from './formulaUtils.js';
 
 /**
  * Déplace un suffixe d'unité commun (ex: _J) du membre de droite vers la gauche.
+ * Préserve les variables indicées connues (ex: v_x, E_c, U_R) pour éviter toute mutation erronée.
  * @param {string} line
+ * @param {Set<string>} [knownSymbols] - Ensemble optionnel de noms bruts de variables/constantes du fichier.
  * @returns {string}
  */
-export function moveUnitSuffixToLHS(line) {
+export function moveUnitSuffixToLHS(line, knownSymbols = null) {
   const t = String(line);
   const s = t.trim();
-  if (!s || s.startsWith('#') || s.startsWith('//') || s.startsWith("'")) return t;
+  if (!s || s.startsWith('#') || s.startsWith('//') || s.startsWith("'") || s.startsWith(';')) return t;
 
   const eq = s.indexOf('=');
   if (eq === -1) return t;
@@ -17,18 +24,29 @@ export function moveUnitSuffixToLHS(line) {
   const lhs = s.slice(0, eq).trim();
   const rhs = s.slice(eq + 1).trim();
 
-  const unitRegexStr = "[a-zA-ZÀ-ÿ0-9µ°\\/\\-\\.\\^]+";
-  const varRegexStr = "[a-zA-ZÀ-ÿ][a-zA-Z0-9À-ÿ]*";
+  const unitRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿ0-9µ°Ω\\/\\-\\.\\^]+";
+  const varRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿ][a-zA-Z0-9À-ÖØ-öø-ÿ]*";
 
-  const boundLeft = "(?<![a-zA-Z0-9À-ÿ_])";
-  const boundRight = "(?![a-zA-Z0-9À-ÿ_])";
+  const boundLeft = "(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])";
+  const boundRight = "(?![a-zA-Z0-9À-ÖØ-öø-ÿ_])";
 
-  const extractRegex = new RegExp(`${boundLeft}${varRegexStr}_(${unitRegexStr})${boundRight}`, 'g');
+  const extractRegex = new RegExp(`${boundLeft}(${varRegexStr})_(${unitRegexStr})${boundRight}`, 'g');
   const unitMatches = [...rhs.matchAll(extractRegex)];
 
   if (unitMatches.length === 0) return t;
 
-  const suffixes = new Set(unitMatches.map(m => m[1]));
+  // Si un des tokens trouvés correspond à un nom réel de variable/constante (ex: v_x, v_x^2, U_R),
+  // ce n'est pas un suffixe d'unité : ne pas muter la formule.
+  if (knownSymbols && knownSymbols.size > 0) {
+    const matchesKnownSymbol = unitMatches.some(m => {
+      const fullToken = m[0];
+      const baseToken = fullToken.split(/[\^\/]/)[0];
+      return knownSymbols.has(fullToken) || knownSymbols.has(baseToken);
+    });
+    if (matchesKnownSymbol) return t;
+  }
+
+  const suffixes = new Set(unitMatches.map(m => m[2]));
   if (suffixes.size !== 1) return t;
   const unit = [...suffixes][0];
 
@@ -44,274 +62,571 @@ export function moveUnitSuffixToLHS(line) {
 }
 
 /**
- * Génère le contenu pour un fichier au format Regressi (.rw3).
+ * Génère le contenu pour un fichier au format Regressi (.rw3) à partir de l'état de Grapher.
+ * Exporte toutes les données numériques du tableur (GENRE VAR = 0) et le graphique affiché.
  * @param {object} app
  * @returns {string}
  */
 export function generateRW3(app) {
-  const rawCurves = app.data.curves.filter(c => c.type !== 'calculation');
+  const curves = Array.isArray(app?.data?.curves) ? app.data.curves : [];
+  const graphX = app?.grapher?.currentXCurve || null;
 
-  const rawNames = rawCurves.map(c => removeAccents(c.title));
-  const rawUnits = rawCurves.map(c => removeAccents(c.unit));
-
-  let output = "EVARISTE REGRESSI WINDOWS 1.0\n";
-
-  output += `£${rawNames.length} NOM VAR\n`;
-  output += rawNames.join('\n') + '\n';
-
-  output += `£${rawUnits.length} UNITE VAR\n`;
-  output += rawUnits.join('\n') + '\n';
-
-  output += "£1 PAGE COMMENT\n\n";
-
-  const numRows = rawCurves.reduce((max, curve) => Math.max(max, curve.length), 0);
-  const dataRows = [];
-
-  for (let i = 0; i < numRows; i++) {
-    const row = rawCurves.map(curve => {
-      const cell = curve[i];
-      return (cell === null || cell === undefined) ? '' : String(cell).replace('.', ',');
-    });
-    dataRows.push(row.join('\t'));
-  }
-
-  output += `&${numRows} VALEUR VAR\n`;
-  output += dataRows.join('\n');
-
-  const calculationsText = removeAccents(app.editor.getValue());
-  if (calculationsText) {
-    const memoLines = calculationsText.split('\n').map(line => {
-      const trimmedLine = line.trim();
-
-      if (!trimmedLine) {
-        return null;
-      }
-
-      if (trimmedLine.startsWith('//') || trimmedLine.startsWith('#')) {
-        return "'" + trimmedLine.substring(trimmedLine.startsWith('//') ? 2 : 1).trim();
-      }
-
-      if (trimmedLine.includes('=')) {
-        const parts = trimmedLine.split('=');
-        const leftPart = parts[0].trim();
-        const expression = parts.slice(1).join('=').trim();
-
-        const lastUnderscoreIndex = leftPart.lastIndexOf('_');
-
-        if (lastUnderscoreIndex > 0 && lastUnderscoreIndex < leftPart.length - 1) {
-          const variableName = leftPart.substring(0, lastUnderscoreIndex);
-          if (/^[a-zA-Z]/.test(variableName)) {
-            return `${variableName} = ${expression}`;
-          }
-        }
-
-        return trimmedLine;
-      }
-
-      return trimmedLine;
-    }).filter(Boolean);
-
-    if (memoLines.length > 0) {
-      output += `\n£${memoLines.length} MEMO GRANDEURS\n`;
-      output += memoLines.join('\n');
+  let graphY = null;
+  const chartSeries = app?.grapher?.chart?.series;
+  if (Array.isArray(chartSeries) && chartSeries.length > 0) {
+    const visible = chartSeries
+      .filter(s => s && s.visible !== false && !s.options?.id?.startsWith('model-') && s.name !== graphX)
+      .map(s => s.name);
+    if (visible.length > 0) {
+      graphY = visible;
     }
   }
 
-  return output;
+  const angleUnit = app?.calculation?.angleUnit === 'deg' ? 'deg' : 'rad';
+
+  return buildRW3Text({
+    series: curves,
+    rowMustBeComplete: false,
+    title: 'Export PhyWeb Grapher',
+    graphX,
+    graphY,
+    angleUnit
+  });
 }
 
 /**
- * Décode et analyse le contenu binaire d'un fichier .rw3.
- * @param {ArrayBuffer} buf
- * @returns {{ tsvOutput: string, finalText: string, graphX: string[], graphY: string[], nameMap: object }}
+ * Parse une valeur numérique issue d'un bloc VALEUR VAR ou VALEUR CONST de Regressi.
+ * Gère les virgules françaises, notations scientifiques, cellules vides, "NaN" et
+ * la sentinelle historique 1e-26 utilisée par d'anciennes versions de Regressi.
+ * @param {string} raw
+ * @returns {number|null}
+ */
+function parseRW3Number(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s || /^(nan|inf|-inf|\+inf|\?|-+|--+)$/i.test(s)) return null;
+  const normalized = s.replace(',', '.');
+  const num = Number(normalized);
+  if (!Number.isFinite(num)) return null;
+  // Sentinelle historique de Regressi pour NaN (regutil.pas : readLnNombreWin)
+  if (num === 1e-26) return null;
+  return num;
+}
+
+/**
+ * Découpe une ligne du bloc VALEUR VAR sans décaler les colonnes en présence de cellules vides.
+ * @param {string} rawLine
+ * @returns {(number|null)[]}
+ */
+function parseRW3DataRow(rawLine) {
+  const line = String(rawLine ?? '').replace(/\r$/, '');
+  if (line.includes('\t')) {
+    // Séparateur tabulation : préserve les cellules vides en début, milieu et fin de ligne
+    const parts = line.split('\t');
+    // Retire un éventuel champ vide final causé par une tabulation de fin de ligne uniquement si vide
+    return parts.map(parseRW3Number);
+  }
+  const trimmed = line.trim();
+  if (!trimmed) return [];
+  return trimmed.split(/\s+/).map(parseRW3Number);
+}
+
+/**
+ * Normalise une ligne du bloc MEMO GRANDEURS de Regressi vers la syntaxe PhyWeb.
+ * @param {string} rawLine
+ * @param {Set<string>} knownOrigSymbols
+ * @returns {string}
+ */
+function normalizeRW3MemoLine(rawLine, knownOrigSymbols) {
+  const line = String(rawLine ?? '').replace(/\r$/, '');
+  const trimmed = line.trim();
+  if (!trimmed) return '';
+
+  // Commentaire plein (Regressi accepte ' et ; en début de ligne)
+  if (trimmed.startsWith("'") || trimmed.startsWith('#') || trimmed.startsWith('//')) {
+    return line;
+  }
+  if (trimmed.startsWith(';')) {
+    return "'" + trimmed.slice(1);
+  }
+
+  // Isoler commentaire inline : gère aussi ' collé sans espace dans Regressi (hors chaînes "...")
+  let codePart = line;
+  let commentPart = '';
+  let inQuotes = false;
+  for (let idx = 0; idx < line.length; idx++) {
+    const ch = line[idx];
+    if (inQuotes) {
+      if (ch === '"' && line[idx - 1] !== '\\') inQuotes = false;
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+      continue;
+    }
+    if (ch === '#' || (ch === '/' && line[idx + 1] === '/') || ch === "'") {
+      codePart = line.slice(0, idx);
+      commentPart = line.slice(idx);
+      break;
+    }
+  }
+
+  if (commentPart && !codePart.endsWith(' ') && commentPart.startsWith("'")) {
+    commentPart = ' ' + commentPart;
+  }
+
+  // Normalisation de l'affectation Pascal ':=' -> '='
+  let normalizedCode = codePart.replace(/:=/g, '=');
+
+  // Normalisation des opérateurs et dérivées Regressi dans le membre de droite
+  const eqIdx = normalizedCode.indexOf('=');
+  if (eqIdx !== -1) {
+    const lhs = normalizedCode.slice(0, eqIdx);
+    let rhs = normalizedCode.slice(eqIdx + 1);
+
+    // Puissance ** -> ^
+    rhs = rhs.replace(/\*\*/g, '^');
+
+    // Notation différentielle d(y)/d(x) -> diff(y, x)
+    rhs = rhs.replace(
+      /(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])d\s*\(\s*([^()]+?)\s*\)\s*\/\s*d\s*\(\s*([^()]+?)\s*\)/g,
+      'diff($1, $2)'
+    );
+
+    // Dérivée seconde diff(y, x, 2) / deriv(y, x, 2) / deriv2(y, x) -> diff(diff(y, x), x)
+    rhs = rhs.replace(
+      /(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])(?:diff|deriv|derivee|dérivée)\s*\(\s*([^(),;]+?)\s*[,;]\s*([^(),;]+?)\s*[,;]\s*2\s*\)/gi,
+      'diff(diff($1, $2), $2)'
+    );
+    rhs = rhs.replace(
+      /(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])deriv2\s*\(\s*([^(),;]+?)\s*[,;]\s*([^(),;]+?)\s*\)/gi,
+      'diff(diff($1, $2), $2)'
+    );
+
+    normalizedCode = `${lhs}=${rhs}`;
+    normalizedCode = moveUnitSuffixToLHS(normalizedCode, knownOrigSymbols);
+  }
+
+  return `${normalizedCode.trimEnd()}${commentPart}`;
+}
+
+/**
+ * Réinjecte l'unité issue de UNITE VAR / UNITE CONST sur une ligne de formule "var = expr"
+ * si aucune unité explicite (_unité) n'est présente sur le membre de gauche.
+ * @param {string} line
+ * @param {Map<string, string>} unitByCleanName
+ * @returns {{ line: string, definedVar: string|null }}
+ */
+function injectMissingUnitAndExtractLHS(line, unitByCleanName) {
+  const { code, comment } = splitCodeAndComment(line);
+  if (!code || !code.trim()) {
+    return { line, definedVar: null };
+  }
+
+  const eqIdx = code.indexOf('=');
+  if (eqIdx === -1) {
+    return { line, definedVar: null };
+  }
+
+  const rawLhs = code.slice(0, eqIdx);
+  const rawRhs = code.slice(eqIdx + 1);
+  const trimmedLhs = rawLhs.trim();
+  const underscoreIdx = trimmedLhs.indexOf('_');
+
+  if (underscoreIdx !== -1) {
+    const varName = trimmedLhs.slice(0, underscoreIdx).trim();
+    return { line, definedVar: varName || null };
+  }
+
+  const varName = trimmedLhs;
+  const knownUnit = unitByCleanName.get(varName);
+  if (knownUnit) {
+    const leadingMatch = rawLhs.match(/^(\s*)/);
+    const trailingMatch = rawLhs.match(/(\s*)$/);
+    const leading = leadingMatch ? leadingMatch[1] : '';
+    const trailing = trailingMatch ? trailingMatch[1] : '';
+    const updated = `${leading}${varName}_${knownUnit}${trailing}=${rawRhs}${comment}`;
+    return { line: updated, definedVar: varName };
+  }
+
+  return { line, definedVar: varName || null };
+}
+
+/**
+ * Décode et analyse le contenu binaire d'un fichier .rw3 avec une machine à états
+ * garantissant l'absence de boucle infinie, la gestion multi-pages, l'isolation de GRAPHE VAR,
+ * la table de caractères propriétaire Regressi et la conservation des unités.
+ *
+ * @param {ArrayBuffer | Uint8Array | string} buf
+ * @returns {{
+ *   columns: Array<{ title: string, unit: string, values: (number|null)[] }>,
+ *   finalText: string,
+ *   graphX: string[],
+ *   graphY: string[],
+ *   rawGraphX: string[],
+ *   rawGraphY: string[],
+ *   nameMap: Record<string, string>,
+ *   angleUnit: 'rad' | 'deg',
+ *   pages: Array<{
+ *     index: number,
+ *     comment: string,
+ *     rowCount: number,
+ *     constSummary: string[],
+ *     columns: Array<{ title: string, unit: string, values: (number|null)[] }>,
+ *     finalText: string
+ *   }>,
+ *   warnings: {
+ *     hasModels: boolean,
+ *     hasPython: boolean,
+ *     hasUncertainties: boolean,
+ *     truncatedColumns: boolean,
+ *     pageCount: number
+ *   },
+ *   tsvOutput: string
+ * }}
  */
 export function parseRW3Buffer(buf) {
-  const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
-  const needsCp1252 = utf8Text.includes('\uFFFD') || /Â£/.test(utf8Text);
-
-  const data = needsCp1252
-    ? new TextDecoder('windows-1252', { fatal: false }).decode(buf)
-    : utf8Text;
-
+  const data = decodeRW3Buffer(buf);
   const lines = data.split(/\r?\n/);
 
   const names = [];
   const units = [];
-  const genres = []; // 0 = mesurée, 1 = calculée
-  const rows = [];
+  const genres = []; // TgenreCalcul : 0 = expérimentale, 1 = fonction, 2 = dérivée, etc.
 
   const constNames = [];
   const constUnits = [];
-  const constRawValues = [];
+  const constGenres = [];
 
   const memoLines = [];
 
-  const graphX = [];
-  const graphY = [];
+  const rawGraphX = [];
+  const rawGraphY = [];
+  let capturedGraphX = false;
+  let capturedGraphY = false;
 
-  let i = 0;
-  let loadedVarValues = false;
-  let hasWarnedTruncation = false;
-
-  const readBlock = (key, target, parser = s => s.trim()) => {
-    const line = lines[i]?.trim() ?? '';
-    const m = line.match(new RegExp(String.raw`(\d+)\s+${key}\b`, 'i'));
-    if (!m) return false;
-    const count = parseInt(m[1], 10) || 0;
-    i++;
-    for (let j = 0; j < count && i < lines.length; j++, i++) target.push(parser(lines[i]));
-    return true;
+  let angleUnit = 'rad';
+  const warnings = {
+    hasModels: false,
+    hasPython: false,
+    hasUncertainties: false,
+    truncatedColumns: false,
+    pageCount: 0
   };
 
+  /** @type {Array<{ comment: string, rawRows: (number|null)[][], constRawValues: string[] }>} */
+  const rawPages = [];
+  let currentPage = null;
+
+  const ensureCurrentPage = () => {
+    if (!currentPage) {
+      currentPage = { comment: '', rawRows: [], constRawValues: [] };
+      rawPages.push(currentPage);
+    }
+    return currentPage;
+  };
+
+  // Machine à états de section pour éviter que GRAPHE CONST / STATISTIQUE / FOURIER ne polluent GRAPHE VAR
+  let section = 'HEADER'; // 'HEADER' | 'GRAPHE_VAR' | 'GRAPHE_OTHER' | 'PAGE'
+  let seenGrapheVar = false;
+
+  let i = 0;
   while (i < lines.length) {
-    const line = lines[i]?.trim() ?? '';
+    const rawLine = lines[i];
+    const line = rawLine.trim();
 
-    if (/NOM VAR/i.test(line)) { readBlock('NOM VAR', names); continue; }
-    if (/GENRE VAR/i.test(line)) { readBlock('GENRE VAR', genres, s => parseInt(String(s).trim(), 10) || 0); continue; }
-    if (/UNITE VAR/i.test(line)) { readBlock('UNITE VAR', units, s => String(s).trim()); continue; }
+    // 1. Bloc document de niveau '£' : £<count> <KEYWORD>
+    const docMatch = line.match(/^£\s*(\d+)\s+(.+)$/);
+    if (docMatch) {
+      const count = parseInt(docMatch[1], 10) || 0;
+      const key = docMatch[2].trim().toUpperCase();
+      const bodyStart = i + 1;
+      const bodyEnd = Math.min(bodyStart + count, lines.length);
+      const blockLines = lines.slice(bodyStart, bodyEnd);
+      i = bodyEnd; // Progression garantie
 
-    if (/MEMO GRANDEURS/i.test(line)) {
-      readBlock('MEMO GRANDEURS', memoLines, s => String(s).replace(/\r$/, ''));
-      continue;
-    }
-
-    if (/NOM CONST/i.test(line)) { readBlock('NOM CONST', constNames, s => String(s).trim()); continue; }
-    if (/UNITE CONST/i.test(line)) { readBlock('UNITE CONST', constUnits, s => String(s).trim()); continue; }
-
-    if (/^£\s*0\s+GRAPHE\s+VAR\b/i.test(line)) { i++; continue; }
-    let mX = line.match(/&\s*(\d+)\s+X\b/i);
-    if (mX) {
-      const n = parseInt(mX[1], 10) || 0; i++;
-      for (let j = 0; j < n && i < lines.length; j++, i++)
-        graphX.push(String(lines[i]).trim());
-      continue;
-    }
-    let mY = line.match(/&\s*(\d+)\s+Y\b/i);
-    if (mY) {
-      const n = parseInt(mY[1], 10) || 0; i++;
-      for (let j = 0; j < n && i < lines.length; j++, i++)
-        graphY.push(String(lines[i]).trim());
-      continue;
-    }
-
-    const mConst = line.match(/&\s*(\d+)\s+VALEUR CONST/i);
-    if (mConst) {
-      const n = parseInt(mConst[1], 10) || 0;
-      i++;
-      for (let j = 0; j < n && i < lines.length; j++, i++) {
-        const raw = String(lines[i]).trim();
-        constRawValues.push(String(raw));
-      }
-      continue;
-    }
-
-    const mVal = line.match(/&\s*(\d+)\s+VALEUR VAR/i);
-    if (mVal) {
-      const n = parseInt(mVal[1], 10) || 0;
-      i++;
-
-      if (!loadedVarValues) {
-        const measuredIdx = genres.length === names.length
-          ? genres.map((g, idx) => (g === 0 ? idx : -1)).filter(idx => idx !== -1)
-          : names.map((_, idx) => idx);
-        const mCount = measuredIdx.length;
-
-        let count = 0;
-        while (i < lines.length && count < n) {
-          const val = lines[i].trim();
-          if (val) {
-            const cols = val.split(/\s+/).map(s => {
-              const num = Number.parseFloat(String(s).replace(',', '.'));
-              return Number.isFinite(num) ? num : null;
-            });
-
-            while (cols.length < mCount) {
-              cols.push(null);
-            }
-
-            if (cols.length > mCount) {
-              if (!hasWarnedTruncation) {
-                console.warn("Des colonnes excédentaires ont été ignorées car il manque des en-têtes.");
-                showToast("Certaines colonnes de données ont été ignorées (aucun en-tête correspondant).", "is-warning");
-                hasWarnedTruncation = true;
-              }
-            }
-
-            rows.push(cols.slice(0, mCount));
-          } else {
-            rows.push(Array(mCount).fill(null));
-          }
-          i++;
-          count++;
+      if (/^NOM\s+VAR\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) names.push(l.trim());
+      } else if (/^GENRE\s+VAR\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) genres.push(parseInt(l.trim(), 10) || 0);
+      } else if (/^UNITE\s+VAR\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) units.push(l.trim());
+      } else if (/^NOM\s+CONST\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) constNames.push(l.trim());
+      } else if (/^GENRE\s+CONST\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) constGenres.push(parseInt(l.trim(), 10) || 0);
+      } else if (/^UNITE\s+CONST\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) constUnits.push(l.trim());
+      } else if (/^MEMO\s+GRANDEURS\b/.test(key)) {
+        section = 'HEADER';
+        for (const l of blockLines) memoLines.push(l.replace(/\r$/, ''));
+      } else if (/^MEMO\s+PYTHON\b/.test(key)) {
+        section = 'HEADER';
+        if (blockLines.some(l => l.trim().length > 0)) warnings.hasPython = true;
+      } else if (/^(?:MODELISATION|MODELEGLB)\b/.test(key)) {
+        section = 'HEADER';
+        if (blockLines.some(l => l.trim().length > 0)) warnings.hasModels = true;
+      } else if (/^INCERTITUDE\b/.test(key)) {
+        section = 'HEADER';
+        if (blockLines.some(l => l.trim().length > 0)) warnings.hasUncertainties = true;
+      } else if (/^TRIGO\b/.test(key)) {
+        section = 'HEADER';
+        const val = (blockLines[0] ?? '').trim();
+        angleUnit = val && val !== '0' ? 'deg' : 'rad';
+      } else if (/^GRAPHE\s+VAR\b/.test(key)) {
+        if (!seenGrapheVar) {
+          seenGrapheVar = true;
+          section = 'GRAPHE_VAR';
+        } else {
+          section = 'GRAPHE_OTHER';
         }
-
-        loadedVarValues = true;
-      } else {
-        i += n;
+      } else if (/^(?:GRAPHE\s+CONST|FOURIER|STATISTIQUE|EULER|FENETRETXT)\b/.test(key)) {
+        section = 'GRAPHE_OTHER';
+      } else if (/^PAGE\b/.test(key)) {
+        section = 'PAGE';
+        currentPage = {
+          comment: blockLines.map(l => l.trim()).filter(Boolean).join(' '),
+          rawRows: [],
+          constRawValues: []
+        };
+        rawPages.push(currentPage);
       }
       continue;
     }
 
+    // 2. Sous-bloc de niveau '&' : &<count> <KEYWORD>
+    const subMatch = line.match(/^&\s*(\d+)\s+(.+)$/);
+    if (subMatch) {
+      const count = parseInt(subMatch[1], 10) || 0;
+      const key = subMatch[2].trim().toUpperCase();
+      const bodyStart = i + 1;
+      const bodyEnd = Math.min(bodyStart + count, lines.length);
+      const blockLines = lines.slice(bodyStart, bodyEnd);
+      i = bodyEnd; // Progression garantie
+
+      if (/^X\b/.test(key)) {
+        // Capture uniquement le premier bloc X de GRAPHE VAR (ou d'un fichier minimal sans GRAPHE VAR)
+        if (!capturedGraphX && section !== 'GRAPHE_OTHER') {
+          for (const l of blockLines) {
+            const trimmed = l.trim();
+            if (trimmed) rawGraphX.push(trimmed);
+          }
+          capturedGraphX = true;
+        }
+      } else if (/^Y\b/.test(key)) {
+        if (!capturedGraphY && section !== 'GRAPHE_OTHER') {
+          for (const l of blockLines) {
+            const trimmed = l.trim();
+            if (trimmed) rawGraphY.push(trimmed);
+          }
+          capturedGraphY = true;
+        }
+      } else if (/^VALEUR\s+VAR\b/.test(key)) {
+        const page = ensureCurrentPage();
+        for (const l of blockLines) {
+          page.rawRows.push(parseRW3DataRow(l));
+        }
+      } else if (/^VALEUR\s+CONST\b/.test(key)) {
+        const page = ensureCurrentPage();
+        for (const l of blockLines) {
+          page.constRawValues.push(l.trim());
+        }
+      } else if (/^VALEUR\s+PYTHON\b/.test(key)) {
+        if (blockLines.length > 0) warnings.hasPython = true;
+      } else if (/^MODELEPAGE\b/.test(key)) {
+        if (blockLines.some(l => l.trim().length > 0)) warnings.hasModels = true;
+      } else if (/^INCERT\s+VAR\b/.test(key)) {
+        if (blockLines.length > 0) warnings.hasUncertainties = true;
+      }
+      continue;
+    }
+
+    // Autre ligne (ex: en-tête "EVARISTE REGRESSI WINDOWS 1.0", ligne vide) : avancer strictement
     i++;
   }
 
-  if (names.length === 0) throw new Error('Aucun bloc NOM VAR trouvé dans le fichier. Fichier invalide.');
+  if (names.length === 0) {
+    throw new Error('Aucun bloc NOM VAR trouvé dans le fichier. Fichier invalide.');
+  }
 
-  const measuredIdx = genres.length === names.length
+  // Déterminer les indices des variables mesurées (GENRE VAR === 0)
+  let measuredIdx = genres.length === names.length
     ? genres.map((g, idx) => (g === 0 ? idx : -1)).filter(idx => idx !== -1)
     : names.map((_, idx) => idx);
+
+  // Cas EXAO tiers : si VALEUR VAR contient exactement names.length colonnes sur la page 1
+  // et qu'il n'y a aucune formule dans MEMO GRANDEURS, conserver toutes les colonnes
+  const hasNonCommentMemo = memoLines.some(l => {
+    const t = l.trim();
+    return t && !t.startsWith("'") && !t.startsWith(';') && !t.startsWith('#') && !t.startsWith('//') && t.includes('=');
+  });
+  const firstPageNonEmptyRow = rawPages[0]?.rawRows?.find(r => r.length > 0);
+  if (
+    !hasNonCommentMemo &&
+    measuredIdx.length < names.length &&
+    firstPageNonEmptyRow &&
+    firstPageNonEmptyRow.length === names.length
+  ) {
+    measuredIdx = names.map((_, idx) => idx);
+  }
 
   if (measuredIdx.length === 0) {
     throw new Error('Aucune variable mesurée trouvée dans le fichier. Fichier invalide.');
   }
 
+  // Sanitisation unique des symboles (variables + constantes)
   const existingSymbols = new Set();
   const nameMap = {};
+  const knownOrigSymbols = new Set([...names, ...constNames].filter(Boolean));
 
-  const cleanNames = names.map(name => {
-    const newName = sanitizeSymbol(name, existingSymbols);
-    if (name !== newName) nameMap[name] = newName;
-    return newName;
+  const cleanNames = names.map(origName => {
+    const clean = sanitizeSymbol(origName, existingSymbols);
+    if (origName !== clean) nameMap[origName] = clean;
+    return clean;
   });
 
-  const cleanConstNames = constNames.map(name => {
-    const newName = sanitizeSymbol(name, existingSymbols);
-    if (name !== newName) nameMap[name] = newName;
-    return newName;
+  // Filtrer les constantes expérimentales (GENRE CONST === 0 si présent)
+  const expConstIdx = constGenres.length === constNames.length
+    ? constGenres.map((g, idx) => (g === 0 ? idx : -1)).filter(idx => idx !== -1)
+    : constNames.map((_, idx) => idx);
+
+  const cleanConstNames = expConstIdx.map(idx => {
+    const origName = constNames[idx];
+    const clean = sanitizeSymbol(origName, existingSymbols);
+    if (origName !== clean) nameMap[origName] = clean;
+    return clean;
   });
+  const expConstUnits = expConstIdx.map(idx => sanitizeUnit(constUnits[idx]));
 
-  const headerNames = measuredIdx.map(idx => cleanNames[idx]);
-  const headerUnits = (units.length ? measuredIdx.map(idx => sanitizeUnit(units[idx])) : measuredIdx.map(() => ''));
-
-  let output = '';
-  output += headerNames.join('\t') + '\n';
-  output += headerUnits.join('\t') + '\n';
-  for (const r of rows) output += r.join('\t') + '\n';
-
-  const paramLines = [];
-  if (cleanConstNames.length) {
-    const n = Math.max(cleanConstNames.length, constUnits.length, constRawValues.length);
-    for (let k = 0; k < n; k++) {
-      const name = (cleanConstNames[k] || '').trim();
-      const unit = sanitizeUnit(constUnits[k]);
-      const rawVal = String(constRawValues[k] ?? '').trim();
-      if (!name || !rawVal) continue;
-      const lhs = unit ? `${name}_${unit}` : name;
-      paramLines.push(`${lhs} = ${rawVal}`);
+  // Table des unités pour TOUTES les variables (y compris calculées GENRE !== 0) et constantes
+  const unitByCleanName = new Map();
+  for (let idx = 0; idx < cleanNames.length; idx++) {
+    const u = sanitizeUnit(units[idx]);
+    if (u) unitByCleanName.set(cleanNames[idx], u);
+  }
+  for (let k = 0; k < cleanConstNames.length; k++) {
+    const u = expConstUnits[k];
+    if (u && !unitByCleanName.has(cleanConstNames[k])) {
+      unitByCleanName.set(cleanConstNames[k], u);
     }
   }
 
-  const normalizedMemoLines = memoLines.map(moveUnitSuffixToLHS);
-  const memoText = normalizedMemoLines.length ? normalizedMemoLines.join('\n') : '';
-  const paramsText = paramLines.length ? paramLines.join('\n') : '';
-  let finalText = memoText && paramsText ? `${paramsText}\n\n${memoText}` : (memoText || paramsText);
-  finalText = updateFormulasReferences(finalText, nameMap);
+  // Pré-traiter les lignes MEMO GRANDEURS une seule fois (partagées entre toutes les pages)
+  const normalizedMemoRaw = memoLines
+    .map(l => normalizeRW3MemoLine(l, knownOrigSymbols))
+    .join('\n');
+  const remappedMemo = updateFormulasReferences(normalizedMemoRaw, nameMap);
+
+  const memoDefinedVars = new Set();
+  const finalMemoLines = remappedMemo
+    ? remappedMemo.split('\n').map(line => {
+        const { line: withUnit, definedVar } = injectMissingUnitAndExtractLHS(line, unitByCleanName);
+        if (definedVar) memoDefinedVars.add(definedVar);
+        return withUnit;
+      })
+    : [];
+  const memoText = finalMemoLines.join('\n').trim();
+
+  // S'assurer qu'il y a au moins une page (cas d'un fichier modèle vide sans bloc VALEUR VAR)
+  if (rawPages.length === 0) {
+    rawPages.push({ comment: '', rawRows: [], constRawValues: [] });
+  }
+
+  const mCount = measuredIdx.length;
+  const headerNames = measuredIdx.map(idx => cleanNames[idx]);
+  const headerUnits = measuredIdx.map(idx => sanitizeUnit(units[idx]));
+
+  // Construire les données structurées de chaque page
+  const pages = rawPages.map((rawPage, pageIndex) => {
+    const colValues = headerNames.map(() => []);
+
+    for (const rawRow of rawPage.rawRows) {
+      if (rawRow.length > mCount) {
+        // Ne signale une troncature que si une valeur non nulle est réellement ignorée (ignore une tabulation finale)
+        for (let extra = mCount; extra < rawRow.length; extra++) {
+          if (rawRow[extra] !== null) {
+            warnings.truncatedColumns = true;
+            break;
+          }
+        }
+      }
+      for (let c = 0; c < mCount; c++) {
+        colValues[c].push(c < rawRow.length ? rawRow[c] : null);
+      }
+    }
+
+    const columns = headerNames.map((title, c) => ({
+      title,
+      unit: headerUnits[c] || '',
+      values: colValues[c]
+    }));
+
+    // Constantes de cette page, dédupliquées vis-à-vis de MEMO GRANDEURS
+    const paramLines = [];
+    const constSummary = [];
+    const constCount = Math.min(cleanConstNames.length, rawPage.constRawValues.length);
+    for (let k = 0; k < constCount; k++) {
+      const name = cleanConstNames[k];
+      const unit = expConstUnits[k] || '';
+      const rawVal = String(rawPage.constRawValues[k] ?? '').trim();
+      if (!name || !rawVal) continue;
+
+      const parsedConst = parseRW3Number(rawVal);
+      if (parsedConst === null) continue;
+
+      const displayVal = String(parsedConst);
+      constSummary.push(unit ? `${name} = ${displayVal} ${unit}` : `${name} = ${displayVal}`);
+
+      // Ne pas dupliquer si déjà définie dans MEMO GRANDEURS (évite l'erreur de double définition)
+      if (memoDefinedVars.has(name)) continue;
+
+      const lhs = unit ? `${name}_${unit}` : name;
+      paramLines.push(`${lhs} = ${displayVal}`);
+    }
+
+    const paramsText = paramLines.join('\n');
+    const finalText = memoText && paramsText
+      ? `${paramsText}\n\n${memoText}`
+      : (memoText || paramsText);
+
+    return {
+      index: pageIndex,
+      comment: rawPage.comment,
+      rowCount: rawPage.rawRows.length,
+      constSummary,
+      columns,
+      finalText
+    };
+  });
+
+  warnings.pageCount = pages.length;
+
+  const firstPage = pages[0];
+  const graphX = rawGraphX.map(t => nameMap[t] || t);
+  const graphY = rawGraphY.map(t => nameMap[t] || t);
+
+  // Conserve tsvOutput pour compatibilité avec les appels existants
+  let tsv = `${headerNames.join('\t')}\n${headerUnits.join('\t')}\n`;
+  for (let r = 0; r < firstPage.rowCount; r++) {
+    tsv += firstPage.columns.map(col => (col.values[r] === null ? '' : col.values[r])).join('\t') + '\n';
+  }
 
   return {
-    tsvOutput: output.trim(),
-    finalText,
+    columns: firstPage.columns,
+    finalText: firstPage.finalText,
     graphX,
     graphY,
-    nameMap
+    rawGraphX,
+    rawGraphY,
+    nameMap,
+    angleUnit,
+    pages,
+    warnings,
+    tsvOutput: tsv.trimEnd()
   };
 }

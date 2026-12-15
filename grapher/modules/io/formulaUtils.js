@@ -1,17 +1,43 @@
 import SymbolValidator from '../symbolValidator.js';
 
+const GREEK_TRANSLITERATION = {
+  'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'ε': 'epsilon',
+  'ζ': 'zeta', 'η': 'eta', 'θ': 'theta', 'ι': 'iota', 'κ': 'kappa',
+  'λ': 'lambda', 'μ': 'mu', 'µ': 'mu', 'ν': 'nu', 'ξ': 'xi',
+  'ο': 'omicron', 'π': 'pi', 'ρ': 'rho', 'σ': 'sigma', 'τ': 'tau',
+  'υ': 'upsilon', 'φ': 'phi', 'χ': 'chi', 'ψ': 'psi', 'ω': 'omega',
+  'Α': 'Alpha', 'Β': 'Beta', 'Γ': 'Gamma', 'Δ': 'Delta', 'Ε': 'Epsilon',
+  'Ζ': 'Zeta', 'Η': 'Eta', 'Θ': 'Theta', 'Ι': 'Iota', 'Κ': 'Kappa',
+  'Λ': 'Lambda', 'Μ': 'Mu', 'Ν': 'Nu', 'Ξ': 'Xi', 'Ο': 'Omicron',
+  'Π': 'Pi', 'Ρ': 'Rho', 'Σ': 'Sigma', 'Τ': 'Tau', 'Υ': 'Upsilon',
+  'Φ': 'Phi', 'Χ': 'Chi', 'Ψ': 'Psi', 'Ω': 'Omega', '\u2126': 'Omega'
+};
+
 /**
- * Nettoie un symbole pour respecter : /^[a-zA-ZÀ-ÿ][a-zA-Z0-9À-ÿ]*$/
- * et le passe en CamelCase si besoin.
+ * Translittère les lettres grecques en noms latins lisibles (ex: θ -> theta, σ -> sigma, Δt -> Deltat).
+ * @param {string} str
+ * @returns {string}
+ */
+export function transliterateGreek(str) {
+  if (!str) return '';
+  return String(str).replace(/[α-ωΑ-Ωµ\u2126]/g, ch => GREEK_TRANSLITERATION[ch] || ch);
+}
+
+/**
+ * Nettoie un symbole pour respecter : /^[a-zA-ZÀ-ÖØ-öø-ÿ][a-zA-Z0-9À-ÖØ-öø-ÿ]*$/
+ * en translittérant les lettres grecques et en passant en CamelCase si besoin.
  */
 export function sanitizeSymbol(str, existingSymbols) {
   if (!str) return "var";
 
-  // 1. Transforme les espaces, tirets et underscores en CamelCase
-  let s = str.trim().replace(/[-_\s]+(.)?/g, (match, c) => c ? c.toUpperCase() : '');
+  // 0. Translittère les lettres grecques (θ -> theta, σ -> sigma, Δ -> Delta...)
+  let s = transliterateGreek(str.trim());
 
-  // 2. Ne garde que les lettres (avec accents) et les chiffres
-  s = s.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '');
+  // 1. Transforme les espaces, tirets et underscores en CamelCase
+  s = s.replace(/[-_\s]+(.)?/g, (match, c) => c ? c.toUpperCase() : '');
+
+  // 2. Ne garde que les lettres (avec accents, hors × et ÷) et les chiffres
+  s = s.replace(/[^a-zA-ZÀ-ÖØ-öø-ÿ0-9]/g, '');
 
   // 3. S'assure que ça commence par une lettre
   if (/^[0-9]/.test(s) || s === "") {
@@ -154,28 +180,46 @@ export function updateFormulasReferences(text, nameMap) {
     const rawRhs = code.slice(eqIndex + 1);
 
     // Membre de gauche (LHS) : variable[_unité]
-    const underscoreIndex = rawLhs.indexOf('_');
-    let updatedLhs;
-    if (underscoreIndex !== -1) {
-      const varPart = rawLhs.slice(0, underscoreIndex);
-      const unitPart = rawLhs.slice(underscoreIndex);
-      const match = varPart.match(/^(\s*)(.*?)(\s*)$/);
-      const leading = match ? match[1] : '';
-      const varName = match ? match[2] : varPart;
-      const trailing = match ? match[3] : '';
-      const newVarName = Object.prototype.hasOwnProperty.call(nameMap, varName)
-        ? nameMap[varName]
-        : replaceVariablesInExpression(varName, nameMap);
-      updatedLhs = leading + newVarName + trailing + unitPart;
+    // Vérifie d'abord si le nom complet (ex: v_x) ou un préfixe exact avant '_' (ex: v_x_m/s)
+    // correspond à une clé renommée dans nameMap, afin de ne pas casser les variables indicées.
+    const lhsMatch = rawLhs.match(/^(\s*)(.*?)(\s*)$/);
+    const leading = lhsMatch ? lhsMatch[1] : '';
+    const trimmedLhs = lhsMatch ? lhsMatch[2] : rawLhs;
+    const trailing = lhsMatch ? lhsMatch[3] : '';
+
+    let updatedLhs = null;
+    if (Object.prototype.hasOwnProperty.call(nameMap, trimmedLhs)) {
+      updatedLhs = leading + nameMap[trimmedLhs] + trailing;
     } else {
-      const match = rawLhs.match(/^(\s*)(.*?)(\s*)$/);
-      const leading = match ? match[1] : '';
-      const varName = match ? match[2] : rawLhs;
-      const trailing = match ? match[3] : '';
-      const newVarName = Object.prototype.hasOwnProperty.call(nameMap, varName)
-        ? nameMap[varName]
-        : replaceVariablesInExpression(varName, nameMap);
-      updatedLhs = leading + newVarName + trailing;
+      const sortedKeys = Object.keys(nameMap)
+        .filter(k => k && k.includes('_'))
+        .sort((a, b) => b.length - a.length);
+      for (const oldKey of sortedKeys) {
+        if (trimmedLhs.startsWith(`${oldKey}_`)) {
+          const unitSuffix = trimmedLhs.slice(oldKey.length);
+          updatedLhs = leading + nameMap[oldKey] + unitSuffix + trailing;
+          break;
+        }
+      }
+    }
+
+    if (updatedLhs === null) {
+      const underscoreIndex = rawLhs.indexOf('_');
+      if (underscoreIndex !== -1) {
+        const varPart = rawLhs.slice(0, underscoreIndex);
+        const unitPart = rawLhs.slice(underscoreIndex);
+        const match = varPart.match(/^(\s*)(.*?)(\s*)$/);
+        const varLeading = match ? match[1] : '';
+        const varName = match ? match[2] : varPart;
+        const varTrailing = match ? match[3] : '';
+        const newVarName = Object.prototype.hasOwnProperty.call(nameMap, varName)
+          ? nameMap[varName]
+          : replaceVariablesInExpression(varName, nameMap);
+        updatedLhs = varLeading + newVarName + varTrailing + unitPart;
+      } else {
+        const newVarName = replaceVariablesInExpression(trimmedLhs, nameMap);
+        updatedLhs = leading + newVarName + trailing;
+      }
     }
 
     // Membre de droite (RHS) : expression mathématique
