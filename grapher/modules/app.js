@@ -221,6 +221,7 @@ export default class App {
     if (this.uiManager) {
       this.uiManager.exportCurveLabels = {};
     }
+    this.pendingRW3 = null;
   }
 
   deleteRow(startRow, amount) {

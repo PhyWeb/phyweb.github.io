@@ -39,7 +39,7 @@
 
  - tester sur une tablette (pwa)
 
- - améliorer compatibilité rw3
+ - retrait des tirets medians larges typés ia
 
  - tester si les pwa marchent et sont associés aux .pw
 

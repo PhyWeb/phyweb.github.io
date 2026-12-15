@@ -747,21 +747,33 @@ export default class SessionUI {
 
     // Masque temporairement le spinner de #new-file-modal pendant le choix
     this.ui.setModalLoading(false);
-    modal.classList.add('is-active');
+    const modalManager = this.ui.common?.modalManager;
+    if (typeof modalManager?.openModal === 'function') {
+      modalManager.openModal(modal);
+    } else {
+      modal.classList.add('is-active');
+    }
 
     return new Promise((resolve) => {
       let settled = false;
       const bg = modal.querySelector('.modal-background');
+      const useFallbackKeydown = !modalManager;
 
       const cleanup = (result) => {
         if (settled) return;
         settled = true;
-        modal.classList.remove('is-active');
+        if (typeof modalManager?.closeModal === 'function') {
+          modalManager.closeModal(modal);
+        } else {
+          modal.classList.remove('is-active');
+        }
         confirmBtn.removeEventListener('click', onConfirm);
         cancelBtn?.removeEventListener('click', onCancel);
         closeBtn?.removeEventListener('click', onCancel);
         bg?.removeEventListener('click', onCancel);
-        document.removeEventListener('keydown', onKeyDown);
+        if (useFallbackKeydown) {
+          document.removeEventListener('keydown', onKeyDown);
+        }
         resolve(result);
       };
 
@@ -772,6 +784,11 @@ export default class SessionUI {
           e.preventDefault();
           cleanup(null);
         } else if (e.key === 'Enter') {
+          const target = e.target || document.activeElement;
+          const tagName = target?.tagName ? String(target.tagName).toUpperCase() : '';
+          if (tagName === 'BUTTON' || target?.closest?.('button')) {
+            return;
+          }
           e.preventDefault();
           cleanup(selectedIndex);
         }
@@ -781,7 +798,9 @@ export default class SessionUI {
       cancelBtn?.addEventListener('click', onCancel);
       closeBtn?.addEventListener('click', onCancel);
       bg?.addEventListener('click', onCancel);
-      document.addEventListener('keydown', onKeyDown);
+      if (useFallbackKeydown) {
+        document.addEventListener('keydown', onKeyDown);
+      }
     });
   }
 
