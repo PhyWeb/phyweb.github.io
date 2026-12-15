@@ -667,14 +667,27 @@
           </button>
         </div>
         <div id="csv-options" class="is-hidden mb-4">
-          <label class="label is-small">Unités dans le fichier CSV :</label>
-          <div class="control">
-            <div class="select is-fullwidth is-small">
-              <select id="csv-unit-format-select">
-                <option value="parentheses" selected>Dans l'en-tête ex: t (s), x (m) (recommandé)</option>
-                <option value="row">Sur une 2e ligne (compatible Grapher)</option>
-                <option value="none">Sans unités (recommandé pour Python / scripts)</option>
-              </select>
+          <div class="field mb-2">
+            <label class="label is-small">Format CSV :</label>
+            <div class="control">
+              <div class="select is-fullwidth is-small">
+                <select id="csv-format-select">
+                  <option value="excel-fr" selected>Excel / Calc FR (séparateur « ; », virgule)</option>
+                  <option value="standard">Python / Standard (séparateur « , », point, sans BOM)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label is-small">Unités dans le fichier CSV :</label>
+            <div class="control">
+              <div class="select is-fullwidth is-small">
+                <select id="csv-unit-format-select">
+                  <option value="parentheses" selected>Dans l'en-tête ex: t (s), x (m) (recommandé)</option>
+                  <option value="row">Sur une 2e ligne ex: t / s</option>
+                  <option value="none">Sans unités (recommandé pour Python)</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>

@@ -10,7 +10,9 @@ import {
   isNumeric,
   isLineNumeric,
   generateCSV,
-  parseCSVFileToTSV
+  parseCSVFile,
+  parseCSVFileToTSV,
+  parseTabularText
 } from './io/csvCodec.js';
 import {
   generatePW,
@@ -54,15 +56,19 @@ export default class IOManager {
    */
   saveFile(fileName, format, options = {}) {
     let content = '';
-    const separator = ';';
     let mimeType = 'text/plain;charset=utf-8';
+    const downloadOptions = {};
 
     if (format === 'csv') {
       const unitFormat = options.unitFormat
         ?? (typeof document !== 'undefined' ? document.querySelector("#csv-unit-format-select")?.value : undefined)
         ?? 'row';
-      content = this.generateCSV(separator, unitFormat);
+      const profile = options.profile
+        ?? (typeof document !== 'undefined' ? document.querySelector("#csv-format-select")?.value : undefined)
+        ?? 'excel-fr';
+      content = this.generateCSV(options.delimiter, unitFormat, { profile });
       mimeType = 'text/csv;charset=utf-8';
+      downloadOptions.includeBOM = profile !== 'standard';
     } else if (format === 'rw3') {
       content = this.generateRW3();
       mimeType = 'text/plain;charset=windows-1252';
@@ -74,7 +80,7 @@ export default class IOManager {
       return;
     }
 
-    this.triggerDownload(content, fileName, mimeType);
+    this.triggerDownload(content, fileName, mimeType, downloadOptions);
   }
 
   /**
@@ -87,12 +93,13 @@ export default class IOManager {
 
   /**
    * Génère le contenu pour un fichier CSV.
-   * @param {string} separator - Le séparateur de colonnes.
+   * @param {string} [separator] - Le séparateur de colonnes (optionnel si options.profile est utilisé).
    * @param {'row'|'parentheses'|'none'} [unitFormat='row']
+   * @param {{ profile?: 'excel-fr'|'standard', decimalSeparator?: ','|'.', includeBOM?: boolean }} [options]
    * @returns {string}
    */
-  generateCSV(separator, unitFormat = 'row') {
-    return generateCSV(this.app.data, separator, unitFormat);
+  generateCSV(separator, unitFormat = 'row', options = {}) {
+    return generateCSV(this.app.data, separator, unitFormat, options);
   }
 
   /**
@@ -109,9 +116,9 @@ export default class IOManager {
    * @param {string} fileName - Le nom du fichier.
    * @param {string} [mimeType='text/plain;charset=utf-8'] - Le type MIME du fichier.
    */
-  triggerDownload(content, fileName, mimeType = 'text/plain;charset=utf-8') {
-    // Le BOM UTF-8 (\uFEFF) n'est nécessaire que pour les fichiers CSV afin qu'Excel sous Windows reconnaisse l'encodage UTF-8.
-    // Pour les fichiers JSON (.pw), le BOM est interdit par la RFC 8259 et cause des SyntaxError lors de JSON.parse.
+  triggerDownload(content, fileName, mimeType = 'text/plain;charset=utf-8', options = {}) {
+    // Le BOM UTF-8 (\uFEFF) est ajouté pour les fichiers CSV au profil Excel FR afin qu'Excel Windows reconnaisse l'UTF-8.
+    // Il est omis pour le profil Python / Standard (includeBOM: false) et pour les fichiers JSON (.pw, RFC 8259).
     // Pour les fichiers Regressi (.rw3), encodage binaire ANSI 1 octet + CRLF (table UnicodeVersRW3).
     const lowerName = fileName.toLowerCase();
     const isCsv = lowerName.endsWith('.csv');
@@ -120,7 +127,8 @@ export default class IOManager {
     if (isRw3 && typeof content === 'string') {
       blob = new Blob([encodeRW3Bytes(content)], { type: 'text/plain;charset=windows-1252' });
     } else {
-      blob = new Blob(isCsv ? ['\uFEFF', content] : [content], { type: mimeType });
+      const shouldAddBOM = isCsv && options.includeBOM !== false && typeof content === 'string' && !content.startsWith('\uFEFF');
+      blob = new Blob(shouldAddBOM ? ['\uFEFF', content] : [content], { type: mimeType });
     }
     const dotIdx = fileName.lastIndexOf('.');
     const ext = dotIdx > 0 ? fileName.slice(dotIdx + 1) : '';
@@ -138,16 +146,20 @@ export default class IOManager {
 
     if (fileName.endsWith(".pw")) {
       await this.loadPWFile(file);
+    } else if (fileName.endsWith(".rw3")) {
+      await this.loadRW3File(file);
     } else if (
       fileName.endsWith(".csv") ||
+      fileName.endsWith(".txt") ||
+      fileName.endsWith(".tsv") ||
       fileType === "text/csv" ||
       fileType === "application/vnd.ms-excel" ||
       fileType === "text/x-csv" ||
-      fileType === "application/csv"
+      fileType === "application/csv" ||
+      fileType === "text/tab-separated-values" ||
+      (fileType === "text/plain" && !fileName.includes("."))
     ) {
       await this.loadCSVFile(file);
-    } else if (fileName.endsWith(".rw3")) {
-      await this.loadRW3File(file);
     } else {
       throw new Error(`Le type de fichier "${file?.name}" n'est pas supporté.`);
     }
@@ -162,8 +174,9 @@ export default class IOManager {
       throw new Error("Les données du presse-papiers ne sont pas au format tabulaire.");
     }
 
+    const parsed = parseTabularText(data);
     this.app.resetSession?.();
-    this.loadData(data);
+    this.loadTabularRows(parsed.rows);
   }
 
   /**
@@ -240,14 +253,21 @@ export default class IOManager {
   }
 
   /**
-   * Charge des données tabulaires depuis un fichier CSV.
+   * Charge des données tabulaires depuis un fichier CSV, TSV ou TXT tabulaire.
    * @param {File} file
    */
   async loadCSVFile(file) {
-    const toTSV = await parseCSVFileToTSV(file);
+    const parsed = await parseCSVFile(file);
+    const lowerName = (file?.name || '').toLowerCase();
+    const isTxt = lowerName.endsWith('.txt');
+
+    if (isTxt && !parsed.rows.some(r => isLineNumeric(r))) {
+      throw new Error("Le fichier texte ne contient pas de données tabulaires numériques exploitables.");
+    }
+
     try {
       this.app.resetSession?.();
-      this.loadData(toTSV);
+      this.loadTabularRows(parsed.rows);
     } catch (e) {
       console.error(e);
       throw new Error("Erreur lors de l'injection des données CSV.");
@@ -374,10 +394,22 @@ export default class IOManager {
   }
 
   /**
-   * Charge des données tabulaires depuis une chaîne de texte.
-   * @param {string} data - Les données tabulaires (TSV attendu).
+   * Charge des données tabulaires depuis une chaîne de texte (TSV, CSV ou espaces).
+   * @param {string} data - Les données tabulaires.
    */
   loadData(data) {
+    if (typeof data !== 'string' || !data.trim()) {
+      return;
+    }
+    const parsed = parseTabularText(data);
+    this.loadTabularRows(parsed.rows);
+  }
+
+  /**
+   * Charge des données tabulaires depuis une matrice 2D de chaînes normalisées.
+   * @param {string[][]} rows
+   */
+  loadTabularRows(rows) {
     if (this.isLoading) {
       console.warn("Tentative de chargement récursif des données, opération annulée.");
       return;
@@ -385,43 +417,40 @@ export default class IOManager {
     this.isLoading = true;
 
     try {
-      const lines = data.split(/\r?\n/).filter(l => l.trim().length > 0);
-      if (lines.length === 0) {
-        this.isLoading = false;
+      if (!Array.isArray(rows) || rows.length === 0) {
         return;
       }
 
-      const delimiter = data.includes('\t') ? '\t' : undefined;
-      const numColumns = lines.reduce((max, line) => Math.max(max, splitFlexible(line, delimiter).length), 0);
+      const numColumns = rows.reduce((max, row) => Math.max(max, Array.isArray(row) ? row.length : 0), 0);
       if (numColumns === 0) {
-        this.isLoading = false;
         return;
       }
 
       let headers;
-      let units = undefined;
-      let dataLines;
+      let units;
+      let dataRows;
 
-      const firstLineCells = splitFlexible(lines[0], delimiter);
-      const isFirstLineNumeric = isLineNumeric(firstLineCells);
+      const firstRowCells = rows[0];
+      const isFirstRowNumeric = isLineNumeric(firstRowCells);
 
-      if (isFirstLineNumeric) {
+      if (isFirstRowNumeric) {
         headers = Array.from({ length: numColumns }, (_, i) => `Colonne${i + 1}`);
         units = Array(numColumns).fill("");
-        dataLines = lines;
+        dataRows = rows;
       } else {
-        const rawHeaders = splitFlexible(lines[0], delimiter);
         const extractedTitles = [];
         const extractedUnits = [];
 
         for (let i = 0; i < numColumns; i++) {
-          const h = rawHeaders[i] || "";
-          const trimmedHeader = h.trim();
+          const trimmedHeader = String(firstRowCells[i] ?? '').trim();
           if (trimmedHeader === "") {
             extractedTitles.push(`Colonne${i + 1}`);
             extractedUnits.push("");
           } else {
-            const unitMatch = trimmedHeader.match(/^(.+?)\s*[\(\[]([^\)\]]+)[\)\]]$/);
+            const parenMatch = trimmedHeader.match(/^(.+?)\s*\(([^()]+)\)$/);
+            const bracketMatch = !parenMatch ? trimmedHeader.match(/^(.+?)\s*\[([^\[\]]+)\]$/) : null;
+            const slashMatch = (!parenMatch && !bracketMatch) ? trimmedHeader.match(/^(.+?)\s+\/\s+([^\s/][^/]*)$/) : null;
+            const unitMatch = parenMatch || bracketMatch || slashMatch;
             if (unitMatch) {
               extractedTitles.push(unitMatch[1].trim());
               extractedUnits.push(sanitizeUnit(unitMatch[2]));
@@ -432,21 +461,20 @@ export default class IOManager {
           }
         }
 
-        if (lines.length > 1) {
-          const secondLineCells = splitFlexible(lines[1], delimiter);
-          const isSecondLineNumeric = isLineNumeric(secondLineCells);
+        if (rows.length > 1) {
+          const secondRowCells = rows[1];
+          const isSecondRowNumeric = isLineNumeric(secondRowCells);
 
-          if (isSecondLineNumeric) {
+          if (isSecondRowNumeric) {
             units = extractedUnits;
-            dataLines = lines.slice(1);
+            dataRows = rows.slice(1);
           } else {
-            const rawUnits = splitFlexible(lines[1], delimiter);
-            units = Array.from({ length: numColumns }, (_, i) => sanitizeUnit(rawUnits[i]) || extractedUnits[i] || "");
-            dataLines = lines.slice(2);
+            units = Array.from({ length: numColumns }, (_, i) => sanitizeUnit(secondRowCells[i]) || extractedUnits[i] || "");
+            dataRows = rows.slice(2);
           }
         } else {
           units = extractedUnits;
-          dataLines = [];
+          dataRows = [];
         }
 
         const existingSymbols = new Set(Object.keys(this.app.data.parameters));
@@ -455,10 +483,9 @@ export default class IOManager {
 
       const curvesData = headers.map(() => []);
 
-      for (const line of dataLines) {
-        const cells = splitFlexible(line, delimiter);
+      for (const row of dataRows) {
         for (let i = 0; i < headers.length; i++) {
-          curvesData[i].push(parseCellValue(cells[i]));
+          curvesData[i].push(parseCellValue(row[i]));
         }
       }
 

@@ -659,6 +659,12 @@ $("#rw3-button").addEventListener("click", ()=>{
   $("#file-extension-label").textContent = ".rw3";
 });
 
+$("#csv-format-select")?.addEventListener("change", (event) => {
+  const unitSelect = $("#csv-unit-format-select");
+  if (!unitSelect) return;
+  unitSelect.value = event.target.value === 'standard' ? 'none' : 'parentheses';
+});
+
 $("#download-file-button").addEventListener("click", ()=>{
   if (!ensureValidScaleForExport()) {
     common.modalManager.closeAllModals();

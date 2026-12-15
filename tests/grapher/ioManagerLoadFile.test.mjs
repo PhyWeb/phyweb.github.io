@@ -606,7 +606,7 @@ describe('Préservation de la session active avant validation (Bug 1.1)', () => 
         const ioEmpty = new IOManager(appEmpty);
         await assert.rejects(
           () => ioEmpty.loadCSVFile(makeMockCsvFile('vide.csv', emptyCsv)),
-          { message: 'Erreur lors de l\'injection des données CSV.' }
+          { message: 'Le fichier CSV ne contient aucune donnée exploitable.' }
         );
         assert.equal(appEmpty.resetCount, 0);
         assert.equal(appEmpty.data.curves[0].title, 'oldX');

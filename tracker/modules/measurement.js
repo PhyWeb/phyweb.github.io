@@ -659,8 +659,10 @@ export default class MEASUREMENT {
     }
     if(_type === "csv"){
       const unitFormatSelect = typeof document !== 'undefined' ? document.querySelector("#csv-unit-format-select") : null;
+      const formatSelect = typeof document !== 'undefined' ? document.querySelector("#csv-format-select") : null;
       const unitFormat = _options.unitFormat || (unitFormatSelect ? unitFormatSelect.value : 'parentheses');
-      file = exportToCSV(series, { rowMustBeComplete: false, unitFormat });
+      const profile = _options.profile || (formatSelect ? formatSelect.value : 'excel-fr');
+      file = exportToCSV(series, { rowMustBeComplete: false, unitFormat, profile });
     }
     if(_type === "rw3"){
       file = exportToRW3(series, false, "Pointage PhyWeb Tracker");
@@ -681,9 +683,12 @@ export default class MEASUREMENT {
       return;
     }
 
-    const csv = exportToCSV(series, { rowMustBeComplete: false, unitFormat: 'row', includeBOM: false });
-    const cleanCsv = csv.replace(/^\uFEFF/, '');
-    const tsvContent = cleanCsv.replace(/;/g, '\t');
+    const tsvContent = exportToCSV(series, {
+      rowMustBeComplete: false,
+      unitFormat: 'row',
+      delimiter: '\t',
+      includeBOM: false
+    });
 
     if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       return navigator.clipboard.writeText(tsvContent).then(() => {

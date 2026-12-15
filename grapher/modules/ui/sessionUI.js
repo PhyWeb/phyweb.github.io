@@ -647,7 +647,7 @@ export default class SessionUI {
 
       const warningElement = $('#save-format-warning');
       if (newFormat === 'csv') {
-        warningElement.innerHTML = "Le format CSV ne sauvegarde que les données du tableur. Les courbes calculées, modèles et annotations seront perdus.";
+        warningElement.innerHTML = "Le format CSV exporte uniquement les données numériques du tableur. Les formules, paramètres, modèles et annotations ne sont pas conservés.";
       } else if (newFormat === 'rw3') {
         warningElement.innerHTML = "Le format RW3 exporte uniquement les données numériques du tableur et le graphique affiché. Les formules, modèles et annotations ne sont pas conservés.";
       } else {
@@ -662,6 +662,12 @@ export default class SessionUI {
     $("#csv-button").addEventListener("click", () => updateFormatSelection('csv'));
     $("#rw3-button").addEventListener("click", () => updateFormatSelection('rw3'));
 
+    $("#csv-format-select")?.addEventListener("change", (event) => {
+      const unitSelect = $("#csv-unit-format-select");
+      if (!unitSelect) return;
+      unitSelect.value = event.target.value === 'standard' ? 'none' : 'row';
+    });
+
     fileNameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -672,11 +678,14 @@ export default class SessionUI {
     $("#download-file-button").addEventListener("click", () => {
       const baseName = fileNameInput.value || "session";
       const fileName = `${baseName}.${selectedFormat}`;
-      const unitFormat = selectedFormat === 'csv'
-        ? ($("#csv-unit-format-select")?.value || 'row')
-        : undefined;
+      const csvOptions = selectedFormat === 'csv'
+        ? {
+            unitFormat: $("#csv-unit-format-select")?.value || 'row',
+            profile: $("#csv-format-select")?.value || 'excel-fr'
+          }
+        : {};
 
-      this.ui.app.ioManager.saveFile(fileName, selectedFormat, unitFormat ? { unitFormat } : {});
+      this.ui.app.ioManager.saveFile(fileName, selectedFormat, csvOptions);
       this.ui.markAsSaved();
       this.ui.common.modalManager.closeAllModals();
     });

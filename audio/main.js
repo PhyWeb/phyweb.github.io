@@ -1148,6 +1148,11 @@ function selectDownloadFormat(selectedFmt) {
 for (const fmt of DOWNLOAD_FORMATS) {
   $(`#${fmt}-button`).addEventListener("click", () => selectDownloadFormat(fmt));
 }
+$("#csv-format-select")?.addEventListener("change", (event) => {
+  const unitSelect = $("#csv-unit-format-select");
+  if (!unitSelect) return;
+  unitSelect.value = event.target.value === 'standard' ? 'none' : 'parentheses';
+});
 
 // Actual download
 function prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format = 'csv'){
@@ -1244,7 +1249,8 @@ $("#download-file-button").addEventListener('click', () => {
   }
   if($("#csv-button").classList.contains("is-link")){
     const unitFormat = $("#csv-unit-format-select") ? $("#csv-unit-format-select").value : 'parentheses';
-    file = exportToCSV(series, { rowMustBeComplete: false, unitFormat });
+    const profile = $("#csv-format-select") ? $("#csv-format-select").value : 'excel-fr';
+    file = exportToCSV(series, { rowMustBeComplete: false, unitFormat, profile });
     type="csv";
   }
   if($("#rw3-button").classList.contains("is-link")){

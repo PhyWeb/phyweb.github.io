@@ -1,5 +1,5 @@
-import Papa from './papaparse/papaparse.esm.js';
 import { buildRW3Text, encodeRW3Bytes, decodeRW3Buffer } from './modules/rw3.js';
+import { buildCSVText, decodeTabularBuffer, CSV_PROFILES } from './modules/csv.js';
 
 const $ = (sel) => (typeof document !== 'undefined' ? document.querySelector(sel) : null);
 
@@ -1895,97 +1895,7 @@ function exportToPW(series, options = {}, app, calculations = "") {
 }
 
 function exportToCSV(_series, options = false) {
-  if (!Array.isArray(_series)) {
-    _series = [];
-  }
-
-  let rowMustBeComplete = false;
-  let unitFormat = 'none'; // 'none' | 'row' | 'parentheses'
-  let delimiter = ';';     // Point-virgule par défaut pour Excel FR
-  let includeBOM = true;
-
-  if (typeof options === 'boolean') {
-    rowMustBeComplete = options;
-  } else if (typeof options === 'object' && options !== null) {
-    rowMustBeComplete = !!options.rowMustBeComplete;
-    unitFormat = options.unitFormat || 'none';
-    if (options.delimiter) {
-      delimiter = options.delimiter;
-    }
-    if (options.includeBOM !== undefined) {
-      includeBOM = !!options.includeBOM;
-    } else if (options.bom !== undefined) {
-      includeBOM = !!options.bom;
-    }
-  }
-
-  let headers = [];
-  let units = [];
-  let hasNameFlag = false;
-  let largestSerieLength = 0;
-
-  for (let i = 0; i < _series.length; i++) {
-    const s = _series[i];
-    const title = (s && s.title) || "";
-    const unit = (s && s.unit) || "";
-
-    if (title || unit) hasNameFlag = true;
-
-    if (unitFormat === 'parentheses') {
-      if (title && unit) {
-        headers.push(`${title} (${unit})`);
-      } else {
-        headers.push(title || unit);
-      }
-    } else {
-      headers.push(title);
-      units.push(unit);
-    }
-
-    if (s && s.length > largestSerieLength) {
-      largestSerieLength = s.length;
-    }
-  }
-
-  let dataRows = [];
-  for (let i = 0; i < largestSerieLength; i++) {
-    let row = [];
-    let rowIsComplete = true;
-    for (let j = 0; j < _series.length; j++) {
-      let val = _series[j] ? _series[j][i] : undefined;
-      if (val === "" || val === undefined || val === null) {
-        rowIsComplete = false;
-      }
-      // Formatage des décimales avec une virgule pour Excel FR
-      row.push(val !== undefined && val !== null ? String(val).replace('.', ',') : val);
-    }
-    if (!rowMustBeComplete || rowIsComplete) {
-      dataRows.push(row);
-    }
-  }
-
-  let csvContent;
-  if (unitFormat === 'row') {
-    const allRows = [];
-    if (hasNameFlag) {
-      allRows.push(headers);
-      allRows.push(units);
-    }
-    allRows.push(...dataRows);
-    csvContent = Papa.unparse(allRows, {
-      delimiter: delimiter
-    });
-  } else {
-    csvContent = Papa.unparse({
-      fields: hasNameFlag ? headers : undefined,
-      data: dataRows
-    }, {
-      delimiter: delimiter
-    });
-  }
-
-  // On retourne la chaîne avec le BOM intégré au tout début si includeBOM est vrai
-  return (includeBOM ? '\uFEFF' : '') + csvContent;
+  return buildCSVText(_series, options);
 }
 
 function removeAccents(str) {
@@ -2337,4 +2247,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   return common;
 }
 
-export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};
+export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, buildCSVText, decodeTabularBuffer, CSV_PROFILES, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};

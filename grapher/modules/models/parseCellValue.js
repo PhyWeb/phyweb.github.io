@@ -13,7 +13,7 @@ export function parseCellValue(value) {
     return Number.isFinite(value) ? value : null;
   }
   if (typeof value === 'string') {
-    const cleaned = value.replace(/\s+/g, '').replace(',', '.');
+    const cleaned = value.replace(/\u2212/g, '-').replace(/\s+/g, '').replace(',', '.');
     if (cleaned === '') {
       return null;
     }

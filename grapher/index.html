@@ -216,7 +216,7 @@
             <i class="fas fa-folder-open fa-2x"></i>
           </span>
           <span class="empty-state-action-title">Ouvrir un fichier</span>
-          <span class="empty-state-action-desc">Formats .pw, .csv, .rw3</span>
+          <span class="empty-state-action-desc">Formats .pw, .csv, .txt, .rw3</span>
         </button>
 
         <button type="button" id="empty-state-paste-btn" class="empty-state-action-card">
@@ -235,7 +235,8 @@
         <span>
           ou glissez-déposez un fichier
           <span class="empty-state-ext">.pw</span>,
-          <span class="empty-state-ext">.csv</span> ou
+          <span class="empty-state-ext">.csv</span>,
+          <span class="empty-state-ext">.txt</span> ou
           <span class="empty-state-ext">.rw3</span>
           ici
         </span>
@@ -672,7 +673,7 @@
         <p class="modal-card-title">Créer ou importer une session</p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
       </header>
-      <input type="file" accept=".pw, .csv, .rw3" id="file-input" style="width:0px; display: none"/>
+      <input type="file" accept=".pw, .csv, .txt, .rw3" id="file-input" style="width:0px; display: none"/>
       <section class="modal-card-body has-bottom-round-corner">
         <div id="new-file-buttons" class="empty-state-actions">
           <button type="button" class="empty-state-action-card" id="new-file-button">
@@ -687,7 +688,7 @@
               <i class="fas fa-folder-open fa-2x"></i>
             </span>
             <span class="empty-state-action-title">Ouvrir un fichier</span>
-            <span class="empty-state-action-desc">Formats .pw, .csv, .rw3</span>
+            <span class="empty-state-action-desc">Formats .pw, .csv, .txt, .rw3</span>
           </label>
           <button type="button" class="empty-state-action-card" id="paste-button">
             <span class="empty-state-action-icon" aria-hidden="true">
@@ -1472,14 +1473,27 @@
         </div>
         <p id="save-format-warning" class="help is-danger"></p>
         <div id="csv-options" class="is-hidden mb-4">
-          <label class="label is-small">Unités dans le fichier CSV :</label>
-          <div class="control">
-            <div class="select is-fullwidth is-small">
-              <select id="csv-unit-format-select">
-                <option value="row" selected>Sur une 2e ligne ex: t / s (format Grapher)</option>
-                <option value="parentheses">Dans l'en-tête ex: t (s), x (m) (recommandé pour tableur)</option>
-                <option value="none">Sans unités ex: t, x (recommandé pour Python / scripts)</option>
-              </select>
+          <div class="field mb-2">
+            <label class="label is-small">Format CSV :</label>
+            <div class="control">
+              <div class="select is-fullwidth is-small">
+                <select id="csv-format-select">
+                  <option value="excel-fr" selected>Excel / Calc FR (séparateur « ; », virgule)</option>
+                  <option value="standard">Python / Standard (séparateur « , », point, sans BOM)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label is-small">Unités dans le fichier CSV :</label>
+            <div class="control">
+              <div class="select is-fullwidth is-small">
+                <select id="csv-unit-format-select">
+                  <option value="row" selected>Sur une 2e ligne ex: t / s</option>
+                  <option value="parentheses">Dans l'en-tête ex: t (s), x (m)</option>
+                  <option value="none">Sans unités ex: t, x (recommandé pour Python)</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
