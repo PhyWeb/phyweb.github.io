@@ -18,9 +18,9 @@
 ## Applications incluses
 
 ### Outils scientifiques principaux
-* **Grapher** *(tableur-grapheur & modélisation)* : saisie ou import de mesures (CSV, Regressi `.rw3`), création de grandeurs calculées et dérivées, tracé de courbes, modélisations mathématiques (prédéfinies ou personnalisées), méthode des tangentes, annotations, export image / document A4 et sauvegarde de session (`.pw`).
-* **Tracker** *(pointage vidéo & cinématique)* : analyse vidéo image par image (bibliothèque de vidéos intégrée ou vidéos personnelles), loupe de pointage, choix du repère et de l'étalonnage, export des coordonnées et envoi en un clic vers Grapher. Une notice d'utilisation imprimable est intégrée.
-* **Audio** *(oscilloscope & analyse spectrale)* : acquisition sonore en temps réel au microphone ou depuis un fichier audio, visualisation temporelle, spectre de Fourier (FFT), mesures de période/fréquence, export `.wav` et envoi vers Grapher.
+* **Grapher** *(tableur-grapheur & modélisation)* : saisie ou import de mesures (CSV, Regressi `.rw3`, collage depuis un tableur), création de grandeurs calculées et dérivées, tracé de courbes, modélisations mathématiques (prédéfinies ou personnalisées), méthode des tangentes, annotations, export image / document A4 et sauvegarde de session (`.pw`).
+* **Tracker** *(pointage vidéo & cinématique)* : analyse vidéo image par image (bibliothèque de vidéos intégrée ou vidéos personnelles), loupe de pointage, choix du repère et de l'étalonnage, export des coordonnées (`.pw`, `.csv`, `.rw3`, presse-papiers) et envoi en un clic vers Grapher. Une notice d'utilisation imprimable est intégrée.
+* **Audio** *(oscilloscope & analyse spectrale)* : acquisition sonore en temps réel au microphone ou depuis un fichier audio, visualisation temporelle, spectre de Fourier (FFT), mesures de période/fréquence, export (`.wav`, `.pw`, `.csv`, `.rw3`) et envoi vers Grapher.
 
 ### Activités thématiques (élèves)
 * **Classification périodique** *(Seconde)* : activité interactive de découverte du tableau périodique.
@@ -32,6 +32,15 @@
 * **Optique géométrique** : schémas de lentilles, objets, images et tracés de rayons.
 * **Chromatographie** : génération de chromatogrammes pour sujets et cours.
 * **Spectres d'émission et d'absorption** : création de spectres lumineux personnalisés.
+
+---
+
+## Formats de fichiers et compatibilité Regressi (`.rw3`)
+
+* **Sessions PhyWeb (`.pw` / `.pws`)** : formats natifs recommandés pour conserver l'intégralité du travail (données, formules, modèles, annotations, réglages et schémas).
+* **Import Regressi (`.rw3`) dans Grapher** : prend en charge les tableaux de mesures, les unités et symboles grecs (`θ`, `σ`, `Ω`, `µ`, `°`…), les constantes, les grandeurs calculées et dérivées usuelles, le mode degrés/radians (`TRIGO`) ainsi que les fichiers multi-pages (avec choix de la page à l'ouverture). Les modélisations et scripts Python Regressi ne sont pas importés automatiquement et sont signalés à l'ouverture.
+* **Export Regressi (`.rw3`)** *(Tracker, Audio et Grapher)* : génère un fichier compatible Regressi Windows contenant les données numériques du tableur et le graphique affiché (sans formules ni modèles).
+* **Tableur (`.csv`) et presse-papiers** : import/export compatible Excel, LibreOffice Calc et Python, ainsi que collage direct depuis le presse-papiers dans Grapher.
 
 ---
 
