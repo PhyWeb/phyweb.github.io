@@ -14,7 +14,7 @@
 
 # Tracker
     - Add vidéos
-    - pan and zoom
+    - pan and zoom (au chargement ?)
 
 # Grapher
     - possibilité d'avoir 2 axes y
