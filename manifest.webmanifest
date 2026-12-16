@@ -16,6 +16,20 @@
       "purpose": "any"
     }
   ],
+  "file_handlers": [
+    {
+      "action": "./grapher/",
+      "accept": {
+        "application/x-phyweb": [".pw"]
+      }
+    },
+    {
+      "action": "./",
+      "accept": {
+        "application/x-phyweb-schema": [".pws"]
+      }
+    }
+  ],
   "prefer_related_applications": false,
   "related_applications": [
     {

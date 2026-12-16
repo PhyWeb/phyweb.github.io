@@ -8,6 +8,7 @@
     "test": "node --test",
     "package": "electron-forge package",
     "make": "electron-forge make",
+    "sync:sw": "node scripts/sync-sw-assets.js",
     "version": "node scripts/sync-version.js && git add appxmanifest.xml sw.js"
   },
   "author": "Gaétan Walter",

@@ -1,5 +1,4 @@
 # Common
-    - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
     - afficher le nom du fichier / de la session ouverte + indicateur de modifications non sauvegardées dans la navbar (uniformisé sur toutes les apps)
 
     quand on ouvre un .pw, mettre un spinner (sur desktop ca va. tester sur un ordi faible)
@@ -44,6 +43,14 @@
  - retrait des tirets medians larges typés ia
 
  - tester si les pwa marchent et sont associés aux .pw
+
+ - tester si les pwa fonctionnent entièrement hors-ligne
+
+ - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
+ - mettre à jour la notice tracker et creer des notices pour les autres apps
+ - tester firefox et safari
+ - améliorer le look des boutons solides (genre le télécharger de la homepage)
+
 
 
 # Idées

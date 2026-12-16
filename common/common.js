@@ -1065,10 +1065,10 @@ async function aboutModal(_app){
   let platformInfo = "";
   let updateInfo = null;
 
-  const aboutRow = (iconClass, contentHtml, { iconSpanClass = '', fieldClass = '' } = {}) => `
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
+  const aboutRow = (iconClass, contentHtml, { iconSpanClass = '', fieldClass = '', center = false } = {}) => `
+        <div class="field is-horizontal${center ? ' is-align-items-center' : ''}">
+          <div class="field-label is-flex-grow-0" style="flex-basis: 3rem; flex-shrink: 0;">
+            <label class="label mb-0">
               <span class="icon is-large${iconSpanClass ? ' ' + iconSpanClass : ''}"><i class="${iconClass}"></i></span>
             </label>
           </div>
@@ -1099,33 +1099,30 @@ async function aboutModal(_app){
 
     const updateBlock = updateInfo ? aboutRow(
       'fa-solid fa-circle-arrow-up fa-2xl',
-      `<div class="content pt-2">
+      `<div class="content">
         <p>
           Une nouvelle version <strong>v${escapeHtml(updateInfo.latestVersion)}</strong> est disponible.
           <button type="button" class="button is-primary is-light is-small ml-2" id="about-update-button">Télécharger</button>
         </p>
       </div>`,
-      { iconSpanClass: 'has-text-primary' }
+      { iconSpanClass: 'has-text-primary', center: true }
     ) : "";
     // Affichage spécifique à l'application Electron
     platformInfo = updateBlock + aboutRow(
       'fa-solid fa-globe fa-2xl',
-      `<div class="content pt-3">
+      `<div class="content">
         <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">phyweb.fr</a>.</p>
-      </div>`
+      </div>`,
+      { center: true }
     );
   } else {
     // Affichage spécifique au navigateur web
     platformInfo = aboutRow(
-      'fa-brands fa-chrome fa-2xl',
+      'fa-solid fa-globe fa-2xl',
       `<div class="content">
-        <p class="has-text-justified">PhyWeb utilise des technologies modernes pour fonctionner. Un navigateur récent est nécessaire au bon fonctionnement des applications. Exemples de navigateurs compatibles :</p>
-        <ul>
-          <li>Google Chrome version 94 et +</li>
-          <li>Microsoft Edge version 94 et +</li>
-          <li>Mozilla Firefox version 130 et +</li>
-        </ul>
-      </div>`
+        <p class="has-text-justified">PhyWeb fonctionne dans tout navigateur moderne et à jour (Chrome, Edge ou Firefox recommandés).</p>
+      </div>`,
+      { center: true }
     );
   }
 
@@ -1171,16 +1168,70 @@ async function aboutModal(_app){
         </ul>
       </div>`
       break;
+    case "Schémas de Chimie & Physique":
+      description = `<div class="content">
+        <p>Éditeur de schémas de montages expérimentaux de chimie et de physique pour vos cours, TP et évaluations.</p>
+        <ul>
+          <li><strong>Catalogue complet</strong> : verrerie, matériel de laboratoire, supports, pictogrammes SGH et légendes.</li>
+          <li><strong>Sauvegarde &amp; Export</strong> : enregistrement au format <code>.pws</code>, export PNG/SVG haute définition et impression A4 (avec option version élève à légender).</li>
+        </ul>
+      </div>`
+      break;
+    case "Schémas électriques":
+      description = `<div class="content">
+        <p>Éditeur de circuits électriques normalisés conçu pour l'enseignement de la physique-chimie et des sciences de l'ingénieur.</p>
+        <ul>
+          <li><strong>Symboles normalisés</strong> : dipôles, appareils de mesure, flèches de tension/courant et routage orthogonal ou à 45°.</li>
+          <li><strong>Sauvegarde &amp; Export</strong> : enregistrement au format <code>.pws</code>, export PNG/SVG haute définition et impression A4.</li>
+        </ul>
+      </div>`
+      break;
+    case "Générateur de Schémas d'Optique":
+      description = `<div class="content">
+        <p>Outil de création de schémas d'optique géométrique : lentilles minces convergentes ou divergentes, objet, image et tracés de rayons lumineux.</p>
+        <p>Exportez vos schémas en image haute définition (copie directe ou PNG) ainsi que des grilles vierges prêtes à imprimer pour les élèves.</p>
+      </div>`
+      break;
+    case "Générateur de Chromatogrammes":
+      description = `<div class="content">
+        <p>Outil de création de chromatogrammes sur couche mince (CCM) personnalisables : dépôts, rapports frontaux (R<sub>f</sub>), couleurs, légendes et cuve d'élution.</p>
+        <p>Exportez le chromatogramme complet ou une plaque vierge en image haute définition pour vos cours et évaluations.</p>
+      </div>`
+      break;
+    case "Générateur de Spectres":
+      description = `<div class="content">
+        <p>Outil de création de spectres lumineux (émission, absorption, rayonnement thermique) avec catalogue d'éléments chimiques, zoom spectral et ajout de raies personnalisées.</p>
+        <p>Exportez vos spectres ou des cadres vierges gradués en haute définition.</p>
+      </div>`
+      break;
+    case "La Classification Périodique":
+      description = `<div class="content">
+        <p>Activité interactive (niveau Seconde) de découverte de la classification périodique des éléments : familles chimiques, périodes, électrons de valence et construction du tableau simplifié.</p>
+      </div>`
+      break;
+    case "Actions Mécaniques et Forces":
+      description = `<div class="content">
+        <p>Activité interactive progressive (niveau Seconde) pour découvrir les actions mécaniques, les diagrammes objets-interactions (DOI) et la modélisation par des forces.</p>
+      </div>`
+      break;
     default:
-      console.error("wrong app name in about modal");
+      description = `<div class="content">
+        <p>Outil interactif de la suite <strong>PhyWeb</strong>, conçu pour l'enseignement de la physique-chimie (usage éducatif et non commercial).</p>
+      </div>`
+      break;
   }
 
   // Année
   const d = new Date();
   let year = d.getFullYear();
+  const isCoreApp = _app === "Audio" || _app === "Tracker" || _app === "Grapher";
+  const appLabel = _app
+    ? (isCoreApp ? `PhyWeb ${_app}` : `PhyWeb : ${_app}`)
+    : "PhyWeb";
+  const modalTitle = version ? `À propos de ${appLabel} ${version}` : `À propos de ${appLabel}`;
   alertModal({
     id: "about-modal",
-    title: ["À propos de PhyWeb", _app, version].filter(Boolean).join(" "),
+    title: modalTitle,
     delete: true,
     width: "50rem",
     body:
@@ -1188,15 +1239,15 @@ async function aboutModal(_app){
         + platformInfo
         + aboutRow('fa-brands fa-github fa-2xl', `
             <div class="content">
-              <p class="pt-2">
+              <p>
                 Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
               </p>
-            </div>`)
-        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { fieldClass: 'pt-2' })
+            </div>`, { center: true })
+        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { center: true })
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>PhyWeb ${_app} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
+                <a>${escapeHtml(appLabel)} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
               </div>
               <div class="message-body is-hidden" id="licence-body">
                 <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter — PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
@@ -2100,6 +2151,7 @@ if (typeof window !== 'undefined') {
  */
 function initApplets(title, basePath = "..", hasDataCallback = () => false, options = {}) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
   const isActivitiesTheme = options?.theme === 'activities';
+  const showAboutButton = options?.showAboutButton !== false;
   if (isActivitiesTheme && typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.classList.add('is-activities-theme');
   }
@@ -2129,6 +2181,16 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
               <span class="icon has-text-primary"><i class="fa-solid fa-graduation-cap"></i></span>
               <span>Activités</span>
             </a>`
+    : '';
+
+  const aboutNavbarItem = showAboutButton
+    ? `
+        <div class="navbar-item">
+          <button type="button" class="button is-white" id="about-button" title="À propos" aria-label="À propos">
+            <span class="icon"><i class="fas fa-circle-info"></i></span>
+            <span class="is-hidden-mobile">À propos</span>
+          </button>
+        </div>`
     : '';
 
   nav.innerHTML = `
@@ -2178,7 +2240,7 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
           <h1 class="title is-4 mb-0" data-applet-title></h1>
         </div>
       </div>
-      <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">
+      <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">${aboutNavbarItem}
         <div class="navbar-item" id="expand-button" title="Passer en mode plein écran">
           <button class="button is-white">
             <span class="icon is-medium"><i class="fas fa-expand"></i></span>
@@ -2247,4 +2309,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   return common;
 }
 
-export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, buildCSVText, decodeTabularBuffer, CSV_PROFILES, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};
+export {Common, initApplets, aboutModal, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, buildCSVText, decodeTabularBuffer, CSV_PROFILES, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};
