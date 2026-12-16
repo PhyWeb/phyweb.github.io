@@ -2245,6 +2245,7 @@ if (typeof window !== 'undefined') {
  */
 function initApplets(title, basePath = "..", hasDataCallback = () => false, options = {}) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
   const isActivitiesTheme = options?.theme === 'activities';
+  const showAboutButton = options?.showAboutButton !== false;
   if (isActivitiesTheme && typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.classList.add('is-activities-theme');
   }
@@ -2274,6 +2275,16 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
               <span class="icon has-text-primary"><i class="fa-solid fa-graduation-cap"></i></span>
               <span>Activités</span>
             </a>`
+    : '';
+
+  const aboutNavbarItem = showAboutButton
+    ? `
+        <div class="navbar-item">
+          <button type="button" class="button is-white" id="about-button" title="À propos" aria-label="À propos">
+            <span class="icon"><i class="fas fa-circle-info"></i></span>
+            <span class="is-hidden-mobile">À propos</span>
+          </button>
+        </div>`
     : '';
 
   nav.innerHTML = `
@@ -2323,13 +2334,7 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
           <h1 class="title is-4 mb-0" data-applet-title></h1>
         </div>
       </div>
-      <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">
-        <div class="navbar-item">
-          <button type="button" class="button is-white" id="about-button" title="À propos" aria-label="À propos">
-            <span class="icon"><i class="fas fa-circle-info"></i></span>
-            <span class="is-hidden-mobile">À propos</span>
-          </button>
-        </div>
+      <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">${aboutNavbarItem}
         <div class="navbar-item" id="expand-button" title="Passer en mode plein écran">
           <button class="button is-white">
             <span class="icon is-medium"><i class="fas fa-expand"></i></span>

@@ -1,6 +1,6 @@
 // Contrôleur d'entrées/sorties partagé entre les éditeurs de schémas PhyWeb
 // (session, navbar + titre + menu, sauvegarde/chargement .pws, glisser-déposer, Electron, exports rapides PNG/SVG)
-import { alertModal, FileDropManager, normalizeWebUrl } from '../common.js';
+import { aboutModal, alertModal, FileDropManager, normalizeWebUrl } from '../common.js';
 import ExchangeManager from '../modules/ExchangeManager.js';
 import { downloadBlob, escHtml } from './utils.js';
 
@@ -378,7 +378,7 @@ export function createSharedIOController(ctx, adapters) {
         });
     }
 
-    function setupNavbarMenu() {
+    function setupNavbarMenu({ appTitle = defaultTitle } = {}) {
         const navbarStart = document.querySelector('#navbar-container .navbar-start');
         if (navbarStart && !document.getElementById('schemaTitleWrap')) {
             const titleItem = document.createElement('div');
@@ -462,6 +462,10 @@ export function createSharedIOController(ctx, adapters) {
               <span class="icon"><i class="fa-solid fa-keyboard"></i></span>
               <span>Raccourcis & astuces</span>
             </a>
+            <a class="navbar-item" id="about-button">
+              <span class="icon"><i class="fas fa-circle-info"></i></span>
+              <span>À propos</span>
+            </a>
           </div>
         `;
 
@@ -489,6 +493,7 @@ export function createSharedIOController(ctx, adapters) {
         menuEl.querySelector('#menuExportSVG').addEventListener('click', () => handleExportSVG());
         menuEl.querySelector('#menuExportAdvanced').addEventListener('click', () => ctx.openExportModal?.('image'));
         menuEl.querySelector('#menuShortcuts').addEventListener('click', () => ctx.openShortcutsModal?.());
+        menuEl.querySelector('#about-button').addEventListener('click', () => aboutModal(appTitle));
     }
 
     // Persiste la session en cours avant déchargement ; la confirmation de sortie (modale, beforeunload hors localhost, Electron)

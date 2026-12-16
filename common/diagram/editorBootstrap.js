@@ -83,7 +83,7 @@ export function initDiagramAppNavbar({ title, ctx, io }) {
 
     let commonApp = null;
     try {
-        commonApp = initApplets(title, '../..', () => io.hasUnsavedChanges());
+        commonApp = initApplets(title, '../..', () => io.hasUnsavedChanges(), { showAboutButton: false });
     } catch (e) {
         console.warn('initApplets ignoré:', e);
     }
@@ -91,7 +91,7 @@ export function initDiagramAppNavbar({ title, ctx, io }) {
     if (ctx.modalManager) {
         ctx.modalManager.onModalOpen = () => ctx.closeOverlays?.();
     }
-    io.setupNavbarMenu();
+    io.setupNavbarMenu({ appTitle: title });
     return commonApp;
 }
 

@@ -86,11 +86,20 @@ describe('À propos (aboutModal & initApplets) — Applets', () => {
     global.document.body.appendChild = originalBodyAppendChild;
   });
 
-  it('initApplets injecte le bouton #about-button dans la navbar commune des applets', () => {
+  it('initApplets injecte le bouton #about-button par défaut et les éditeurs de schémas le placent dans le Menu', () => {
     const commonSrc = fs.readFileSync(path.join(rootDir, 'common/common.js'), 'utf-8');
     const initSection = commonSrc.slice(commonSrc.indexOf('function initApplets('));
     assert.match(initSection, /id="about-button"/, 'initApplets doit injecter #about-button');
+    assert.match(initSection, /showAboutButton/, 'initApplets doit supporter options.showAboutButton');
     assert.match(initSection, /new Common\(title\)/, 'initApplets doit transmettre title à Common');
+
+    const bootstrapSrc = fs.readFileSync(path.join(rootDir, 'common/diagram/editorBootstrap.js'), 'utf-8');
+    assert.match(bootstrapSrc, /showAboutButton:\s*false/, 'initDiagramAppNavbar doit masquer le bouton navbar');
+    assert.match(bootstrapSrc, /setupNavbarMenu\(\{\s*appTitle:\s*title\s*\}\)/, 'initDiagramAppNavbar doit transmettre appTitle au Menu');
+
+    const ioSrc = fs.readFileSync(path.join(rootDir, 'common/diagram/io.js'), 'utf-8');
+    assert.match(ioSrc, /id="about-button"[\s\S]*À propos/, 'Le menu déroulant des schémas doit contenir À propos');
+    assert.match(ioSrc, /aboutModal\(appTitle\)/, 'Le clic sur À propos dans le menu doit ouvrir aboutModal(appTitle)');
   });
 
   for (const title of APPLET_TITLES) {
