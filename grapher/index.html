@@ -1263,141 +1263,228 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-----------------------------------------------SETTINGS MODAL----------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="settings-modal" class="modal">
+  <div id="settings-modal" class="modal settings-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="settings-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Paramètres</p>
-        <button class="delete" aria-label="close"></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-sliders"></i></span>
+          <span>Paramètres</span>
+        </p>
+        <button class="delete" aria-label="Fermer"></button>
       </header>
-      <section class="modal-card-body pt-2 pb-4">
-                
-        <div class="tabs" id="settings-tabs">
+      <section class="modal-card-body">
+        <div class="tabs" id="settings-tabs" role="tablist">
           <ul>
-            <li class="is-active" data-tab="settings-panel-general"><a>Général</a></li>
-            <li data-tab="settings-panel-graph"><a>Graphe</a></li>
-            <li data-tab="settings-panel-derivatives"><a>Calculs</a></li>
+            <li class="is-active" data-tab="settings-panel-general">
+              <a role="tab" aria-selected="true" aria-controls="settings-panel-general">
+                <span class="icon is-small"><i class="fa-solid fa-gear"></i></span>
+                <span>Général</span>
+              </a>
+            </li>
+            <li data-tab="settings-panel-graph">
+              <a role="tab" aria-selected="false" aria-controls="settings-panel-graph">
+                <span class="icon is-small"><i class="fa-solid fa-chart-line"></i></span>
+                <span>Graphe</span>
+              </a>
+            </li>
+            <li data-tab="settings-panel-derivatives">
+              <a role="tab" aria-selected="false" aria-controls="settings-panel-derivatives">
+                <span class="icon is-small"><i class="fa-solid fa-calculator"></i></span>
+                <span>Calculs</span>
+              </a>
+            </li>
           </ul>
         </div>
         <div class="settings-scroll-container">
-          <div id="settings-panel-general" class="settings-panel-content">
-            <div class="field">
-              <label class="label">Nombre de chiffres significatifs</label>
-              <div class="control">
-                <div class="select">  
-                  <select id="significant-digits-select">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4" selected>4</option>
-                    <option value="5">5</option>
-                    <option value="6">6</option>
-                    <option value="7">7</option>
-                    <option value="8">8</option>
-                    <option value="9">9</option>
-                  </select>
+          <!-- Onglet Général -->
+          <div id="settings-panel-general" class="settings-panel-content" role="tabpanel">
+            <div class="settings-group">
+              <h3 class="settings-group-title">Affichage des valeurs</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="significant-digits-select">
+                    <span class="settings-item-title">Nombre de chiffres significatifs</span>
+                    <span class="settings-item-desc">Précision appliquée au tableur, aux calculs et aux modèles</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <div class="select is-small">
+                      <select id="significant-digits-select">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                        <option value="9">9</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-          <div id="settings-panel-graph" class="settings-panel-content is-hidden">
-            <div class="field">
-              <label class="label">Grilles</label>
-              <div class="field is-grouped" style="gap: 1.5rem;">
-                <div class="control">
-                  <label class="switch is-rounded">
-                    <input type="checkbox" id="graph-grid-switch" checked>
-                    <span class="check"></span>
-                    <span class="control-label">Principale</span>
+
+          <!-- Onglet Graphe -->
+          <div id="settings-panel-graph" class="settings-panel-content is-hidden" role="tabpanel">
+            <div class="settings-group">
+              <h3 class="settings-group-title">Grilles</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="graph-grid-switch">
+                    <span class="settings-item-title">Grille principale</span>
+                    <span class="settings-item-desc">Affiche le quadrillage sur les graduations majeures</span>
                   </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="graph-grid-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
                 </div>
-                <div class="control">
-                  <label class="switch is-rounded">
-                    <input type="checkbox" id="graph-grid-minor-switch" checked>
-                    <span class="check"></span>
-                    <span class="control-label">Secondaire (subdivisions)</span>
+                <div class="settings-item">
+                  <label class="settings-item-info" for="graph-grid-minor-switch">
+                    <span class="settings-item-title">Grille secondaire</span>
+                    <span class="settings-item-desc">Affiche les subdivisions intermédiaires entre graduations</span>
                   </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="graph-grid-minor-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="field settings-switch-row">
-              <div class="control">
-                <label class="switch is-rounded">
-                  <input type="checkbox" id="highlight-zero-axes-switch" checked>
-                  <span class="check"></span>
-                  <span class="control-label">Mettre en évidence les axes à zéro (x = 0, y = 0)</span>
-                </label>
+
+            <div class="settings-group">
+              <h3 class="settings-group-title">Axes à zéro</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="highlight-zero-axes-switch">
+                    <span class="settings-item-title">Mettre en évidence les axes à zéro</span>
+                    <span class="settings-item-desc">Renforce les droites x = 0 et y = 0 lorsqu'elles sont visibles</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="highlight-zero-axes-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="settings-item settings-sub-option" id="arrows-on-zero-axes-row">
+                  <span class="settings-sub-connector" aria-hidden="true"></span>
+                  <label class="settings-item-info" for="arrows-on-zero-axes-switch">
+                    <span class="settings-item-title">Placer les flèches au bout des axes à zéro</span>
+                    <span class="settings-item-desc">Déplace les flèches sur x = 0 et y = 0 lorsqu'ils sont dans le graphique</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="arrows-on-zero-axes-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="field settings-switch-row settings-sub-option" id="arrows-on-zero-axes-row">
-              <div class="control">
-                <label class="switch is-rounded">
-                  <input type="checkbox" id="arrows-on-zero-axes-switch" checked>
-                  <span class="check"></span>
-                  <span class="control-label">Placer les flèches au bout des axes à zéro (lorsqu'ils sont dans le graphique)</span>
-                </label>
-              </div>
-            </div>
-            <div class="field settings-switch-row">
-              <div class="control">
-                <label class="switch is-rounded">
-                  <input type="checkbox" id="graph-disable-scientific-switch">
-                  <span class="check"></span>
-                  <span class="control-label">Forcer l'affichage total des nombres (pas de puissances de 10)</span>
-                </label>
-              </div>
-            </div>
-            <div class="field settings-switch-row">
-              <div class="control">
-                <label class="switch is-rounded">
-                  <input type="checkbox" id="include-origin-switch" checked>
-                  <span class="check"></span>
-                  <span class="control-label">Inclure l'origine sur le zoom auto</span>
-                </label>
+
+            <div class="settings-group">
+              <h3 class="settings-group-title">Affichage et cadrage</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="graph-disable-scientific-switch">
+                    <span class="settings-item-title">Affichage complet des nombres</span>
+                    <span class="settings-item-desc">Désactive la notation scientifique (puissances de 10) sur les axes</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="graph-disable-scientific-switch">
+                      <span class="check"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="settings-item">
+                  <label class="settings-item-info" for="include-origin-switch">
+                    <span class="settings-item-title">Inclure l'origine lors du zoom auto</span>
+                    <span class="settings-item-desc">Conserve le point (0, 0) visible lors du cadrage automatique</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="include-origin-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          <div id="settings-panel-derivatives" class="settings-panel-content is-hidden">
-            <div class="field">
-              <label class="label" for="derivative-points-select">Nombre de points utilisés pour le calcul</label>
-              <div class="control">
-                <div class="select">
-                  <select id="derivative-points-select">
-                    <option value="3">3</option>
-                    <option value="5">5</option>
-                    <option value="7">7</option>
-                  </select>
+
+          <!-- Onglet Calculs -->
+          <div id="settings-panel-derivatives" class="settings-panel-content is-hidden" role="tabpanel">
+            <div class="settings-group">
+              <h3 class="settings-group-title">Dérivation numérique</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="derivative-points-select">
+                    <span class="settings-item-title">Nombre de points de calcul</span>
+                    <span class="settings-item-desc">Taille de la fenêtre locale utilisée pour estimer la dérivée</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <div class="select is-small">
+                      <select id="derivative-points-select">
+                        <option value="3">3 points</option>
+                        <option value="5">5 points</option>
+                        <option value="7">7 points</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-item">
+                  <label class="settings-item-info" for="derivate-edges-switch">
+                    <span class="settings-item-title">Calcul des dérivées aux extrémités</span>
+                    <span class="settings-item-desc">Calcule aussi la dérivée au premier et au dernier point</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <label class="switch is-rounded">
+                      <input type="checkbox" id="derivate-edges-switch" checked>
+                      <span class="check"></span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="field settings-switch-row">
-              <div class="control">
-                <label class="switch is-rounded">
-                  <input type="checkbox" id="derivate-edges-switch" checked>
-                  <span class="check"></span>
-                  <span class="control-label">Calcul des dérivées aux extrémités</span>
-                </label>
-              </div>
-            </div>
-            <div class="field">
-              <label class="label" for="angle-unit-select">Unité des angles (trigonométrie)</label>
-              <div class="control">
-                <div class="select">
-                  <select id="angle-unit-select">
-                    <option value="rad">Radians (rad)</option>
-                    <option value="deg">Degrés (deg)</option>
-                  </select>
+
+            <div class="settings-group">
+              <h3 class="settings-group-title">Trigonométrie</h3>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <label class="settings-item-info" for="angle-unit-select">
+                    <span class="settings-item-title">Unité des angles</span>
+                    <span class="settings-item-desc">Unité appliquée aux fonctions trigonométriques (sin, cos, tan…)</span>
+                  </label>
+                  <div class="settings-item-control">
+                    <div class="select is-small">
+                      <select id="angle-unit-select">
+                        <option value="rad">Radians (rad)</option>
+                        <option value="deg">Degrés (deg)</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="field mt-4 reset-button-container">
-          <button id="settings-reset-button" class="button is-warning is-light is-fullwidth">Restaurer les réglages par défaut</button>
+        <div class="reset-button-container">
+          <button type="button" id="settings-reset-button" class="button is-small is-light settings-reset-button">
+            <span class="icon is-small"><i class="fa-solid fa-rotate-left"></i></span>
+            <span>Restaurer les réglages par défaut</span>
+          </button>
         </div>
       </section>
       <footer class="modal-card-foot">
-        
         <label class="b-checkbox checkbox mr-auto">
           <input type="checkbox" id="save-settings-permanently-switch">
           <span class="check"></span>
@@ -1408,7 +1495,6 @@
           <button class="button modal-close-button" data-modal-cancel>Annuler</button>
           <button id="settings-save-button" class="button is-primary" data-modal-confirm>Appliquer</button>
         </div>
-        
       </footer>
     </div>
   </div>

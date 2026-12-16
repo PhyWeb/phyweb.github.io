@@ -1388,3 +1388,213 @@ body .noUi-horizontal .noUi-handle:focus-visible {
   outline: none;
   box-shadow: 0 0 0 4px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.32);
 }
+
+/*----------------------------------------------------------------------------------------------
+-----------------------------------MODALES DE PARAMÈTRES----------------------------------------
+----------------------------------------------------------------------------------------------*/
+.settings-modal .modal-card {
+  width: min(36rem, 92vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-modal .modal-card-head,
+.settings-modal .modal-card-foot {
+  flex-shrink: 0;
+}
+
+.settings-modal .modal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-modal .modal-card-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.85rem 1.25rem 0.75rem;
+  background-color: var(--phyweb-bg, #f5f7fa);
+}
+
+/* Onglets soulignés cohérents avec le reste de l'application */
+.settings-modal .tabs {
+  flex-shrink: 0;
+  margin: -0.85rem -1.25rem 0.75rem;
+  padding: 0 1.25rem;
+  background-color: var(--phyweb-surface, #ffffff);
+  border-bottom: 1px solid var(--phyweb-border, #e2e8f0);
+  overflow: visible;
+}
+
+.settings-modal .tabs ul {
+  border-bottom: none;
+}
+
+.settings-modal .tabs li a {
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--phyweb-muted, #64748b);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.settings-modal .tabs li:not(.is-active) a:hover {
+  color: var(--phyweb-text, #1e293b);
+  border-bottom-color: var(--phyweb-border-strong, #cbd5e1);
+}
+
+.settings-modal .tabs li.is-active a {
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), calc(var(--bulma-primary-l, 40%) - 6%));
+  border-bottom-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%));
+  font-weight: 600;
+}
+
+.settings-scroll-container {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.settings-group {
+  margin-bottom: 0.65rem;
+}
+
+.settings-group:last-child {
+  margin-bottom: 0.15rem;
+}
+
+.settings-group-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--phyweb-muted, #64748b);
+  margin: 0 0 0.28rem 0.25rem;
+}
+
+.settings-card {
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  overflow: hidden;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.55rem 0.9rem;
+  transition: background-color 0.14s ease, opacity 0.16s ease;
+}
+
+.settings-item + .settings-item {
+  border-top: 1px solid var(--phyweb-border, #e2e8f0);
+}
+
+.settings-item:not(.is-disabled):hover {
+  background-color: #fafcff;
+}
+
+.settings-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+
+.settings-item-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--phyweb-text, #1e293b);
+  line-height: 1.25;
+}
+
+.settings-item-desc {
+  font-size: 0.75rem;
+  color: var(--phyweb-muted, #64748b);
+  line-height: 1.25;
+}
+
+.settings-item-control {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.settings-item-control .switch {
+  margin-right: 0;
+}
+
+.settings-item-control .switch input[type="checkbox"]:focus-visible + .check {
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.3);
+}
+
+.settings-number-input {
+  width: 4.5rem;
+  text-align: center;
+}
+
+/* Sous-option dépendante clairement reliée à l'option parente */
+.settings-item.settings-sub-option {
+  position: relative;
+  padding-left: 2.1rem;
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border-top: 1px dashed var(--phyweb-border, #e2e8f0);
+  box-shadow: inset 3px 0 0 var(--primary-color, #0fbda3);
+}
+
+.settings-sub-connector {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  width: 0.65rem;
+  height: 0.7rem;
+  transform: translateY(-68%);
+  border-left: 1.5px solid var(--phyweb-border-strong, #cbd5e1);
+  border-bottom: 1.5px solid var(--phyweb-border-strong, #cbd5e1);
+  border-bottom-left-radius: 4px;
+  pointer-events: none;
+}
+
+.settings-item.settings-sub-option.is-disabled {
+  opacity: 0.52;
+  box-shadow: inset 3px 0 0 var(--phyweb-border-strong, #cbd5e1);
+}
+
+.settings-item.settings-sub-option.is-disabled .settings-item-info,
+.settings-item.settings-sub-option.is-disabled .switch {
+  cursor: not-allowed;
+}
+
+/* Barre discrète de réinitialisation en bas du corps de modale */
+.reset-button-container {
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--phyweb-border, #e2e8f0);
+  display: flex;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.settings-reset-button {
+  color: var(--phyweb-muted, #64748b);
+  background-color: transparent;
+  border-color: transparent;
+  padding-left: 0.5rem;
+  padding-right: 0.65rem;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.settings-reset-button:hover {
+  color: #b45309;
+  background-color: #fef3c7;
+}

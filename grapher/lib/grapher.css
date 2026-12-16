@@ -7,61 +7,16 @@
 }
 
 #settings-modal-card {
-  height: min(36rem, 90vh);
-  display: flex;
-  flex-direction: column;
-}
-
-/* Empêche les onglets de rétrécir verticalement */
-#settings-modal .tabs {
-  flex-shrink: 0;
-  margin-bottom: 1rem;
-}
-
-#settings-modal-card .modal-card-head,
-#settings-modal-card .modal-card-foot {
-  flex-shrink: 0;
+  width: min(40rem, 92vw);
+  height: min(41rem, 90vh);
 }
 
 #settings-modal-card .modal-card-body {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden; /* Empêche le corps lui-même de déborder */
+  padding: 0.75rem 1.25rem 0.6rem;
 }
 
-.settings-scroll-container {
-  flex-grow: 1;
-  overflow-y: auto;
-  min-height: 0; /* Indispensable pour que le scroll fonctionne dans un conteneur Flex */
-}
-
-.settings-switch-row {
-  padding: 0.3rem 0;
-}
-
-.settings-switch-row .switch {
-  display: inline-flex;
-  align-items: center;
-}
-
-.settings-switch-row .control-label {
-  font-weight: 500;
-  color: var(--bulma-text-strong, #363636);
-}
-
-.settings-switch-row.settings-sub-option {
-  padding-top: 0;
-  padding-left: 1.75rem;
-}
-
-.settings-switch-row.settings-sub-option.is-disabled {
-  opacity: 0.5;
-}
-
-/* Pousse le conteneur du bouton vers le bas */
-.reset-button-container {
-  margin-top: auto; /* La propriété magique qui fait tout le travail */
-  flex-shrink: 0;
+#settings-modal .tabs {
+  margin: -0.75rem -1.25rem 0.75rem;
 }
 
 #add-curve-modal-card{

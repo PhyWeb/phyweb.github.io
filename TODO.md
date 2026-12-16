@@ -22,8 +22,6 @@
 # Grapher
     - possibilité d'avoir 2 axes y
 
-    - le parametre fleche au bout des 0s est bizarrement placé.
-
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
 # Applets

@@ -508,30 +508,42 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!----------------------------------------------SETTINGS MODAL------------------------------------------------>
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="settings-modal" class="modal">
+  <div id="settings-modal" class="modal settings-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="settings-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Paramètres</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-sliders"></i></span>
+          <span>Paramètres</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <div class="is-flex mb-4" style="align-items:center;">
-          <div style="flex: 1 0 20rem;">
-            <label class="label">Afficher les coordonnées</label>
+        <div class="settings-group">
+          <h3 class="settings-group-title">Affichage</h3>
+          <div class="settings-card">
+            <div class="settings-item">
+              <label class="settings-item-info" for="show-coordinates-input">
+                <span class="settings-item-title">Afficher les coordonnées</span>
+                <span class="settings-item-desc">Ouvre le panneau latéral contenant le tableau des mesures</span>
+              </label>
+              <div class="settings-item-control">
+                <label class="switch is-rounded">
+                  <input type="checkbox" value="false" id="show-coordinates-input"/>
+                  <span class="check"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-item">
+              <label class="settings-item-info" for="max-digits-input">
+                <span class="settings-item-title">Nombre de chiffres décimaux</span>
+                <span class="settings-item-desc">Précision des coordonnées affichées dans le tableau (0 à 9)</span>
+              </label>
+              <div class="settings-item-control">
+                <input class="input is-small integer settings-number-input" type="number" min="0" max="9" value="4" step="1" id="max-digits-input"/>
+              </div>
+            </div>
           </div>
-          <label class="switch is-rounded">
-            <input type="checkbox" value="false" id="show-coordinates-input"/>
-            <span class="check"></span>
-          </label>
-        </div>
-        <div class="is-flex" style="align-items:center;">
-          <div style="flex: 1 0 20rem;">
-            <label class="label">Nombre de chiffres décimaux</label>
-          </div>
-          <p class="control">
-            <input class="input integer" type="number" min="0" max="9" value="4" step="1" id="max-digits-input"/>
-          </p>
         </div>
       </section>
       <footer class="modal-card-foot">

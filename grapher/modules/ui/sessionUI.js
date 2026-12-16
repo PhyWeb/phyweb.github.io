@@ -513,9 +513,13 @@ export default class SessionUI {
       tab.addEventListener('click', () => {
         const targetPanelId = tab.dataset.tab;
 
-        settingsTabs.forEach(t => t.classList.remove('is-active'));
+        settingsTabs.forEach(t => {
+          t.classList.remove('is-active');
+          t.querySelector?.('a')?.setAttribute?.('aria-selected', 'false');
+        });
         settingsTabContents.forEach(p => p.classList.add('is-hidden'));
         tab.classList.add('is-active');
+        tab.querySelector?.('a')?.setAttribute?.('aria-selected', 'true');
 
         const targetPanel = document.getElementById(targetPanelId);
         if (targetPanel) {
@@ -539,6 +543,7 @@ export default class SessionUI {
     if (arrowsRow?.classList) {
       arrowsRow.classList.toggle('is-disabled', !enabled);
     }
+    arrowsRow?.setAttribute?.('aria-disabled', String(!enabled));
   }
 
   /**
