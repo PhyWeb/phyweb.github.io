@@ -8,8 +8,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Association de fichiers PWA (.pws / .pw) : route le fichier ouvert vers la bonne application
   if (!window.electronAPI && window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
-    window.launchQueue.setConsumer((launchParams) => {
-      ExchangeManager.routeLaunchedFile(launchParams);
+    window.launchQueue.setConsumer(async (launchParams) => {
+      if (!Array.isArray(launchParams?.files) || launchParams.files.length === 0) return;
+      let overlay = document.getElementById('pw-launch-overlay');
+      if (!overlay && document.body) {
+        overlay = document.createElement('div');
+        overlay.id = 'pw-launch-overlay';
+        overlay.className = 'pw-launch-overlay';
+        overlay.setAttribute('role', 'status');
+        overlay.setAttribute('aria-live', 'polite');
+        overlay.innerHTML = '<div class="modal-spinner" aria-hidden="true"></div><p>Ouverture du fichier…</p>';
+        document.body.appendChild(overlay);
+      }
+      const routed = await ExchangeManager.routeLaunchedFile(launchParams);
+      if (!routed && overlay) {
+        overlay.remove();
+      }
     });
   }
 

@@ -348,4 +348,55 @@ describe('UIManager - État de #new-file-modal lors des erreurs de chargement', 
     assert.equal(newFileModal.classList.contains('is-active'), false);
     assert.deepEqual(modalOpenDuringAlert, [false]);
   });
+
+  it('Petit fichier (< 150 Ko) via #file-input ou Drag & Drop : évite le flash du spinner', async () => {
+    let spinnerVisibleDuringLoad = null;
+    let modalOpenDuringLoad = null;
+    loadFileImpl = async () => {
+      spinnerVisibleDuringLoad = !newFileSpinner.classList.contains('is-hidden');
+      modalOpenDuringLoad = newFileModal.classList.contains('is-active');
+    };
+
+    await fileInput.dispatch('change', { target: { files: [{ name: 'petit.pw', size: 2048 }] } });
+    assert.equal(spinnerVisibleDuringLoad, false);
+    assert.equal(modalOpenDuringLoad, false);
+    assert.equal(showTabsCalls, 1);
+
+    await ui.fileDropManager.onDropCallback({ name: 'petit-drop.pw', size: 4096 });
+    assert.equal(spinnerVisibleDuringLoad, false);
+    assert.equal(modalOpenDuringLoad, false);
+    assert.equal(showTabsCalls, 2);
+  });
+
+  it('Gros fichier (>= 150 Ko) depuis l\'écran vide (#file-input, modale fermée) : affiche le spinner puis referme la modale', async () => {
+    let spinnerVisibleDuringLoad = null;
+    let modalOpenDuringLoad = null;
+    loadFileImpl = async () => {
+      spinnerVisibleDuringLoad = !newFileSpinner.classList.contains('is-hidden');
+      modalOpenDuringLoad = newFileModal.classList.contains('is-active');
+    };
+
+    await fileInput.dispatch('change', { target: { files: [{ name: 'audio-capture.pw', size: 250 * 1024 }] } });
+
+    assert.equal(spinnerVisibleDuringLoad, true);
+    assert.equal(modalOpenDuringLoad, true);
+    assert.equal(newFileModal.classList.contains('is-active'), false);
+    assert.equal(newFileSpinner.classList.contains('is-hidden'), true);
+    assert.equal(showTabsCalls, 1);
+  });
+
+  it('Gros fichier (>= 150 Ko) en erreur depuis #file-input (modale fermée) : affiche le spinner puis referme #new-file-modal avant l\'alerte', async () => {
+    let modalOpenDuringLoad = null;
+    loadFileImpl = async () => {
+      modalOpenDuringLoad = newFileModal.classList.contains('is-active');
+      throw new Error('Fichier volumineux corrompu');
+    };
+
+    await fileInput.dispatch('change', { target: { files: [{ name: 'gros-corrompu.pw', size: 200 * 1024 }] } });
+
+    assert.equal(modalOpenDuringLoad, true);
+    assert.deepEqual(modalOpenDuringAlert, [false]);
+    assert.equal(newFileModal.classList.contains('is-active'), false);
+    assert.equal(newFileSpinner.classList.contains('is-hidden'), true);
+  });
 });

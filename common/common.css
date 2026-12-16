@@ -367,6 +367,21 @@ html.is-electron .window-control:not(.is-hidden) {
   to { transform: rotate(360deg); }
 }
 
+.pw-launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background-color: rgba(245, 245, 245, 0.96);
+  color: #363636;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
 /*----------------------------------------------------------------------------------------------
 ---------------------------------- FIX NAVBAR BULMA (DESKTOP ONLY) -----------------------------
 ----------------------------------------------------------------------------------------------*/

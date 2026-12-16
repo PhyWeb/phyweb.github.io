@@ -3,6 +3,16 @@ import { DEFAULT_SETTINGS, saveSettings, clearSavedSettings } from '../settingsM
 
 const $ = (selector) => document.querySelector(selector);
 
+// Seuil au-delà duquel le chargement synchrone (.pw, .csv, .rw3) peut bloquer sensiblement un PC modeste
+export const LARGE_FILE_SPINNER_THRESHOLD_BYTES = 150 * 1024;
+
+function waitForNextPaint() {
+  if (typeof requestAnimationFrame === 'function') {
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export default class SessionUI {
   constructor(ui) {
     this.ui = ui;
@@ -240,6 +250,8 @@ export default class SessionUI {
 
   /**
    * Charge un fichier après confirmation éventuelle et restaure #new-file-modal en cas d'erreur si elle était fermée.
+   * N'affiche le spinner que si le fichier est volumineux (ou de taille inconnue lorsque la modale/le spinner est demandé)
+   * afin d'éviter un flash visuel sur les petits fichiers tout en donnant un retour immédiat sur PC modeste.
    * @param {File} file
    * @param {{ showModalSpinner?: boolean, logLabel?: string }} [options]
    */
@@ -249,10 +261,17 @@ export default class SessionUI {
     return this.ui.navManager.confirmAction(async () => {
       const newFileModal = $("#new-file-modal");
       const wasNewFileModalOpen = Boolean(newFileModal?.classList?.contains?.('is-active'));
+      const hasKnownSize = Number.isFinite(file?.size);
+      const isLargeFile = hasKnownSize && file.size >= LARGE_FILE_SPINNER_THRESHOLD_BYTES;
+      const shouldDisplaySpinner = isLargeFile || (!hasKnownSize && (showModalSpinner || wasNewFileModalOpen));
+      const shouldOpenModal = Boolean(newFileModal) && !wasNewFileModalOpen && shouldDisplaySpinner;
 
-      this.ui.setModalLoading(true);
-      if (showModalSpinner && newFileModal) {
-        newFileModal.classList.add('is-active');
+      if (shouldDisplaySpinner) {
+        this.ui.setModalLoading(true);
+        if (shouldOpenModal) {
+          newFileModal.classList.add('is-active');
+        }
+        await waitForNextPaint();
       }
 
       try {
@@ -275,7 +294,9 @@ export default class SessionUI {
           confirm: 'OK'
         });
       } finally {
-        this.ui.setModalLoading(false);
+        if (shouldDisplaySpinner) {
+          this.ui.setModalLoading(false);
+        }
       }
     });
   }
@@ -286,7 +307,7 @@ export default class SessionUI {
    * @param {{ markAsSaved?: boolean }} [options]
    * @returns {Promise<void>}
    */
-  loadStartupPW(importedPW, { markAsSaved = false } = {}) {
+  async loadStartupPW(importedPW, { markAsSaved = false } = {}) {
     const newFileModal = $('#new-file-modal');
     const emptyStateContainer = $('#empty-state-container');
     const wasNewFileModalOpen = Boolean(newFileModal?.classList?.contains?.('is-active'));
@@ -298,32 +319,29 @@ export default class SessionUI {
 
     console.log("Données importées depuis une autre application.");
 
-    return new Promise((resolve) => {
-      setTimeout(async () => {
-        try {
-          await this.ui.app.ioManager.loadPWFromString(importedPW);
+    await waitForNextPaint();
 
-          this.ui.showTabsAndPanels();
-          this.ui.common.modalManager.closeAllModals();
-          if (markAsSaved) {
-            this.ui.markAsSaved();
-          } else {
-            this.ui.resetSavedState?.();
-          }
-          showToast("Données importées avec succès !", "is-success");
-        } catch (e) {
-          console.error("Échec du chargement des données inter-applications:", e);
-          this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
-          if (!wasEmptyStateHidden && emptyStateContainer) {
-            emptyStateContainer.classList.remove('is-hidden');
-          }
-          showToast(`Erreur lors du chargement des données : ${e.message}`, "is-danger");
-        } finally {
-          this.ui.setModalLoading(false);
-          resolve();
-        }
-      }, 50);
-    });
+    try {
+      await this.ui.app.ioManager.loadPWFromString(importedPW);
+
+      this.ui.showTabsAndPanels();
+      this.ui.common.modalManager.closeAllModals();
+      if (markAsSaved) {
+        this.ui.markAsSaved();
+      } else {
+        this.ui.resetSavedState?.();
+      }
+      showToast("Données importées avec succès !", "is-success");
+    } catch (e) {
+      console.error("Échec du chargement des données inter-applications:", e);
+      this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
+      if (!wasEmptyStateHidden && emptyStateContainer) {
+        emptyStateContainer.classList.remove('is-hidden');
+      }
+      showToast(`Erreur lors du chargement des données : ${e.message}`, "is-danger");
+    } finally {
+      this.ui.setModalLoading(false);
+    }
   }
 
   /**
