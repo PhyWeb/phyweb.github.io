@@ -354,140 +354,136 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-----------------------------------------------DOWNLOAD MODAL----------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="download-modal" class="modal">
+  <div id="download-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="download-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Télécharger PhyWeb</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-download"></i></span>
+          <span>Télécharger PhyWeb</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       
       <section class="modal-card-body">
-        <p class="block">
-          PhyWeb est une application web. Cependant, vous pouvez télécharger une version de l'application pour l'utiliser hors-ligne.
+        <p class="download-intro-note">
+          PhyWeb est utilisable directement dans le navigateur, ou hors-ligne en installant l'application sur votre appareil.
         </p>
-        
-        <div class="os-tabs-wrap">
-          <div class="buttons is-centered">
-            <button class="button is-link os-tab" data-target="windows-content">
-              <span class="icon">
-                <i class="fa-brands fa-lg fa-windows"></i>
-              </span>
-              <span>Windows</span>
-            </button>
-            <button class="button os-tab" id="macos-button" data-target="macos-content">
-              <span class="icon">
-                <i class="fa-brands fa-lg fa-apple"></i>
-              </span>
-              <span>MacOS</span>
-            </button>
-            <button class="button os-tab" data-target="linux-content">
-              <span class="icon">
-                <i class="fa-brands fa-lg fa-linux"></i>
-              </span>
-              <span>Linux</span>
-            </button>
-            <button class="button os-tab" id="pwa-tab-button" data-target="pwa-content">
-              <span class="icon">
-                <i class="fa-solid fa-globe"></i>
-              </span>
-              <span>App Web (PWA)</span>
-            </button>
-          </div>
-        </div>
 
-        <div id="windows-content" class="os-content">
-          <article class="message mb-4">
-            <div class="message-body">
-              Installez PhyWeb facilement via le Microsoft Store, ou téléchargez l'exécutable portable (.exe) qui ne nécessite pas d'installation (cliquez sur "Plus d'infos" puis "Exécuter quand même" si un avertissement apparaît).
-            </div>
-          </article>
-          
-          <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">
-            <a href="https://apps.microsoft.com/detail/9n7j35642kv5" target="_blank" rel="noopener noreferrer" title="Obtenir sur le Microsoft Store" class="button is-dark" style="height: 64px;">
-              <span class="icon is-medium">
-                <i class="fa-brands fa-microsoft fa-lg"></i>
-              </span>
-              <span>Microsoft Store</span>
-            </a>
-            
-            <a href="https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/phyweb.exe" class="button is-primary is-outlined" style="height: 64px;">
-              <span class="icon">
-                <i class="fas fa-download"></i>
-              </span>
-              <span>Exécutable (.exe)</span>
-            </a>
-          </div>
-        </div>
-        <div id="macos-content" class="os-content is-hidden">
-          <article class="message mb-4">
-            <div class="message-body">
-              <strong>Version native macOS non disponible</strong><br>
-              En attendant, vous pouvez installer PhyWeb directement en tant qu'<strong>application web hors-ligne (PWA)</strong> depuis Safari, Chrome ou Edge : démarrage instantané et aucune installation lourde !
-            </div>
-          </article>
-          <div class="is-flex is-justify-content-center">
-            <button type="button" class="button is-primary is-light" id="macos-to-pwa-button">
-              <span class="icon"><i class="fa-solid fa-globe"></i></span>
-              <span>Voir l'installation Application Web</span>
-            </button>
-          </div>
-        </div>
-        <div id="linux-content" class="os-content is-hidden">
-          <article class="message mb-4">
-            <div class="message-body">
-              PhyWeb est disponible sous forme de Flatpak. Vous pourrez bientôt l'installer via Flathub, ou télécharger le fichier directement dès maintenant.
-            </div>
-          </article>
-          
-          <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">
-            <button type="button" class="button is-dark" style="height: 64px;" title="Bientôt disponible sur Flathub" disabled>
-              <span class="icon is-medium">
-                <i class="fa-brands fa-linux fa-lg"></i>
-              </span>
-              <span>Flathub (bientôt)</span>
-            </button>
-            
-            <a href="https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/io.github.phyweb_stable_x86_64.flatpak" class="button is-primary is-outlined" style="height: 64px;">
-              <span class="icon">
-                <i class="fas fa-download"></i>
-              </span>
-              <span>Fichier (.flatpak)</span>
-            </a>
-          </div>
-
-          <div class="linux-install-command-box">
-            <p class="linux-install-command-label">Après téléchargement, installez le paquet depuis un terminal :</p>
-            <div class="linux-install-command-row">
-              <code id="linux-flatpak-command">flatpak install io.github.phyweb_stable_x86_64.flatpak</code>
-              <button type="button" class="button is-small is-light linux-copy-button" id="copy-flatpak-command-button" title="Copier la commande" aria-label="Copier la commande d'installation Flatpak">
-                <span class="icon is-small">
-                  <i class="fa-solid fa-copy" aria-hidden="true"></i>
-                </span>
-                <span class="linux-copy-label">Copier</span>
+        <div class="save-section">
+          <h3 class="save-section-title">Plateforme</h3>
+          <div class="save-card">
+            <div class="save-format-grid is-4-cols">
+              <button type="button" class="button save-format-btn os-tab is-link" data-target="windows-content" aria-pressed="true">
+                <span class="icon"><i class="fa-brands fa-lg fa-windows"></i></span>
+                <span class="save-format-label">Windows</span>
+              </button>
+              <button type="button" class="button save-format-btn os-tab" id="macos-button" data-target="macos-content" aria-pressed="false">
+                <span class="icon"><i class="fa-brands fa-lg fa-apple"></i></span>
+                <span class="save-format-label">macOS</span>
+              </button>
+              <button type="button" class="button save-format-btn os-tab" data-target="linux-content" aria-pressed="false">
+                <span class="icon"><i class="fa-brands fa-lg fa-linux"></i></span>
+                <span class="save-format-label">Linux</span>
+              </button>
+              <button type="button" class="button save-format-btn os-tab" id="pwa-tab-button" data-target="pwa-content" aria-pressed="false">
+                <span class="icon"><i class="fa-solid fa-lg fa-globe"></i></span>
+                <span class="save-format-label">App Web (PWA)</span>
               </button>
             </div>
           </div>
         </div>
-        <div id="pwa-content" class="os-content is-hidden">
-          <article class="message mb-4">
-            <div class="message-body">
-              Installez PhyWeb directement depuis votre navigateur (<strong>Windows, macOS, Linux, Chromebook, iPad / Android</strong>) : léger (~5 Mo), démarrage instantané, <strong>fonctionne hors-ligne</strong> une fois mis en cache, se met à jour automatiquement dès que vous retrouvez Internet, et permet d'<strong>ouvrir directement vos fichiers <code>.pw</code> et <code>.pws</code> par double-clic</strong> (sur Chrome et Edge).
-            </div>
-          </article>
-          <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">
-            <button type="button" class="button is-primary is-hidden" id="pwa-install-button" style="height: 54px;">
-              <span class="icon">
-                <i class="fa-solid fa-download"></i>
-              </span>
-              <span>Installer PhyWeb (App Web)</span>
-            </button>
-            <p class="has-text-grey is-size-6 has-text-centered" id="pwa-install-hint">
-              Ouvrez ce site avec Chrome ou Edge, puis cliquez sur l'icône d'installation dans la barre d'adresse (ou sur Safari / iPad : <strong>Partager → Sur l'écran d'accueil</strong>).
+
+        <div id="windows-content" class="os-content">
+          <div class="save-card">
+            <p class="mb-4 has-text-justified is-size-6">
+              Installez PhyWeb facilement via le Microsoft Store, ou téléchargez l'exécutable portable (.exe) sans installation (cliquez sur « Plus d'infos » puis « Exécuter quand même » si un avertissement apparaît).
             </p>
+            <div class="download-actions-row">
+              <a href="https://apps.microsoft.com/detail/9n7j35642kv5" target="_blank" rel="noopener noreferrer" title="Obtenir sur le Microsoft Store" class="button is-dark download-action-btn">
+                <span class="icon is-medium">
+                  <i class="fa-brands fa-microsoft fa-lg"></i>
+                </span>
+                <span>Microsoft Store</span>
+              </a>
+              <a href="https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/phyweb.exe" class="button is-primary is-outlined download-action-btn">
+                <span class="icon">
+                  <i class="fas fa-download"></i>
+                </span>
+                <span>Exécutable (.exe)</span>
+              </a>
+            </div>
           </div>
         </div>
 
+        <div id="macos-content" class="os-content is-hidden">
+          <div class="save-card">
+            <p class="mb-4 has-text-justified is-size-6">
+              <strong>Version native macOS non disponible.</strong><br>
+              En attendant, vous pouvez installer PhyWeb directement en tant qu'<strong>application web hors-ligne (PWA)</strong> depuis Safari, Chrome ou Edge : démarrage instantané et aucune installation lourde.
+            </p>
+            <div class="download-actions-row">
+              <button type="button" class="button is-primary is-light" id="macos-to-pwa-button">
+                <span class="icon"><i class="fa-solid fa-globe"></i></span>
+                <span>Voir l'installation Application Web</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="linux-content" class="os-content is-hidden">
+          <div class="save-card">
+            <p class="mb-4 has-text-justified is-size-6">
+              PhyWeb est disponible sous forme de Flatpak. Vous pourrez bientôt l'installer via Flathub, ou télécharger le fichier directement dès maintenant.
+            </p>
+            <div class="download-actions-row">
+              <button type="button" class="button is-dark download-action-btn" title="Bientôt disponible sur Flathub" disabled>
+                <span class="icon is-medium">
+                  <i class="fa-brands fa-linux fa-lg"></i>
+                </span>
+                <span>Flathub (bientôt)</span>
+              </button>
+              <a href="https://github.com/PhyWeb/phyweb.github.io/releases/latest/download/io.github.phyweb_stable_x86_64.flatpak" class="button is-primary is-outlined download-action-btn">
+                <span class="icon">
+                  <i class="fas fa-download"></i>
+                </span>
+                <span>Fichier (.flatpak)</span>
+              </a>
+            </div>
+
+            <div class="linux-install-command-box">
+              <p class="linux-install-command-label">Après téléchargement, installez le paquet depuis un terminal :</p>
+              <div class="linux-install-command-row">
+                <code id="linux-flatpak-command">flatpak install io.github.phyweb_stable_x86_64.flatpak</code>
+                <button type="button" class="button is-small is-light linux-copy-button" id="copy-flatpak-command-button" title="Copier la commande" aria-label="Copier la commande d'installation Flatpak">
+                  <span class="icon is-small">
+                    <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                  </span>
+                  <span class="linux-copy-label">Copier</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="pwa-content" class="os-content is-hidden">
+          <div class="save-card">
+            <p class="mb-4 has-text-justified is-size-6">
+              Installez PhyWeb directement depuis votre navigateur (<strong>Windows, macOS, Linux, Chromebook, iPad / Android</strong>) : léger (~5 Mo), démarrage instantané, <strong>fonctionne hors-ligne</strong> une fois mis en cache, se met à jour automatiquement dès que vous retrouvez Internet, et permet d'<strong>ouvrir directement vos fichiers .pw et .pws par double-clic</strong> (sur Chrome et Edge).
+            </p>
+            <div class="download-actions-row">
+              <button type="button" class="button is-primary is-hidden download-action-btn" id="pwa-install-button">
+                <span class="icon">
+                  <i class="fa-solid fa-download"></i>
+                </span>
+                <span>Installer PhyWeb (App Web)</span>
+              </button>
+              <p class="has-text-grey is-size-7 has-text-centered" id="pwa-install-hint">
+                Ouvrez ce site avec Chrome ou Edge, puis cliquez sur l'icône d'installation dans la barre d'adresse (ou sur Safari / iPad : <strong>Partager → Sur l'écran d'accueil</strong>).
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   </div>

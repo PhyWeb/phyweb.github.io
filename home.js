@@ -164,10 +164,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Fonction pour basculer d'un onglet à l'autre
   const switchTab = (tab) => {
-    osTabs.forEach(t => t.classList.remove('is-link'));
+    osTabs.forEach(t => {
+      t.classList.remove('is-link');
+      t.setAttribute('aria-pressed', 'false');
+    });
     osContents.forEach(content => content.classList.add('is-hidden'));
 
     tab.classList.add('is-link');
+    tab.setAttribute('aria-pressed', 'true');
     const targetId = tab.getAttribute('data-target');
 
     if (targetId) {
