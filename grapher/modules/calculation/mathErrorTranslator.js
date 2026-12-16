@@ -58,7 +58,7 @@ export function translateMathError(error) {
     const fn = match[1];
     const hint = FUNCTION_USAGE_HINTS[fn];
     return hint
-      ? `Pas assez d'arguments pour ${fn}() — syntaxe attendue : ${hint}.`
+      ? `Pas assez d'arguments pour ${fn}() (syntaxe attendue : ${hint}).`
       : `Pas assez d'arguments pour la fonction ${fn}().`;
   }
   if ((match = rawMessage.match(/^Too many arguments in function (\w+)\s*\(expected:\s*(\d+),\s*actual:\s*(\d+)\)/i))) {

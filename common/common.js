@@ -979,7 +979,7 @@ function formatShortcutText(str, isMac = isMacPlatform()) {
 
 function shortcutsModal(config = {}) {
   const isMac = isMacPlatform();
-  const appName = config.app ? ` — ${escapeHtml(config.app)}` : '';
+  const appName = config.app ? ` - ${escapeHtml(config.app)}` : '';
   const sections = Array.isArray(config.sections) ? config.sections : [];
   const tips = Array.isArray(config.tips) ? config.tips : [];
 
@@ -1247,10 +1247,10 @@ async function aboutModal(_app){
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>${escapeHtml(appLabel)} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
+                <a>${escapeHtml(appLabel)} - Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
               </div>
               <div class="message-body is-hidden" id="licence-body">
-                <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter — PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
+                <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter - PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
                 <p class="block has-text-justified">Ce logiciel est distribué sous licence <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer"><strong>PolyForm Noncommercial License 1.0.0</strong></a>.</p>
                 <p class="block has-text-justified">Vous êtes autorisé à utiliser, copier, modifier et redistribuer ce logiciel gratuitement à des fins <strong>strictement non commerciales</strong> (usage personnel, enseignement, établissements scolaires, recherche publique, organismes à but non lucratif), à condition de conserver la mention de copyright et le lien vers la licence ci-dessus. Toute utilisation commerciale nécessite une autorisation écrite préalable de l'auteur.</p>
                 <p class="block has-text-justified">Dans les limites autorisées par la loi, le logiciel est fourni « tel quel », sans aucune garantie d'aucune sorte, et l'auteur ne pourra être tenu responsable d'aucun dommage lié à son utilisation.</p>
@@ -1271,7 +1271,7 @@ async function aboutModal(_app){
                 <a>Mentions légales &amp; Confidentialité (RGPD)</a>
               </div>
               <div class="message-body is-hidden" id="privacy-body">
-                <p class="block has-text-justified"><strong>Éditeur :</strong> Gaétan Walter — projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
+                <p class="block has-text-justified"><strong>Éditeur :</strong> Gaétan Walter, projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
                 <p class="block has-text-justified"><strong>Hébergement (version web) :</strong> GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis).</p>
                 <p class="block has-text-justified"><strong>Données personnelles &amp; traitement local :</strong> PhyWeb ne nécessite aucune création de compte et ne collecte aucune donnée personnelle. Tous vos fichiers (<code>.pw</code>, <code>.pws</code>, CSV, Regressi <code>.rw3</code>), vidéos, enregistrements audio et préférences sont traités exclusivement en local sur votre appareil et ne sont jamais transmis à un serveur. Aucun cookie n'est déposé et toutes les bibliothèques et polices sont auto-hébergées.</p>
                 <p class="block has-text-justified"><strong>Mesure d'audience :</strong> sur le site <code>phyweb.fr</code> uniquement, une mesure d'audience agrégée, anonyme et sans cookie est assurée par Cloudflare Web Analytics (aucun suivi individuel ni profilage). Elle est totalement désactivée dans les applications hors-ligne (Windows / Linux).</p>

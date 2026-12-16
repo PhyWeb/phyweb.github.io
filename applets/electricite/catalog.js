@@ -778,7 +778,7 @@ export const CATALOG = [
             {
                 key: 'style', label: 'Style', type: 'select', options: [
                     { value: 'auto', label: 'Suivre le thème du schéma' },
-                    { value: 'iec', label: 'Rectangle (CEI — France)' },
+                    { value: 'iec', label: 'Rectangle (CEI, France)' },
                     { value: 'zigzag', label: 'Zigzag (ANSI / US)' }
                 ]
             },

@@ -100,7 +100,7 @@ function buildBleuStep(item, isLast = false) {
         html: `
             <div class="box content consigne-box">
                 <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap" style="gap: 8px;">
-                    <span class="is-size-6"><strong>Système étudié (Receveur) : <span class="tag is-link is-medium">${item.receveur}</span></strong> — Sélectionnez chaque donneur qui agit sur <em>${item.receveur}</em>, complétez sa carte, puis cliquez sur <strong>Valider</strong>.</span>
+                    <span class="is-size-6"><strong>Système étudié (Receveur) : <span class="tag is-link is-medium">${item.receveur}</span></strong>. Sélectionnez chaque donneur qui agit sur <em>${item.receveur}</em>, complétez sa carte, puis cliquez sur <strong>Valider</strong>.</span>
                     ${item.evalMode
                         ? `<span class="tag is-primary is-light is-normal has-text-weight-semibold"><i class="fas fa-star mr-1"></i>Test de passage direct → Jaune</span>`
                         : `<span class="tag is-light is-normal"><i class="fas fa-graduation-cap mr-1"></i>Entraînement guidé</span>`}
@@ -315,7 +315,7 @@ window.selectBleuType = function(candId, val) {
 function buildVertStep(batchIndex, items) {
     return {
         type: "game",
-        title: batchIndex === 0 ? "Niveau Vert — Situations 1 à 3" : "Niveau Vert — Situations 4 à 6",
+        title: batchIndex === 0 ? "Niveau Vert - Situations 1 à 3" : "Niveau Vert - Situations 4 à 6",
         html: `
             <div class="box content consigne-box">
                 <p class="mb-0 is-size-6">Indiquez pour chaque objet proposé s'il agit <strong>par contact</strong>, <strong>à distance</strong>, ou s'il <strong>n'agit pas directement</strong> sur le receveur étudié.</p>
@@ -987,7 +987,7 @@ function renderVectorCanvas(item) {
 const ROUGE_STEPS = [
     {
         type: "game",
-        title: "Niveau Rouge — Le Skieur et le Cerf-Volant (Sur Fiche Papier)",
+        title: "Niveau Rouge - Le Skieur et le Cerf-Volant (Sur Fiche Papier)",
         html: `
             <div class="box content paper-callout">
                 <p class="mb-0 is-size-6"><strong class="has-text-danger"><i class="fas fa-pencil-ruler mr-1"></i>Défi Final sur votre Fiche Papier :</strong> Réalisez les deux études complètes sur votre feuille. Utilisez cet écran pour <strong>vérifier vos calculs de poids P</strong> avant d'appeler le professeur.</p>
@@ -1174,35 +1174,35 @@ function renderHome() {
                     
                     <button class="button is-white is-justify-content-flex-start p-4 shadow-sm" style="height:auto; border-left: 6px solid var(--c-bleu);" onclick="startPart('bleu', 0)">
                         <div class="has-text-left">
-                            <strong class="is-block is-size-5" style="color:var(--c-bleu);">🔵 Niveau Bleu — Actions mécaniques ${doneTag('bleu')}</strong>
+                            <strong class="is-block is-size-5" style="color:var(--c-bleu);">🔵 Niveau Bleu - Actions mécaniques ${doneTag('bleu')}</strong>
                             <span class="is-size-7 has-text-grey">Donneur, Receveur, action de contact ou à distance (6 situations).</span>
                         </div>
                     </button>
 
                     <button class="button is-white is-justify-content-flex-start p-4 shadow-sm" style="height:auto; border-left: 6px solid var(--c-vert);" onclick="startPart('vert', 0)">
                         <div class="has-text-left">
-                            <strong class="is-block is-size-5" style="color:var(--c-vert);">🟢 Niveau Vert — Renforcement ${doneTag('vert')}</strong>
+                            <strong class="is-block is-size-5" style="color:var(--c-vert);">🟢 Niveau Vert - Renforcement ${doneTag('vert')}</strong>
                             <span class="is-size-7 has-text-grey">Entraînement supplémentaire sur les types d'actions (6 situations).</span>
                         </div>
                     </button>
 
                     <button class="button is-white is-justify-content-flex-start p-4 shadow-sm" style="height:auto; border-left: 6px solid var(--c-jaune);" onclick="startPart('jaune', 0)">
                         <div class="has-text-left">
-                            <strong class="is-block is-size-5" style="color:#b45309;">🟡 Niveau Jaune — Diagramme D.O.I ${doneTag('jaune')}</strong>
+                            <strong class="is-block is-size-5" style="color:#b45309;">🟡 Niveau Jaune - Diagramme D.O.I ${doneTag('jaune')}</strong>
                             <span class="is-size-7 has-text-grey">Construire les D.O.I interactifs et éviter les intrus (9 situations).</span>
                         </div>
                     </button>
 
                     <button class="button is-white is-justify-content-flex-start p-4 shadow-sm" style="height:auto; border-left: 6px solid var(--c-orange);" onclick="startPart('orange', 0)">
                         <div class="has-text-left">
-                            <strong class="is-block is-size-5" style="color:var(--c-orange);">🟠 Niveau Orange — Vecteurs Forces ${doneTag('orange')}</strong>
+                            <strong class="is-block is-size-5" style="color:var(--c-orange);">🟠 Niveau Orange - Vecteurs Forces ${doneTag('orange')}</strong>
                             <span class="is-size-7 has-text-grey">Caractéristiques et tracé des vecteurs sur schéma (7 situations).</span>
                         </div>
                     </button>
 
                     <button class="button is-white is-justify-content-flex-start p-4 shadow-sm" style="height:auto; border-left: 6px solid var(--c-rouge);" onclick="startPart('rouge', 0)">
                         <div class="has-text-left">
-                            <strong class="is-block is-size-5" style="color:var(--c-rouge);">🔴 Niveau Rouge — Défi sur Papier ${doneTag('rouge')}</strong>
+                            <strong class="is-block is-size-5" style="color:var(--c-rouge);">🔴 Niveau Rouge - Défi sur Papier ${doneTag('rouge')}</strong>
                             <span class="is-size-7 has-text-grey">Skieur et Cerf-volant : vérification de P = m × g.</span>
                         </div>
                     </button>

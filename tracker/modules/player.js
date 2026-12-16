@@ -1090,7 +1090,7 @@ export default class PLAYER {
     }
     this.originFlag = _type;
     this._enterCalibrationMode({
-      hint: "Cliquez sur la vidéo pour placer l'origine des axes — Échap pour annuler",
+      hint: "Cliquez sur la vidéo pour placer l'origine des axes (Échap pour annuler)",
       clickHandler: this.onOriginClick,
       exitHandler: this.exitOriginMode,
       keyHandler: this.originModeKeyboardShortcut
@@ -1141,7 +1141,7 @@ export default class PLAYER {
     this.isScaleMode = true;
     $("#segment-button").classList.add("is-active");
     this._enterCalibrationMode({
-      hint: "Cliquez le 1er point du segment d'étalonnage — Échap pour annuler",
+      hint: "Cliquez le 1er point du segment d'étalonnage (Échap pour annuler)",
       clickHandler: this.onScaleClick,
       exitHandler: this.exitScaleMode,
       keyHandler: this.scaleModeKeyboardShortcut
@@ -1168,7 +1168,7 @@ export default class PLAYER {
     if(this.segment.x1 == null){
       this.segment.x1 = distPoint.x + 0.5;
       this.segment.y1 = distPoint.y + 0.5;
-      this._setCalibrationHint("Cliquez le 2e point du segment d'étalonnage — Échap pour annuler");
+      this._setCalibrationHint("Cliquez le 2e point du segment d'étalonnage (Échap pour annuler)");
     } else{
       const x2 = distPoint.x + 0.5;
       const y2 = distPoint.y + 0.5;

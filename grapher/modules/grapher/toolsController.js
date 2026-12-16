@@ -70,7 +70,7 @@ export default class ToolsController {
     }
     const textEl = $('#grapher-tool-banner-text');
     if (textEl) {
-      textEl.innerHTML = `${hint.text} — <kbd>Échap</kbd> ${hint.escapeAction}`;
+      textEl.innerHTML = `${hint.text} (<kbd>Échap</kbd> ${hint.escapeAction})`;
     }
     banner.classList.remove('is-hidden');
   }

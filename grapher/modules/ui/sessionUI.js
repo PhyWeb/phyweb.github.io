@@ -781,7 +781,7 @@ export default class SessionUI {
 
       const titleLine = document.createElement('div');
       titleLine.className = 'has-text-weight-semibold';
-      const commentPart = page.comment ? ` — ${page.comment}` : '';
+      const commentPart = page.comment ? ` - ${page.comment}` : '';
       titleLine.textContent = `Page ${idx + 1}${commentPart}`;
 
       const metaLine = document.createElement('div');

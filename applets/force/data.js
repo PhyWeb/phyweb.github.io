@@ -381,7 +381,7 @@ const SCENE_SVGS = {
 const BLEU_DATA = [
     {
         id: "b_1",
-        title: "Niveau Bleu — Balle de tennis avant la frappe",
+        title: "Niveau Bleu - Balle de tennis avant la frappe",
         svg: "tennis_air",
         receveur: "la balle",
         airNeglected: true,
@@ -394,7 +394,7 @@ const BLEU_DATA = [
     },
     {
         id: "b_2",
-        title: "Niveau Bleu — Balle de tennis au moment de l'impact",
+        title: "Niveau Bleu - Balle de tennis au moment de l'impact",
         svg: "tennis_impact",
         receveur: "la balle",
         candidates: [
@@ -405,7 +405,7 @@ const BLEU_DATA = [
     },
     {
         id: "b_3",
-        title: "Niveau Bleu — Balle de tennis immobile sur le court",
+        title: "Niveau Bleu - Balle de tennis immobile sur le court",
         svg: "tennis_sol",
         receveur: "la balle",
         candidates: [
@@ -416,7 +416,7 @@ const BLEU_DATA = [
     },
     {
         id: "b_4",
-        title: "Niveau Bleu — Nikola Karabatic touche le ballon pour faire une passe",
+        title: "Niveau Bleu - Nikola Karabatic touche le ballon pour faire une passe",
         svg: "hand_passe",
         receveur: "le ballon",
         evalMode: true,
@@ -428,7 +428,7 @@ const BLEU_DATA = [
     },
     {
         id: "b_5",
-        title: "Niveau Bleu — Le ballon vole dans les airs pendant la passe",
+        title: "Niveau Bleu - Le ballon vole dans les airs pendant la passe",
         svg: "hand_air",
         receveur: "le ballon",
         evalMode: true,
@@ -441,7 +441,7 @@ const BLEU_DATA = [
     },
     {
         id: "b_6",
-        title: "Niveau Bleu — Le ballon de handball est posé au sol",
+        title: "Niveau Bleu - Le ballon de handball est posé au sol",
         svg: "hand_sol",
         receveur: "le ballon",
         evalMode: true,
@@ -532,7 +532,7 @@ const VERT_DATA = [
 const JAUNE_DATA = [
     {
         id: "j_1",
-        title: "Niveau Jaune — Nikola touche le ballon pour faire sa passe",
+        title: "Niveau Jaune - Nikola touche le ballon pour faire sa passe",
         svg: "hand_passe",
         systeme: "Ballon",
         pool: ["Main (Nikola)", "Terre", "Sol", "Panneau de but"],
@@ -540,7 +540,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_2",
-        title: "Niveau Jaune — Le ballon est en vol pendant la passe",
+        title: "Niveau Jaune - Le ballon est en vol pendant la passe",
         svg: "hand_air",
         systeme: "Ballon",
         airNeglected: true,
@@ -549,7 +549,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_3",
-        title: "Niveau Jaune — Le ballon est posé au sol",
+        title: "Niveau Jaune - Le ballon est posé au sol",
         svg: "hand_sol",
         systeme: "Ballon",
         pool: ["Terre", "Sol", "Main (Nikola)"],
@@ -557,7 +557,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_4",
-        title: "Niveau Jaune — 1°/ Lampe suspendue au plafond par un fil",
+        title: "Niveau Jaune - 1°/ Lampe suspendue au plafond par un fil",
         svg: "schema_1_lampe",
         systeme: "Lampe",
         pool: ["Fil", "Terre", "Plafond", "Interrupteur"],
@@ -566,7 +566,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_5",
-        title: "Niveau Jaune — 2°/ Livre posé sur une table",
+        title: "Niveau Jaune - 2°/ Livre posé sur une table",
         svg: "schema_2_livre_table",
         systeme: "Livre",
         pool: ["Table", "Terre", "Sol"],
@@ -575,7 +575,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_6",
-        title: "Niveau Jaune — 3°/ Pomme qui tombe de l'arbre (chute libre)",
+        title: "Niveau Jaune - 3°/ Pomme qui tombe de l'arbre (chute libre)",
         svg: "schema_3_pomme",
         systeme: "Pomme",
         airNeglected: true,
@@ -585,7 +585,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_7",
-        title: "Niveau Jaune — 4°/ Clou suspendu à un fil et dévié par un aimant",
+        title: "Niveau Jaune - 4°/ Clou suspendu à un fil et dévié par un aimant",
         svg: "schema_4_clou",
         systeme: "Clou",
         pool: ["Fil", "Terre", "Aimant", "Plafond"],
@@ -594,7 +594,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_8",
-        title: "Niveau Jaune — 5°/ Solide suspendu à un ressort",
+        title: "Niveau Jaune - 5°/ Solide suspendu à un ressort",
         svg: "schema_5_ressort",
         systeme: "Solide",
         pool: ["Ressort", "Terre", "Plafond"],
@@ -602,7 +602,7 @@ const JAUNE_DATA = [
     },
     {
         id: "j_9",
-        title: "Niveau Jaune — 6°/ Livre de physique lancé en l'air (en train de monter)",
+        title: "Niveau Jaune - 6°/ Livre de physique lancé en l'air (en train de monter)",
         svg: "schema_6_livre_air",
         systeme: "Livre",
         airNeglected: true,
@@ -616,7 +616,7 @@ const JAUNE_DATA = [
 const ORANGE_DATA = [
     {
         id: "o_1",
-        title: "Niveau Orange — Balle de tennis en l'air",
+        title: "Niveau Orange - Balle de tennis en l'air",
         subtitle: "Valeur donnée : P = 0,56 N. Complétez les caractéristiques et tracez le vecteur force.",
         airNeglected: true,
         anchors: [
@@ -645,7 +645,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_2",
-        title: "Niveau Orange — Balle frappée par la raquette",
+        title: "Niveau Orange - Balle frappée par la raquette",
         subtitle: "Valeurs : P = 0,56 N et F<sub>raquette/balle</sub> = 10 N (sans souci d'échelle exacte : la flèche bleue doit être nettement plus longue que la rouge).",
         airNeglected: true,
         anchors: [
@@ -691,7 +691,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_3",
-        title: "Niveau Orange — Balle immobile sur le sol",
+        title: "Niveau Orange - Balle immobile sur le sol",
         subtitle: "La balle est immobile au sol : P = 0,56 N. Déduisez la valeur de F<sub>sol/balle</sub> et tracez deux flèches de même longueur.",
         equalLengthPair: ["P", "Fsol"],
         anchors: [
@@ -737,7 +737,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_4",
-        title: "Niveau Orange — 1°/ Système : la lampe suspendue",
+        title: "Niveau Orange - 1°/ Système : la lampe suspendue",
         subtitle: "La lampe est immobile (en équilibre) : déterminez les caractéristiques des 2 forces et tracez-les avec la même longueur.",
         equalLengthPair: ["P", "Ffil"],
         anchors: [
@@ -781,7 +781,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_5",
-        title: "Niveau Orange — 2°/ Système : le livre sur la table",
+        title: "Niveau Orange - 2°/ Système : le livre sur la table",
         subtitle: "Le livre est immobile (en équilibre) : déterminez les caractéristiques des 2 forces et tracez-les avec la même longueur.",
         equalLengthPair: ["P", "Ftable"],
         anchors: [
@@ -824,7 +824,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_6",
-        title: "Niveau Orange — 4°/ Système : le clou attiré par l'aimant",
+        title: "Niveau Orange - 4°/ Système : le clou attiré par l'aimant",
         subtitle: "Cas à 3 forces ! Tracez <span class='vec-arrow'>P</span>, <span class='vec-arrow'>F</span><sub>fil/clou</sub> et <span class='vec-arrow'>F</span><sub>aimant/clou</sub> (par convention, les actions à distance s'appliquent en G), puis reportez-les sur votre fiche papier !",
         paperNotice: "📝 Reproduis les caractéristiques et le tracé des 3 forces du clou (4°/) sur ta fiche papier !",
         anchors: [
@@ -886,7 +886,7 @@ const ORANGE_DATA = [
     },
     {
         id: "o_7",
-        title: "Niveau Orange — 6°/ Système : le livre lancé en l'air (en train de monter)",
+        title: "Niveau Orange - 6°/ Système : le livre lancé en l'air (en train de monter)",
         subtitle: "Piège classique ! Le livre a quitté la main et est en train de monter. Caractérisez et tracez la force qui s'exerce sur lui.",
         airNeglected: true,
         reverseSensHint: "Attention au piège : même si le livre est en train de monter, la Terre l'attire toujours vers le bas !",

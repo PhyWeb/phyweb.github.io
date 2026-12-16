@@ -52,7 +52,7 @@ class Spreadsheet {
     if (curve.type === 'calculation') {
       if (TH.style) TH.style.cursor = 'pointer';
       if (typeof TH.setAttribute === 'function') {
-        TH.setAttribute('title', 'Grandeur calculée — double-cliquer pour éditer');
+        TH.setAttribute('title', 'Grandeur calculée (double-cliquer pour éditer)');
       }
       TH.classList?.add('ht-calculated-col-header');
 

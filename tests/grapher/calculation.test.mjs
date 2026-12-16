@@ -921,7 +921,7 @@ describe('Calculation Module', () => {
       checkError('2 * x +', /La formule est incomplète\./);
       checkError('2 * / x', /Valeur ou grandeur attendue/);
       checkError('1.2.3 * x', /Syntaxe invalide près de « \.3 »\./);
-      checkError('diff(x)', /Pas assez d'arguments pour diff\(\) — syntaxe attendue : diff\(y, x\)\./);
+      checkError('diff(x)', /Pas assez d'arguments pour diff\(\) \(syntaxe attendue : diff\(y, x\)\)\./);
       checkError('sin()', /Pas assez d'arguments pour la fonction sin\(\)\./);
       checkError('diff(x, t, 2)', /Trop d'arguments pour diff\(\) \(2 attendus, 3 fournis\)\./);
       checkError('sin(x, 2)', /Trop d'arguments pour sin\(\) \(1 attendu, 2 fournis\)\./);

@@ -56,15 +56,15 @@ export const SOLID_STYLE_DEFAULT_COLORS = {
 
 export const SGH_OPTIONS = [
     { value: 'none', label: 'Aucun' },
-    { value: 'flamme', label: 'SGH02 — Inflammable' },
-    { value: 'corrosif', label: 'SGH05 — Corrosif' },
-    { value: 'nocif', label: 'SGH07 — Nocif / Irritant' },
-    { value: 'sante', label: 'SGH08 — Danger pour la santé' },
-    { value: 'toxique', label: 'SGH06 — Toxicité aiguë' },
-    { value: 'comburant', label: 'SGH03 — Comburant' },
-    { value: 'environnement', label: 'SGH09 — Environnement' },
-    { value: 'explosif', label: 'SGH01 — Explosif' },
-    { value: 'gaz', label: 'SGH04 — Gaz sous pression' }
+    { value: 'flamme', label: 'SGH02 - Inflammable' },
+    { value: 'corrosif', label: 'SGH05 - Corrosif' },
+    { value: 'nocif', label: 'SGH07 - Nocif / Irritant' },
+    { value: 'sante', label: 'SGH08 - Danger pour la santé' },
+    { value: 'toxique', label: 'SGH06 - Toxicité aiguë' },
+    { value: 'comburant', label: 'SGH03 - Comburant' },
+    { value: 'environnement', label: 'SGH09 - Environnement' },
+    { value: 'explosif', label: 'SGH01 - Explosif' },
+    { value: 'gaz', label: 'SGH04 - Gaz sous pression' }
 ];
 
 export const PH_COLORS = [
@@ -3447,7 +3447,7 @@ export const CATALOG = [
                 return `
                   <g data-ph-variant="nuancier"${p.highlightPh ? ` data-ph-value="${ph}"` : ''}>
                     <rect x="-108" y="-44" width="216" height="44" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8" />
-                    <text x="0" y="-34" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#334155">Échelle de teintes — Papier pH</text>
+                    <text x="0" y="-34" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#334155">Échelle de teintes - Papier pH</text>
                     ${swatches}
                   </g>
                 `;

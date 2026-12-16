@@ -239,7 +239,7 @@ export const TEMPLATES = [
         category: 'Lycée',
         description: 'Générateur E, inverseur 2 positions (1)/(2), résistor R, condensateur C, flèches u_R(t), u_C(t) et i(t).',
         build(idPrefix = 'tpl_rc') {
-            const b = createBuilder('Circuit RC — Charge et décharge', idPrefix);
+            const b = createBuilder('Circuit RC - Charge et décharge', idPrefix);
             b.addComp('generateur-dc', -160, 0, { variant: 'barre', label: 'E', labelPos: 'left', showPolarity: true }, { rotation: 90 });
             b.addComp('inverseur', -60, -80, { position: '1', showPosNumbers: true, label: 'K', labelPos: 'top' }, { flipX: true });
             b.addComp('resistor', 40, -80, { label: 'R', labelPos: 'top', showVoltage: true, voltageLabel: 'u_R(t)', voltageSide: 'bottom', voltageReverse: true });
@@ -313,7 +313,7 @@ export const TEMPLATES = [
 
     {
         id: 'ali-inverseur',
-        name: 'ALI — Amplificateur inverseur',
+        name: 'ALI - Amplificateur inverseur',
         category: 'Post-bac',
         description: 'Montage linéaire à ALI idéal avec contre-réaction R₂, résistance d’entrée R₁, masse, u_e et u_s.',
         build(idPrefix = 'tpl_ali') {
@@ -345,11 +345,11 @@ export const TEMPLATES = [
 
     {
         id: 'pont-diodes-transfo',
-        name: 'Redressement — Transfo + Pont de diodes (45°)',
+        name: 'Redressement - Transfo + Pont de diodes (45°)',
         category: 'Post-bac',
         description: 'Transformateur à noyau de fer, pont de Graetz à 4 diodes à 45°, condensateur de lissage C et charge R_c.',
         build(idPrefix = 'tpl_graetz') {
-            const b = createBuilder('Redressement double alternance — Pont de Graetz', idPrefix);
+            const b = createBuilder('Redressement double alternance - Pont de Graetz', idPrefix);
             // Source AC + Transformateur
             b.addComp('generateur-ac', -240, 0, { label: 'u_1(t)', labelPos: 'left' }, { rotation: -90 });
             b.addComp('transformateur', -120, 0, { core: 'fer', showDots: true, label: 'm', labelPos: 'top' });

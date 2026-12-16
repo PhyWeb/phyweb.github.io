@@ -10,6 +10,7 @@ Liste des points vérifiés et des dernières tâches recommandées avant de pr�
 - [x] **Association de fichiers `.pw` / `.pws` en mode PWA** : `file_handlers` dans `manifest.webmanifest` + gestion `window.launchQueue` dans `ExchangeManager` (Grapher, Schémas Chimie/Physique et Schémas électriques).
 - [x] **Fenêtre « À propos » dans toutes les applets** : descriptions dédiées des 7 applets, mentions légales/RGPD/licences/contact accessibles partout (`Menu` pour Schémas/Électricité, navbar pour les autres) et mention navigateur simplifiée.
 - [x] **Modale « Télécharger » polie (`index.html`)** : lien Microsoft Store en HTTPS (`https://apps.microsoft.com/detail/9n7j35642kv5`), commande `flatpak install` avec bouton Copier sur l'onglet Linux, et mention de l'ouverture directe des fichiers `.pw` / `.pws` sur l'onglet PWA.
+- [x] **Passe typographique** : retrait des tirets cadratins (`—`) dans tous les textes d'interface, titres HTML et manifeste (en conservant les règles fonctionnelles de normalisation dans `rw3.js` et `customModel.js`).
 
 ---
 
@@ -35,7 +36,6 @@ Liste des points vérifiés et des dernières tâches recommandées avant de pr�
 - [ ] **Préparer un petit kit de fichiers de démonstration pour les formations** : 1 fichier `.rw3` Regressi, 1 session `.pw`, 1 enregistrement `.wav` (utile sur les postes sans micro), 1 vidéo MP4/H.264 et 1 schéma `.pws`.
 - [ ] **Spinner de chargement à l'ouverture d'un gros `.pw` / `.rw3`** dans Grapher (confort sur les postes un peu lents).
 - [ ] **Nom du fichier ouvert + indicateur « modifié » dans la navbar** (uniformisé sur toutes les apps — prévu pour plus tard).
-- [ ] **Passe typographique** : retrait des tirets cadratins (`—`) si souhaité pour uniformiser les textes de l'interface.
 - [ ] **Icône dédiée pour les fichiers `.pws`** (à distinguer visuellement des `.pw`).
 
 ---

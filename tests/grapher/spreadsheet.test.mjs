@@ -676,7 +676,7 @@ describe('Spreadsheet - handleAfterChange() et correction du bug de pagination',
         assert.ok(subtitle, 'Un sous-titre doit être inséré dans l\'en-tête de la colonne calculée');
         assert.equal(subtitle.textContent, 'calculée');
         assert.equal(thCalc.style.cursor, 'pointer');
-        assert.equal(thCalc.getAttribute('title'), 'Grandeur calculée — double-cliquer pour éditer');
+        assert.equal(thCalc.getAttribute('title'), 'Grandeur calculée (double-cliquer pour éditer)');
 
         // Idempotence : un second appel ne doit pas dupliquer le sous-titre
         capturedOptions.afterGetColHeader(1, thCalc);

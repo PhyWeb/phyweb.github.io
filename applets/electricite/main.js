@@ -395,7 +395,7 @@ const TOOL_HINTS = {
 
 const WIRE_MODE_META = {
     ortho: { label: 'Fil 90°', title: 'Routage orthogonal 90° (A pour changer)' },
-    diag45: { label: 'Fil 45°', title: 'Routage octogonal 45° / 90° — idéal ponts de diodes (A pour changer)' },
+    diag45: { label: 'Fil 45°', title: 'Routage octogonal 45° / 90°, idéal ponts de diodes (A pour changer)' },
     straight: { label: 'Fil libre', title: 'Ligne directe libre entre deux points (A pour changer)' }
 };
 
