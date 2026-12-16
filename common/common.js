@@ -1065,10 +1065,10 @@ async function aboutModal(_app){
   let platformInfo = "";
   let updateInfo = null;
 
-  const aboutRow = (iconClass, contentHtml, { iconSpanClass = '', fieldClass = '' } = {}) => `
-        <div class="field is-horizontal">
-          <div class="field-label is-flex-grow-0">
-            <label class="label">
+  const aboutRow = (iconClass, contentHtml, { iconSpanClass = '', fieldClass = '', center = false } = {}) => `
+        <div class="field is-horizontal${center ? ' is-align-items-center' : ''}">
+          <div class="field-label is-flex-grow-0" style="flex-basis: 3rem; flex-shrink: 0;">
+            <label class="label mb-0">
               <span class="icon is-large${iconSpanClass ? ' ' + iconSpanClass : ''}"><i class="${iconClass}"></i></span>
             </label>
           </div>
@@ -1099,28 +1099,30 @@ async function aboutModal(_app){
 
     const updateBlock = updateInfo ? aboutRow(
       'fa-solid fa-circle-arrow-up fa-2xl',
-      `<div class="content pt-2">
+      `<div class="content">
         <p>
           Une nouvelle version <strong>v${escapeHtml(updateInfo.latestVersion)}</strong> est disponible.
           <button type="button" class="button is-primary is-light is-small ml-2" id="about-update-button">Télécharger</button>
         </p>
       </div>`,
-      { iconSpanClass: 'has-text-primary' }
+      { iconSpanClass: 'has-text-primary', center: true }
     ) : "";
     // Affichage spécifique à l'application Electron
     platformInfo = updateBlock + aboutRow(
       'fa-solid fa-globe fa-2xl',
-      `<div class="content pt-3">
+      `<div class="content">
         <p>Toutes les applications PhyWeb sont également disponibles en ligne sur <a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">phyweb.fr</a>.</p>
-      </div>`
+      </div>`,
+      { center: true }
     );
   } else {
     // Affichage spécifique au navigateur web
     platformInfo = aboutRow(
       'fa-solid fa-globe fa-2xl',
-      `<div class="content pt-2">
+      `<div class="content">
         <p class="has-text-justified">PhyWeb fonctionne dans tout navigateur moderne et à jour (Chrome, Edge ou Firefox recommandés).</p>
-      </div>`
+      </div>`,
+      { center: true }
     );
   }
 
@@ -1237,11 +1239,11 @@ async function aboutModal(_app){
         + platformInfo
         + aboutRow('fa-brands fa-github fa-2xl', `
             <div class="content">
-              <p class="pt-2">
+              <p>
                 Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
               </p>
-            </div>`)
-        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { fieldClass: 'pt-2' })
+            </div>`, { center: true })
+        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { center: true })
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
