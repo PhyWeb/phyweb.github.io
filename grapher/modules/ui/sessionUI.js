@@ -1,4 +1,4 @@
-import { alertModal, showToast, NavigationManager, FileDropManager } from '../../../common/common.js';
+import { alertModal, showToast, NavigationManager, FileDropManager, isTypingElement } from '../../../common/common.js';
 import { DEFAULT_SETTINGS, saveSettings, clearSavedSettings } from '../settingsManager.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -346,15 +346,56 @@ export default class SessionUI {
       this.ui.navManager.confirmAction(async () => {
         this.ui.setModalLoading(true);
         try {
-          const text = await navigator.clipboard.readText();
+          if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+            throw new Error("Accès direct au presse-papiers indisponible dans ce navigateur. Utilisez Ctrl+V (ou Cmd+V) directement sur cette fenêtre.");
+          }
+          let text;
+          try {
+            text = await navigator.clipboard.readText();
+          } catch (clipErr) {
+            if (clipErr?.name === 'NotAllowedError' || clipErr?.name === 'SecurityError') {
+              throw new Error("Accès au presse-papiers refusé par le navigateur. Utilisez Ctrl+V (ou Cmd+V) directement sur cette fenêtre.");
+            }
+            throw clipErr;
+          }
           await this.ui.app.ioManager.loadClipboard(text);
           this.ui.showTabsAndPanels();
           this.ui.common.modalManager.closeAllModals();
           showToast("Données collées depuis le presse-papier !", "is-success");
         } catch (error) {
-          showToast(`Erreur de collage : ${error.message}`, "is-warning");
+          showToast(`Erreur de collage : ${error.message}`, "is-warning", 5500);
         } finally {
           this.ui.setModalLoading(false);
+        }
+      });
+    });
+
+    // Permet de coller directement avec Ctrl+V / Cmd+V sur l'écran d'accueil ou la modale d'ouverture
+    // (fonctionne partout, y compris Firefox et intranets HTTP sans permission navigator.clipboard.readText)
+    document.addEventListener('paste', (event) => {
+      if (isTypingElement(event.target) || isTypingElement(document.activeElement)) {
+        return;
+      }
+      const emptyState = document.getElementById('empty-state-container');
+      const newFileModal = document.getElementById('new-file-modal');
+      const isEmptyVisible = Boolean(emptyState && !emptyState.classList.contains('is-hidden'));
+      const isNewFileModalOpen = Boolean(newFileModal && newFileModal.classList.contains('is-active'));
+      if (!isEmptyVisible && !isNewFileModalOpen) {
+        return;
+      }
+
+      const text = event.clipboardData?.getData?.('text/plain');
+      if (!text) return;
+
+      event.preventDefault();
+      this.ui.navManager.confirmAction(async () => {
+        try {
+          await this.ui.app.ioManager.loadClipboard(text);
+          this.ui.showTabsAndPanels();
+          this.ui.common.modalManager.closeAllModals();
+          showToast("Données collées depuis le presse-papier !", "is-success");
+        } catch (error) {
+          showToast(`Erreur de collage : ${error.message}`, "is-warning", 5500);
         }
       });
     });
@@ -676,7 +717,9 @@ export default class SessionUI {
     });
 
     $("#download-file-button").addEventListener("click", () => {
-      const baseName = fileNameInput.value || "session";
+      const rawBaseName = (fileNameInput.value || "session").trim();
+      const extStripRegex = new RegExp(`\\.${selectedFormat}$`, 'i');
+      const baseName = rawBaseName.replace(extStripRegex, '') || "session";
       const fileName = `${baseName}.${selectedFormat}`;
       const csvOptions = selectedFormat === 'csv'
         ? {

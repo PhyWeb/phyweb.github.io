@@ -149,6 +149,14 @@ export default class IOManager {
     } else if (fileName.endsWith(".rw3")) {
       await this.loadRW3File(file);
     } else if (
+      fileName.endsWith(".xlsx") ||
+      fileName.endsWith(".xls") ||
+      fileName.endsWith(".ods")
+    ) {
+      throw new Error(
+        `Les classeurs tableur (.xlsx, .xls, .ods) ne peuvent pas être lus directement. Enregistrez votre feuille au format CSV (.csv) ou copiez-collez les cellules dans PhyWeb.`
+      );
+    } else if (
       fileName.endsWith(".csv") ||
       fileName.endsWith(".txt") ||
       fileName.endsWith(".tsv") ||

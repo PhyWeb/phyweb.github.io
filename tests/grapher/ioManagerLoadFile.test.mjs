@@ -139,6 +139,23 @@ describe('IOManager - loadFile() et détection du format de fichier', () => {
       assert.equal(resetSessionCalled, false);
     });
 
+    it('doit rejeter les classeurs tableur (.xls, .xlsx, .ods) avec un message clair même avec MIME application/vnd.ms-excel', async () => {
+      for (const file of [
+        { name: 'tableau.xls', type: 'application/vnd.ms-excel' },
+        { name: 'tableau.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+        { name: 'tableau.ods', type: 'application/vnd.oasis.opendocument.spreadsheet' }
+      ]) {
+        await assert.rejects(
+          async () => {
+            await ioManager.loadFile(file);
+          },
+          /classeurs tableur.*CSV/i
+        );
+        assert.equal(resetSessionCalled, false);
+        assert.equal(loadCSVFileCalledWith, null);
+      }
+    });
+
     it('ne doit pas réinitialiser la session si file est null ou si le sous-chargeur échoue', async () => {
       await assert.rejects(async () => {
         await ioManager.loadFile(null);

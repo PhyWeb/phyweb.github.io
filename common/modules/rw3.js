@@ -301,7 +301,23 @@ export function buildRW3Text({
     onIncompleteRows();
   }
 
-  const varTitles = safeSeries.map((s) => cleanExportVarName(s?.title || ''));
+  const usedVarNames = new Set();
+  const titleToExportName = new Map();
+  const varTitles = safeSeries.map((s, idx) => {
+    const rawTitle = s?.title || '';
+    const base = cleanExportVarName(rawTitle) || `var${idx + 1}`;
+    let candidate = base;
+    let suffix = 2;
+    while (usedVarNames.has(candidate)) {
+      candidate = `${base}${suffix}`;
+      suffix++;
+    }
+    usedVarNames.add(candidate);
+    if (rawTitle && !titleToExportName.has(rawTitle)) {
+      titleToExportName.set(rawTitle, candidate);
+    }
+    return candidate;
+  });
   const varUnits = safeSeries.map((s) => stripLatinAccents(s?.unit || ''));
 
   const rw3 = [];
@@ -348,18 +364,25 @@ export function buildRW3Text({
   // Configuration du graphe affiché (GRAPHE VAR)
   rw3.push('£0 GRAPHE VAR');
 
+  const resolveExportName = (raw) => titleToExportName.get(raw) ?? cleanExportVarName(raw);
+
   const resolvedX = graphX
-    ? cleanExportVarName(graphX)
+    ? resolveExportName(graphX)
     : (() => {
-        const xSerie = safeSeries.find((s) => s && s.type === 'x');
-        return cleanExportVarName(xSerie ? xSerie.title : (safeSeries[0]?.title || ''));
+        const xIdx = safeSeries.findIndex((s) => s && s.type === 'x');
+        return xIdx !== -1 ? varTitles[xIdx] : (varTitles[0] || '');
       })();
 
   let resolvedY = [];
   if (Array.isArray(graphY) && graphY.length > 0) {
-    resolvedY = graphY.map((t) => cleanExportVarName(t)).filter(Boolean);
+    resolvedY = graphY.map((t) => resolveExportName(t)).filter(Boolean);
   } else {
-    const typedY = safeSeries.filter((s) => s && s.type === 'y').map((s) => cleanExportVarName(s.title));
+    const typedY = [];
+    for (let i = 0; i < safeSeries.length; i++) {
+      if (safeSeries[i] && safeSeries[i].type === 'y') {
+        typedY.push(varTitles[i]);
+      }
+    }
     if (typedY.length > 0) {
       resolvedY = typedY;
     } else if (safeSeries.length >= 2) {

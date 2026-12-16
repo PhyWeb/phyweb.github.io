@@ -298,4 +298,19 @@ describe('RW3 Parseur (parseRW3Buffer) - Robustesse, cas limites et fidélité R
     const updated = updateFormulasReferences('v_x = diff(x, t)\nv_x_m/s = diff(x, t)\nEc = 0.5 * m * v_x^2', { v_x: 'vX' });
     assert.equal(updated, 'vX = diff(x, t)\nvX_m/s = diff(x, t)\nEc = 0.5 * m * vX^2');
   });
+
+  it('buildRW3Text déduplique les noms en collision après retrait d\'accents (e / é) et évite tout nom vide', () => {
+    const s1 = Object.assign([0, 1], { title: 'e', unit: 'm' });
+    const s2 = Object.assign([2, 3], { title: 'é', unit: 'm' });
+    const s3 = Object.assign([4, 5], { title: '', unit: 's' });
+
+    const text = buildRW3Text({
+      series: [s1, s2, s3],
+      graphX: 'e',
+      graphY: ['é']
+    });
+
+    assert.ok(text.includes('£3 NOM VAR\ne\ne2\nvar3\n'), 'NOM VAR doit être unique et non vide');
+    assert.ok(text.includes('&1 X\ne\n&1 Y\ne2\n'), 'GRAPHE VAR doit référencer le nom dédupliqué');
+  });
 });
