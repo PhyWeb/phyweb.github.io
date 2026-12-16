@@ -404,7 +404,7 @@
           </article>
           
           <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">
-            <a href="ms-windows-store://pdp/?ProductId=9n7j35642kv5" target="_blank" title="Obtenir sur le Microsoft Store" class="button is-dark" style="height: 64px;">
+            <a href="https://apps.microsoft.com/detail/9n7j35642kv5" target="_blank" rel="noopener noreferrer" title="Obtenir sur le Microsoft Store" class="button is-dark" style="height: 64px;">
               <span class="icon is-medium">
                 <i class="fa-brands fa-microsoft fa-lg"></i>
               </span>
@@ -455,11 +455,24 @@
               <span>Fichier (.flatpak)</span>
             </a>
           </div>
+
+          <div class="linux-install-command-box">
+            <p class="linux-install-command-label">Après téléchargement, installez le paquet depuis un terminal :</p>
+            <div class="linux-install-command-row">
+              <code id="linux-flatpak-command">flatpak install io.github.phyweb_stable_x86_64.flatpak</code>
+              <button type="button" class="button is-small is-light linux-copy-button" id="copy-flatpak-command-button" title="Copier la commande" aria-label="Copier la commande d'installation Flatpak">
+                <span class="icon is-small">
+                  <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                </span>
+                <span class="linux-copy-label">Copier</span>
+              </button>
+            </div>
+          </div>
         </div>
         <div id="pwa-content" class="os-content is-hidden">
           <article class="message mb-4">
             <div class="message-body">
-              Installez PhyWeb directement depuis votre navigateur (<strong>Windows, macOS, Linux, Chromebook, iPad / Android</strong>) : léger (~5 Mo), démarrage instantané, <strong>fonctionne hors-ligne</strong> une fois mis en cache, et se met à jour automatiquement dès que vous retrouvez Internet.
+              Installez PhyWeb directement depuis votre navigateur (<strong>Windows, macOS, Linux, Chromebook, iPad / Android</strong>) : léger (~5 Mo), démarrage instantané, <strong>fonctionne hors-ligne</strong> une fois mis en cache, se met à jour automatiquement dès que vous retrouvez Internet, et permet d'<strong>ouvrir directement vos fichiers <code>.pw</code> et <code>.pws</code> par double-clic</strong> (sur Chrome et Edge).
             </div>
           </article>
           <div class="is-flex is-justify-content-center is-align-items-center" style="gap: 1rem; flex-wrap: wrap;">

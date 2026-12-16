@@ -192,6 +192,51 @@ document.addEventListener('DOMContentLoaded', () => {
     macosToPwaBtn.addEventListener('click', () => switchTab(pwaTabBtn));
   }
 
+  // Bouton Copier pour la commande d'installation Flatpak (onglet Linux)
+  const copyFlatpakBtn = document.getElementById('copy-flatpak-command-button');
+  const flatpakCmdEl = document.getElementById('linux-flatpak-command');
+  if (copyFlatpakBtn && flatpakCmdEl) {
+    let copyResetTimer = null;
+    copyFlatpakBtn.addEventListener('click', async () => {
+      const commandText = flatpakCmdEl.textContent.trim();
+      let copied = false;
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(commandText);
+          copied = true;
+        } catch (_) {}
+      }
+
+      if (!copied) {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(flatpakCmdEl);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          copied = document.execCommand('copy');
+          selection.removeAllRanges();
+        } catch (_) {}
+      }
+
+      if (!copied) return;
+
+      const iconEl = copyFlatpakBtn.querySelector('i');
+      const labelEl = copyFlatpakBtn.querySelector('.linux-copy-label');
+      copyFlatpakBtn.classList.add('is-success');
+      if (iconEl) iconEl.className = 'fa-solid fa-check';
+      if (labelEl) labelEl.textContent = 'Copié';
+
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        copyFlatpakBtn.classList.remove('is-success');
+        if (iconEl) iconEl.className = 'fa-solid fa-copy';
+        if (labelEl) labelEl.textContent = 'Copier';
+      }, 1500);
+    });
+  }
+
   // Gestion de l'installation PWA (Chrome / Edge / Android / ChromeOS)
   let deferredInstallPrompt = null;
   let isStoreAppInstalled = false;

@@ -9,6 +9,7 @@ Liste des points vérifiés et des dernières tâches recommandées avant de pr�
 - [x] **PWA hors-ligne complète au premier lancement** : génération automatique de `CORE_ASSETS` dans `sw.js` (`scripts/sync-sw-assets.js`, exécuté via `npm version` et `npm run sync:sw`), pré-cache par lots bornés, tests unitaires dédiés.
 - [x] **Association de fichiers `.pw` / `.pws` en mode PWA** : `file_handlers` dans `manifest.webmanifest` + gestion `window.launchQueue` dans `ExchangeManager` (Grapher, Schémas Chimie/Physique et Schémas électriques).
 - [x] **Fenêtre « À propos » dans toutes les applets** : descriptions dédiées des 7 applets, mentions légales/RGPD/licences/contact accessibles partout (`Menu` pour Schémas/Électricité, navbar pour les autres) et mention navigateur simplifiée.
+- [x] **Modale « Télécharger » polie (`index.html`)** : lien Microsoft Store en HTTPS (`https://apps.microsoft.com/detail/9n7j35642kv5`), commande `flatpak install` avec bouton Copier sur l'onglet Linux, et mention de l'ouverture directe des fichiers `.pw` / `.pws` sur l'onglet PWA.
 
 ---
 
@@ -24,10 +25,6 @@ Liste des points vérifiés et des dernières tâches recommandées avant de pr�
 - [ ] **Tester le déploiement sur un poste Windows d'établissement (GPO / proxy / SmartScreen)**
   - Vérifier le comportement de `phyweb.fr` (PWA) et de l'exécutable portable `phyweb.exe` sur un poste élève/prof standard.
   - Tester le paquet `.flatpak` sur une distribution Linux courante (Ubuntu / Debian) et vérifier la présélection automatique de l'onglet Linux dans la modale de téléchargement.
-- [ ] **Polir la modale « Télécharger » (`index.html`)**
-  - Vérifier le lien Microsoft Store (`https://apps.microsoft.com/detail/9n7j35642kv5` vs protocole `ms-windows-store://` si le Store est bloqué par GPO).
-  - Ajouter la commande d'installation sur l'onglet Linux (`flatpak install io.github.phyweb_stable_x86_64.flatpak`).
-  - Mentionner dans l'onglet PWA la prise en charge directe des fichiers `.pw` / `.pws`.
 - [ ] **Dérouler la checklist de tests manuels (`TESTS_MANUELS.md`)** en navigation privée + version Electron (notamment transferts *Tracker → Grapher* et *Audio → Grapher*).
 
 ---

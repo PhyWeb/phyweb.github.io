@@ -500,6 +500,42 @@ html.is-electron .navbar .navbar-item#download-nav-item {
   color: #ffffff;
 }
 
+.linux-install-command-box {
+  margin-top: 1.25rem;
+}
+
+.linux-install-command-label {
+  font-size: 0.85rem;
+  color: var(--phyweb-muted, #64748b);
+  margin-bottom: 0.45rem;
+  text-align: center;
+}
+
+.linux-install-command-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem 0.5rem 0.85rem;
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: 8px;
+}
+
+.linux-install-command-row code {
+  background: transparent;
+  padding: 0;
+  color: var(--phyweb-text, #1e293b);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  user-select: all;
+}
+
+.linux-copy-button {
+  flex-shrink: 0;
+}
+
 /* --- COMPACTAGE VERTICAL POUR ÉCRANS < 780px --- */
 @media screen and (max-height: 780px) {
   .home-view > .container {
