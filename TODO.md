@@ -23,7 +23,6 @@
     ajout d'un systeme de titre ? qui se remplit automatiquement quand on charge un fichier
 
 # Applets
-    ajouter des a propos ?
     
 # Mendeleiev
 # Optique
@@ -39,8 +38,6 @@
  - tester sous linux la préselection automatique de l'onglet linux dans la modale de téléchargement
 
  - tester sur une tablette (pwa)
-
- - retrait des tirets medians larges typés ia
 
  - tester si les pwa marchent et sont associés aux .pw
 

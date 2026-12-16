@@ -16,27 +16,14 @@ Liste des points vérifiés et des dernières tâches recommandées avant de pr�
 
 ## Priorité haute — Avant la première formation
 
-- [ ] **Tester et adapter l'affichage petits écrans / vidéoprojecteurs (1280×720, 1366×768 et 1080p zoom 125–150 %)**
-  - En priorité : `applets/spectres` et `applets/force`.
-  - Vérification rapide : `grapher`, `tracker`, `audio` et les autres applets (aucun bouton coupé, scroll fluide).
-- [ ] **Tester la PWA installée en conditions réelles**
-  - Installer la PWA depuis `https://phyweb.fr` (Chrome / Edge), couper Internet immédiatement sans ouvrir les modules au préalable, puis vérifier l'ouverture hors-ligne de Grapher, Tracker (avec vidéos de démo), Audio et des applets.
-  - Vérifier le double-clic sur un `.pw`, un `.pws` Chimie et un `.pws` Électricité après installation de la PWA.
-  - Tester sur tablette (iPad / Android).
-- [ ] **Tester le déploiement sur un poste Windows d'établissement (GPO / proxy / SmartScreen)**
-  - Vérifier le comportement de `phyweb.fr` (PWA) et de l'exécutable portable `phyweb.exe` sur un poste élève/prof standard.
-  - Tester le paquet `.flatpak` sur une distribution Linux courante (Ubuntu / Debian) et vérifier la présélection automatique de l'onglet Linux dans la modale de téléchargement.
+- [ ] **Tester le déploiement sur un poste Windows d'établissement (GPO / proxy / SmartScreen)** : vérifier le comportement de `phyweb.fr` (PWA) et de l'exécutable portable `phyweb.exe` sur un poste élève/prof standard.
 - [ ] **Dérouler la checklist de tests manuels (`TESTS_MANUELS.md`)** en navigation privée + version Electron (notamment transferts *Tracker → Grapher* et *Audio → Grapher*).
 
 ---
 
 ## Finitions utiles — Confort en atelier & adoption
 
-- [ ] **Notice imprimable pour Grapher** (1 page recto-verso sur le modèle de `assets/notices/tracker/index.html`) : import `.rw3`/`.csv`, grandeurs calculées, modélisation, tangentes, raccourcis ; accessible depuis *À propos* / le menu et pré-cachée hors-ligne.
 - [ ] **Préparer un petit kit de fichiers de démonstration pour les formations** : 1 fichier `.rw3` Regressi, 1 session `.pw`, 1 enregistrement `.wav` (utile sur les postes sans micro), 1 vidéo MP4/H.264 et 1 schéma `.pws`.
-- [ ] **Spinner de chargement à l'ouverture d'un gros `.pw` / `.rw3`** dans Grapher (confort sur les postes un peu lents).
-- [ ] **Nom du fichier ouvert + indicateur « modifié » dans la navbar** (uniformisé sur toutes les apps — prévu pour plus tard).
-- [ ] **Icône dédiée pour les fichiers `.pws`** (à distinguer visuellement des `.pw`).
 
 ---
 
