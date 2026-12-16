@@ -663,49 +663,62 @@ html.is-electron .window-control:not(.is-hidden) {
   max-width: 90vw;
 }
 
-.toast-container .notification {
+.toast-container .notification,
+.toast-container .notification.is-light:is(.is-success, .is-warning, .is-danger, .is-info, .is-primary) {
+  --toast-accent: var(--info-color, #2563eb);
   pointer-events: auto;
-  animation: toastSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  animation: toastSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  color: var(--phyweb-text);
+  box-shadow: var(--phyweb-shadow-md);
+  border-radius: 10px;
+  border: 1px solid var(--phyweb-border);
+  border-left: 3.5px solid var(--toast-accent);
   margin-bottom: 0;
   cursor: pointer;
-  padding: 0.75rem 1.25rem;
+  padding: 0.7rem 1.15rem 0.7rem 0.95rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.95rem;
+  gap: 0.65rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  max-width: min(90vw, 550px);
+  line-height: 1.4;
+  max-width: min(90vw, 540px);
   user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .toast-container .notification .icon {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
+  color: var(--toast-accent);
   flex-shrink: 0;
 }
 
 .toast-container .notification:hover {
-  filter: brightness(0.96);
-  transform: translateY(-2px);
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
 }
 
-.toast-container .notification.is-success {
-  border-color: rgba(72, 199, 120, 0.4);
+.toast-container .notification.is-success,
+.toast-container .notification.is-success.is-light {
+  --toast-accent: var(--success-color, #16a34a);
 }
-.toast-container .notification.is-warning {
-  border-color: rgba(255, 221, 87, 0.5);
+.toast-container .notification.is-warning,
+.toast-container .notification.is-warning.is-light {
+  --toast-accent: var(--warning-color, #f59e0b);
 }
-.toast-container .notification.is-danger {
-  border-color: rgba(241, 70, 104, 0.4);
+.toast-container .notification.is-danger,
+.toast-container .notification.is-danger.is-light {
+  --toast-accent: var(--danger-color, #e11d48);
 }
-.toast-container .notification.is-info {
-  border-color: rgba(62, 142, 208, 0.4);
+.toast-container .notification.is-info,
+.toast-container .notification.is-info.is-light {
+  --toast-accent: var(--info-color, #2563eb);
 }
-.toast-container .notification.is-primary {
-  border-color: rgba(0, 209, 178, 0.4);
+.toast-container .notification.is-primary,
+.toast-container .notification.is-primary.is-light {
+  --toast-accent: var(--bulma-primary, #0fbda3);
 }
 
 /* Apparition avec léger glissement vers le haut */
