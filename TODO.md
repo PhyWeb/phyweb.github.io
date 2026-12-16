@@ -51,6 +51,8 @@
  - mettre à jour la notice tracker et creer des notices pour les autres apps
  - tester firefox et safari
 
+ - ne pas commit directement sur main ou garder une ancienne version de backup ?
+
 # Idées
     - salsaJ ?
     - animation titrage
