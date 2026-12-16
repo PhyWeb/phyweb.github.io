@@ -179,6 +179,42 @@ body, html {
   box-shadow: none;
 }
 
+.modal-card-head .delete {
+  width: 28px;
+  height: 28px;
+  max-width: 28px;
+  max-height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  background-color: transparent;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.modal-card-head .delete::before,
+.modal-card-head .delete::after {
+  background-color: var(--phyweb-muted);
+  transition: background-color 0.14s ease;
+}
+
+.modal-card-head .delete:hover {
+  background-color: #f1f5f9;
+}
+
+.modal-card-head .delete:hover::before,
+.modal-card-head .delete:hover::after {
+  background-color: var(--phyweb-text);
+}
+
+.modal-card-head .delete:active {
+  background-color: #e2e8f0;
+}
+
+.modal-card-head .delete:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
+}
+
 .modal-card-title {
   font-size: 1.1rem;
   font-weight: 600;
@@ -433,12 +469,12 @@ html.is-electron .window-control:not(.is-hidden) {
 }
 
 .modal-spinner {
-  width: 48px;
-  height: 48px;
-  border: 5px solid #dbdbdb;
-  border-top-color: #3273dc;
+  width: 44px;
+  height: 44px;
+  border: 3.5px solid var(--phyweb-border);
+  border-top-color: var(--bulma-primary, #0fbda3);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.85s linear infinite;
 }
 
 @keyframes spin {
@@ -1018,6 +1054,129 @@ html.is-electron .window-control:not(.is-hidden) {
 /*----------------------------------------------------------------------------------------------
 ------------------------CONTRÔLES DE FORMULAIRE MODERNISÉS (SWITCH, CHECKBOX, SLIDER)-----------
 ----------------------------------------------------------------------------------------------*/
+
+/* --- Champs texte, zones de texte, listes déroulantes et radios/cases natifs --- */
+input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-block;
+  position: relative;
+  top: -1px;
+  width: 16px;
+  height: 16px;
+  margin: 0 0.45em 0 0;
+  vertical-align: middle;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="radio"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--bulma-primary, #0fbda3);
+  transform: scale(0);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="radio"]:hover:not(:disabled),
+.radio:hover input[type="radio"]:not(:disabled) {
+  border-color: var(--bulma-primary, #0fbda3);
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.06);
+}
+
+input[type="radio"]:checked {
+  border-color: var(--bulma-primary, #0fbda3);
+  background-color: #ffffff;
+}
+
+input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.25);
+}
+
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.checkbox:not(.b-checkbox) input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-block;
+  position: relative;
+  top: -1px;
+  width: 16px;
+  height: 16px;
+  margin: 0 0.45em 0 0;
+  vertical-align: middle;
+  border-radius: 5px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.checkbox:not(.b-checkbox):hover input[type="checkbox"]:not(:disabled),
+.checkbox:not(.b-checkbox) input[type="checkbox"]:hover:not(:disabled) {
+  border-color: var(--bulma-primary, #0fbda3);
+}
+
+.checkbox:not(.b-checkbox) input[type="checkbox"]:checked {
+  background-color: var(--bulma-primary, #0fbda3);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E");
+  background-size: 0.72em 0.72em;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-color: var(--bulma-primary, #0fbda3);
+}
+
+.checkbox:not(.b-checkbox) input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
+}
+
+.checkbox:not(.b-checkbox) input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.input:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link),
+.textarea:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link),
+.select:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link) select {
+  border-color: var(--phyweb-border-strong);
+  box-shadow: none;
+}
+
+.input:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link):hover:not(:disabled),
+.textarea:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link):hover:not(:disabled),
+.select:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link) select:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+.input:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link):focus,
+.textarea:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link):focus,
+.select:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link) select:focus {
+  border-color: var(--bulma-primary, #0fbda3);
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.22);
+}
+
+.select:not(.is-danger):not(.is-warning):not(.is-success):not(.is-info):not(.is-link):not(.is-multiple):not(.is-loading)::after {
+  border-color: var(--phyweb-muted);
+}
 
 /* --- Interrupteurs (bulma-switch) --- */
 .switch input[type="checkbox"] + .check {
