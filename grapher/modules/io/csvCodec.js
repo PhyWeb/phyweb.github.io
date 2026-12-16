@@ -100,7 +100,61 @@ function trimTrailingEmptyColumns(rows) {
 }
 
 /**
- * Extrait une éventuelle directive Excel `sep=;` en première ligne et les lignes de commentaires `#`.
+ * Détecte si une ligne brute (hors guillemets) correspond à un commentaire `#` à ignorer.
+ * Préserve les codes d'erreur Excel (#DIV/0!, #N/A...) et les colonnes nommées `#`.
+ */
+function isHashCommentLine(line, delimiter = null) {
+  const trimmed = String(line || '').trim();
+  if (!trimmed.startsWith('#')) return false;
+  if (/^#(?:n\/a|div\/0!|valeur!|value!|ref!|nom\?|name\?|nombre!|num!)(?:$|[\s;,|\t])/i.test(trimmed)) {
+    return false;
+  }
+  if (delimiter && trimmed.startsWith('#' + delimiter)) {
+    return false;
+  }
+  if (/^#\s*[\t;,|]/.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Supprime les lignes de commentaires `#` présentes au milieu du corps CSV,
+ * tout en respectant les champs multilignes entre guillemets.
+ * @param {string} text
+ * @param {string|null} delimiter
+ * @returns {{ text: string, removedCount: number }}
+ */
+function stripMidFileHashComments(text, delimiter = null) {
+  const lines = String(text || '').split('\n');
+  const kept = [];
+  let removedCount = 0;
+  let inQuotes = false;
+
+  for (const line of lines) {
+    if (!inQuotes && isHashCommentLine(line, delimiter)) {
+      removedCount++;
+      continue;
+    }
+    kept.push(line);
+    // Suivre l'état des guillemets (en ignorant les paires "")
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      }
+    }
+  }
+
+  return { text: kept.join('\n'), removedCount };
+}
+
+/**
+ * Extrait une éventuelle directive Excel `sep=;` (avec ou sans guillemets) en première ligne
+ * ainsi que les lignes de commentaires `#` en tête de fichier.
  * @param {string} rawText
  * @returns {{ bodyText: string, explicitDelimiter: string|null, leadingCommentLines: string[] }}
  */
@@ -116,7 +170,7 @@ function preprocessTabularText(rawText) {
 
   let explicitDelimiter = null;
   if (startIdx < rawLines.length) {
-    const sepMatch = rawLines[startIdx].trim().match(/^sep=(.)$/i);
+    const sepMatch = rawLines[startIdx].trim().match(/^"?sep=(.)"?$/i);
     if (sepMatch) {
       explicitDelimiter = sepMatch[1];
       startIdx++;
@@ -131,7 +185,7 @@ function preprocessTabularText(rawText) {
       startIdx++;
       continue;
     }
-    if (trimmed.startsWith('#')) {
+    if (isHashCommentLine(trimmed, explicitDelimiter)) {
       leadingCommentLines.push(trimmed);
       startIdx++;
       continue;
@@ -144,16 +198,89 @@ function preprocessTabularText(rawText) {
 }
 
 /**
+ * Vérifie si un intitulé de colonne contient déjà une unité en fin d'en-tête :
+ * `t (s)`, `t [s]` ou `t / s`.
+ */
+export function hasInlineHeaderUnit(header) {
+  const s = String(header || '').trim();
+  if (!s) return false;
+  return /^.+?\s*\([^()]+\)$/.test(s) || /^.+?\s*\[[^\[\]]+\]$/.test(s) || /^.+?\s+\/\s+[^\s/][^/]*$/.test(s);
+}
+
+/**
+ * Supprime un éventuel préambule de métadonnées non préfixé par `#` (ex: oscilloscopes Rigol/Tektronix,
+ * exports EXAO/LatisPro ou titre de TP au-dessus du tableau de mesures).
+ * @param {string[][]} rows
+ * @returns {{ rows: string[][], skippedPreamble: number }}
+ */
+function stripMetadataPreamble(rows) {
+  if (!Array.isArray(rows) || rows.length < 3) {
+    return { rows: rows || [], skippedPreamble: 0 };
+  }
+
+  const firstDataIdx = rows.findIndex(r => isLineNumeric(r));
+  if (firstDataIdx < 2) {
+    return { rows, skippedPreamble: 0 };
+  }
+
+  const nonEmptyCount = (row) => row.filter(c => c !== '').length;
+  const dataWidth = nonEmptyCount(rows[firstDataIdx]);
+
+  // Cas 1 : exactement 2 lignes non numériques avant les données
+  // Si la ligne 0 est un titre sur 1 seule cellule alors que la ligne 1 et les données ont >= 2 colonnes,
+  // la ligne 0 est un titre (et non un en-tête de colonnes).
+  if (firstDataIdx === 2) {
+    if (dataWidth >= 2 && nonEmptyCount(rows[0]) === 1 && nonEmptyCount(rows[1]) >= 2) {
+      return { rows: rows.slice(1), skippedPreamble: 1 };
+    }
+    return { rows, skippedPreamble: 0 };
+  }
+
+  // Cas 2 : 3 lignes ou plus avant la première ligne numérique (préambule de métadonnées)
+  const prevRow = rows[firstDataIdx - 2];
+  const lastHeaderRow = rows[firstDataIdx - 1];
+
+  const prevNonEmpty = nonEmptyCount(prevRow);
+  const lastHasInlineUnits = lastHeaderRow.some(hasInlineHeaderUnit);
+  const prevLooksLikeKeyValue =
+    prevRow.length >= 2 &&
+    prevRow[0] !== '' &&
+    !isNumeric(prevRow[0]) &&
+    isNumeric(prevRow[1]) &&
+    prevRow.slice(2).every(c => c === '');
+
+  let headerStart;
+  if (
+    (dataWidth >= 2 && prevNonEmpty < 2) ||
+    prevLooksLikeKeyValue ||
+    lastHasInlineUnits
+  ) {
+    headerStart = firstDataIdx - 1;
+  } else {
+    headerStart = firstDataIdx - 2;
+  }
+
+  if (headerStart <= 0) {
+    return { rows, skippedPreamble: 0 };
+  }
+
+  return {
+    rows: rows.slice(headerStart),
+    skippedPreamble: headerStart
+  };
+}
+
+/**
  * Détecte de façon fiable le délimiteur d'un texte CSV/tabulaire, y compris pour les CSV français
- * sans en-tête combinant `;` et virgules décimales (ex: `0,1;1,2`).
+ * sans en-tête combinant `;` et virgules décimales (ex: `0,1;1,2`) et les fichiers à préambule.
  * @param {string} text
  * @returns {{ delimiter: string, mode: 'papa'|'spaces-multi'|'spaces-single' }}
  */
 export function detectDelimiter(text) {
   const nonEmptyLines = String(text || '')
     .split('\n')
-    .filter(l => l.trim().length > 0)
-    .slice(0, 20);
+    .filter(l => l.trim().length > 0 && !isHashCommentLine(l))
+    .slice(0, 30);
 
   if (nonEmptyLines.length === 0) {
     return { delimiter: ';', mode: 'papa' };
@@ -177,15 +304,28 @@ export function detectDelimiter(text) {
 
     if (rawRows.length === 0) continue;
 
-    const trimmedRows = trimTrailingEmptyColumns(rawRows);
-    const colCounts = trimmedRows.map(r => r.length);
-    const avgCols = colCounts.reduce((a, b) => a + b, 0) / colCounts.length;
-    if (avgCols < 1.99) continue;
+    // Compter le nombre de cellules par ligne (sans tenir compte d'un séparateur terminal vide)
+    const rowWidths = rawRows.map(r => {
+      let end = r.length;
+      while (end > 1 && r[end - 1] === '') end--;
+      return end;
+    });
 
-    // Mode du nombre de colonnes et écart de cohérence
+    const multiColIndices = [];
+    for (let i = 0; i < rowWidths.length; i++) {
+      if (rowWidths[i] >= 2) multiColIndices.push(i);
+    }
+
+    const minMultiRows = rawRows.length === 1 ? 1 : 2;
+    if (multiColIndices.length < minMultiRows) continue;
+
+    // Mode du nombre de colonnes et cohérence sur les lignes multi-colonnes
     const freq = new Map();
-    for (const c of colCounts) freq.set(c, (freq.get(c) || 0) + 1);
-    let modeCols = colCounts[0];
+    for (const idx of multiColIndices) {
+      const c = rowWidths[idx];
+      freq.set(c, (freq.get(c) || 0) + 1);
+    }
+    let modeCols = rowWidths[multiColIndices[0]];
     let modeFreq = 0;
     for (const [c, f] of freq.entries()) {
       if (f > modeFreq || (f === modeFreq && c > modeCols)) {
@@ -193,10 +333,12 @@ export function detectDelimiter(text) {
         modeFreq = f;
       }
     }
-    const consistency = modeFreq / colCounts.length;
+    const consistency = modeFreq / multiColIndices.length;
+    const coverage = multiColIndices.length / rawRows.length;
 
-    // Calcul du ratio de cellules numériques valides sur les lignes de données potentielles
-    const dataCandidates = trimmedRows.length > 1 ? trimmedRows.slice(1) : trimmedRows;
+    // Calcul du ratio de cellules numériques valides sur les lignes multi-colonnes
+    const multiRows = multiColIndices.map(idx => rawRows[idx].slice(0, rowWidths[idx]));
+    const dataCandidates = multiRows.length > 1 ? multiRows.slice(1) : multiRows;
     let totalNonEmpty = 0;
     let numericCount = 0;
     let containsOtherSep = 0;
@@ -214,10 +356,11 @@ export function detectDelimiter(text) {
     }
     const numericRatio = totalNonEmpty > 0 ? numericCount / totalNonEmpty : 0;
 
-    // Score composite : priorité aux nombres valides (crucial pour 0,1;1,2), puis cohérence de colonnes
+    // Score composite : priorité aux nombres valides (crucial pour 0,1;1,2), cohérence puis couverture
     const score =
       numericRatio * 100 +
-      consistency * 40 -
+      consistency * 40 +
+      coverage * 15 -
       (containsOtherSep > 0 ? 60 : 0) +
       priorityOrder[delim] * 0.5;
 
@@ -253,21 +396,32 @@ export function detectDelimiter(text) {
 /**
  * Parse un texte tabulaire (CSV, TSV, TXT ou presse-papiers) en matrice 2D normalisée.
  * @param {string} rawText
- * @returns {{ rows: string[][], delimiter: string, mode: string, skippedComments: number }}
+ * @returns {{ rows: string[][], delimiter: string, mode: string, skippedComments: number, skippedPreamble: number }}
  */
 export function parseTabularText(rawText) {
   if (typeof rawText !== 'string' || !rawText.trim()) {
-    return { rows: [], delimiter: ';', mode: 'papa', skippedComments: 0 };
+    return { rows: [], delimiter: ';', mode: 'papa', skippedComments: 0, skippedPreamble: 0 };
   }
 
   const { bodyText, explicitDelimiter, leadingCommentLines } = preprocessTabularText(rawText);
   if (!bodyText.trim()) {
-    return { rows: [], delimiter: explicitDelimiter || ';', mode: 'papa', skippedComments: leadingCommentLines.length };
+    return {
+      rows: [],
+      delimiter: explicitDelimiter || ';',
+      mode: 'papa',
+      skippedComments: leadingCommentLines.length,
+      skippedPreamble: 0
+    };
   }
 
   const detected = explicitDelimiter
     ? { delimiter: explicitDelimiter, mode: 'papa' }
     : detectDelimiter(bodyText);
+
+  const { text: cleanedBody, removedCount: midFileComments } = stripMidFileHashComments(
+    bodyText,
+    detected.mode === 'papa' ? detected.delimiter : null
+  );
 
   const parseBody = (textToParse) => {
     if (detected.mode === 'spaces-multi') {
@@ -291,8 +445,8 @@ export function parseTabularText(rawText) {
       .filter(r => r.some(c => c !== ''));
   };
 
-  let rows = parseBody(bodyText);
-  let skippedComments = leadingCommentLines.length;
+  let rows = parseBody(cleanedBody);
+  let skippedComments = leadingCommentLines.length + midFileComments;
 
   // Compatibilité numpy.savetxt(..., header='t, U') : si la dernière ligne de commentaire `# ...`
   // correspond au nombre de colonnes des données numériques juste en dessous, on la récupère comme en-tête.
@@ -310,17 +464,21 @@ export function parseTabularText(rawText) {
         !isLineNumeric(candidateHeader)
       ) {
         rows = [candidateHeader, ...rows];
-        skippedComments = leadingCommentLines.length - 1;
+        skippedComments = Math.max(0, skippedComments - 1);
       }
     }
   }
 
   rows = trimTrailingEmptyColumns(rows);
+  const preambleResult = stripMetadataPreamble(rows);
+  rows = trimTrailingEmptyColumns(preambleResult.rows);
+
   return {
     rows,
     delimiter: detected.delimiter,
     mode: detected.mode,
-    skippedComments
+    skippedComments,
+    skippedPreamble: preambleResult.skippedPreamble
   };
 }
 

@@ -268,6 +268,14 @@ export default class IOManager {
     try {
       this.app.resetSession?.();
       this.loadTabularRows(parsed.rows);
+
+      const skippedTotal = (parsed.skippedComments || 0) + (parsed.skippedPreamble || 0);
+      if (skippedTotal > 0) {
+        const label = skippedTotal > 1
+          ? `${skippedTotal} lignes de commentaire ou de métadonnées ont été ignorées lors de l'import.`
+          : `1 ligne de commentaire ou de métadonnées a été ignorée lors de l'import.`;
+        showToast(`Note : ${label}`, 'is-info', 4500);
+      }
     } catch (e) {
       console.error(e);
       throw new Error("Erreur lors de l'injection des données CSV.");
@@ -463,13 +471,22 @@ export default class IOManager {
 
         if (rows.length > 1) {
           const secondRowCells = rows[1];
-          const isSecondRowNumeric = isLineNumeric(secondRowCells);
+          const hasExtractedUnits = extractedUnits.some(Boolean);
+          const isSecondRowNumeric =
+            isLineNumeric(secondRowCells) ||
+            (hasExtractedUnits && secondRowCells.some(c => isNumeric(c)));
 
           if (isSecondRowNumeric) {
             units = extractedUnits;
             dataRows = rows.slice(1);
           } else {
-            units = Array.from({ length: numColumns }, (_, i) => sanitizeUnit(secondRowCells[i]) || extractedUnits[i] || "");
+            units = Array.from({ length: numColumns }, (_, i) => {
+              const candidate = sanitizeUnit(secondRowCells[i]);
+              if (extractedUnits[i]) {
+                return candidate && !isNumeric(candidate) ? candidate : extractedUnits[i];
+              }
+              return candidate || "";
+            });
             dataRows = rows.slice(2);
           }
         } else {

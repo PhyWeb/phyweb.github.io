@@ -205,6 +205,105 @@ describe('Grapher - Audit & robustesse complète de l\'import/export CSV, TXT et
       assert.deepEqual(app.data.curves.map(c => c.title), ['Temps', 'Tension']);
       assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
     });
+
+    it('gère "sep=;" entre guillemets et les commentaires # en milieu de fichier (sans casser #DIV/0!)', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const csv = [
+        '"sep=;"',
+        't (s);U (V)',
+        '0;1,2',
+        '# Pause acquisition, changement de calibre',
+        '1;#DIV/0!',
+        '2;3,6'
+      ].join('\r\n');
+
+      const parsed = parseTabularText(csv);
+      assert.equal(parsed.skippedComments, 1);
+
+      await io.loadFile(makeBinaryFile('mid_comments.csv', csv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['t', 'U']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 1, 2]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [1.2, null, 3.6]);
+    });
+
+    it('saute les préambules de métadonnées d\'oscilloscope (sans #) tout en gardant en-têtes et unités', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const oscilloCsv = [
+        'Record Length,1000',
+        'Sample Interval,0.0001',
+        'Trigger Point,0',
+        'Source,CH1',
+        't,CH1',
+        's,V',
+        '0.0,0.02',
+        '0.0001,0.15',
+        '0.0002,0.28'
+      ].join('\n');
+
+      const parsed = parseTabularText(oscilloCsv);
+      assert.equal(parsed.skippedPreamble, 4);
+
+      await io.loadFile(makeBinaryFile('rigol.csv', oscilloCsv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['t', 'CH1']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 0.0001, 0.0002]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [0.02, 0.15, 0.28]);
+    });
+
+    it('saute un préambule de lignes de titre (même majoritaires) au-dessus d\'un tableau multi-colonnes', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const csv = [
+        'TP Physique - Chute libre',
+        'Classe : Terminale',
+        'Date : 16/12/2026',
+        'Auteur : Prof',
+        't (s);x (m);y (m)',
+        '0;0;1,5',
+        '0,1;0,2;1,45'
+      ].join('\n');
+
+      const parsed = parseTabularText(csv);
+      assert.equal(parsed.delimiter, ';');
+      assert.equal(parsed.skippedPreamble, 4);
+
+      await io.loadFile(makeBinaryFile('avec_titre.csv', csv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['t', 'x', 'y']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'm', 'm']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 0.1]);
+      assert.deepEqual(Array.from(app.data.curves[2]), [1.5, 1.45]);
+    });
+
+    it('saute une seule ligne de titre sans casser une ligne d\'unités partielle', async () => {
+      const appTitle = createMockApp();
+      const ioTitle = new IOManager(appTitle);
+      await ioTitle.loadFile(makeBinaryFile('un_titre.csv', 'Expérience 1\nt (s);x (m);y (m)\n0;0;1,5\n0,1;0,2;1,4\n'));
+      assert.deepEqual(appTitle.data.curves.map(c => c.title), ['t', 'x', 'y']);
+      assert.deepEqual(appTitle.data.curves.map(c => c.unit), ['s', 'm', 'm']);
+
+      // Vérifie qu'une ligne d'unités partielle (t;n / s;) n'est PAS prise pour un préambule
+      const appPartialUnit = createMockApp();
+      const ioPartialUnit = new IOManager(appPartialUnit);
+      await ioPartialUnit.loadFile(makeBinaryFile('unite_partielle.csv', 't;n\ns;\n0;1\n1;2\n'));
+      assert.deepEqual(appPartialUnit.data.curves.map(c => c.title), ['t', 'n']);
+      assert.deepEqual(appPartialUnit.data.curves.map(c => c.unit), ['s', '']);
+      assert.deepEqual(Array.from(appPartialUnit.data.curves[0]), [0, 1]);
+    });
+
+    it('protège les unités déjà extraites en ligne 1 si la 1re ligne de mesures contient un texte imprévu', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const csv = 't (s);U (V)\n0;hors gamme\n1;2,5\n';
+
+      await io.loadFile(makeBinaryFile('erreur_mesure.csv', csv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['t', 'U']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 1]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [null, 2.5]);
+    });
   });
 
   describe('Extension .txt et presse-papiers polyvalent (loadClipboard / isTabularData)', () => {
