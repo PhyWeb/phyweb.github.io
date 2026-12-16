@@ -47,6 +47,7 @@
  - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
  - mettre à jour la notice tracker et creer des notices pour les autres apps
  - tester firefox et safari
+ - améliorer le look des boutons solides (genre le télécharger de la homepage)
 
 
 
