@@ -236,7 +236,11 @@ function normalizeRW3MemoLine(rawLine, knownOrigSymbols) {
     // Puissance ** -> ^
     rhs = rhs.replace(/\*\*/g, '^');
 
-    // Notation différentielle d(y)/d(x) -> diff(y, x)
+    // Notation différentielle d(y)/d(x) -> diff(y, x) et d²(y)/d(x)² / d2(y)/d(x)2 -> diff(diff(y, x), x)
+    rhs = rhs.replace(
+      /(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])d(?:2|²)\s*\(\s*([^()]+?)\s*\)\s*\/\s*d\s*\(\s*([^()]+?)\s*\)\s*(?:2|²)/g,
+      'diff(diff($1, $2), $2)'
+    );
     rhs = rhs.replace(
       /(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])d\s*\(\s*([^()]+?)\s*\)\s*\/\s*d\s*\(\s*([^()]+?)\s*\)/g,
       'diff($1, $2)'

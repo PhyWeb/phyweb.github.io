@@ -294,8 +294,8 @@ describe('RW3 Intégration End-to-End (App + Data + Calculation + IOManager)', (
     assert.deepEqual(Array.from(dst.data.getCurveByTitle('AmplitudeSpectrale')), [0.1, 0.9, null, null, null]);
   });
 
-  it('supporte les fichiers EXAO volumineux (25 000 lignes x 4 colonnes) rapidement', async () => {
-    const N = 25000;
+  it('supporte les fichiers EXAO volumineux (50 000 lignes x 4 colonnes) en import et export rapidement', async () => {
+    const N = 50000;
     const lines = [
       'EVARISTE REGRESSI WINDOWS 1.0',
       '£4 NOM VAR',
@@ -314,13 +314,50 @@ describe('RW3 Intégration End-to-End (App + Data + Calculation + IOManager)', (
 
     const buf = makeRegressiBinaryBuffer(lines);
     const dst = createRealGrapherApp();
-    const start = Date.now();
-    await dst.app.ioManager.loadRW3File(bufferToMockFile(buf, 'exao_25k.rw3'));
-    const elapsed = Date.now() - start;
+    const startImport = Date.now();
+    await dst.app.ioManager.loadRW3File(bufferToMockFile(buf, 'exao_50k.rw3'));
+    const elapsedImport = Date.now() - startImport;
 
     assert.equal(dst.data.getCurveByTitle('t').length, N);
     assert.equal(dst.data.getCurveByTitle('I')[N - 1], 0.05);
-    assert.ok(elapsed < 3000, `Import 25 000 lignes trop lent (${elapsed} ms)`);
+    assert.ok(elapsedImport < 5000, `Import 50 000 lignes trop lent (${elapsedImport} ms)`);
+
+    const startExport = Date.now();
+    const exportedText = dst.app.ioManager.generateRW3();
+    const exportedBytes = encodeRW3Bytes(exportedText);
+    const elapsedExport = Date.now() - startExport;
+
+    assert.ok(exportedBytes.byteLength > 500000);
+    assert.ok(elapsedExport < 5000, `Export 50 000 lignes trop lent (${elapsedExport} ms)`);
+  });
+
+  it('évalue aussi les variantes de dérivée seconde deriv2(y, t) et d²(y)/d(t)²', async () => {
+    const buf = makeRegressiBinaryBuffer([
+      'EVARISTE REGRESSI WINDOWS 1.0',
+      '£2 NOM VAR',
+      't', 'y',
+      '£2 GENRE VAR',
+      '0', '0',
+      '£2 UNITE VAR',
+      's', 'm',
+      '£2 MEMO GRANDEURS',
+      'a1 = deriv2(y, t)',
+      'a2 = d²(y)/d(t)²',
+      '£1 PAGE COMMENT',
+      '',
+      '&5 VALEUR VAR',
+      '0\t0',
+      '1\t1',
+      '2\t4',
+      '3\t9',
+      '4\t16'
+    ]);
+
+    const { app, data } = createRealGrapherApp();
+    await app.ioManager.loadRW3File(bufferToMockFile(buf, 'deriv2.rw3'));
+
+    assert.ok(Math.abs(data.getCurveByTitle('a1')[2] - 2) < 1e-6);
+    assert.ok(Math.abs(data.getCurveByTitle('a2')[2] - 2) < 1e-6);
   });
 
   it('évalue correctement les formules Regressi portant un suffixe _unité en fin d\'expression (diff()_m/s, v^2_J, 9.81_m.s⁻²)', async () => {
