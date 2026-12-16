@@ -1117,15 +1117,9 @@ async function aboutModal(_app){
   } else {
     // Affichage spécifique au navigateur web
     platformInfo = aboutRow(
-      'fa-brands fa-chrome fa-2xl',
-      `<div class="content">
-        <p class="has-text-justified">PhyWeb utilise des technologies modernes pour fonctionner. Un navigateur récent est nécessaire au bon fonctionnement des applications. Exemples de navigateurs compatibles :</p>
-        <ul>
-          <li>Google Chrome version 94 et +</li>
-          <li>Microsoft Edge version 94 et +</li>
-          <li>Mozilla Firefox version 130 et +</li>
-          <li>Apple Safari (macOS / iPadOS)</li>
-        </ul>
+      'fa-solid fa-globe fa-2xl',
+      `<div class="content pt-2">
+        <p class="has-text-justified">PhyWeb fonctionne dans tout navigateur moderne et à jour (Chrome, Edge ou Firefox recommandés).</p>
       </div>`
     );
   }

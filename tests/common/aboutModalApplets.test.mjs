@@ -103,11 +103,11 @@ describe('À propos (aboutModal & initApplets) — Applets', () => {
   });
 
   for (const title of APPLET_TITLES) {
-    it(`aboutModal génère un contenu dédié, RGPD et Safari pour « ${title} »`, async () => {
+    it(`aboutModal génère un contenu dédié et les mentions RGPD pour « ${title} »`, async () => {
       await aboutModal(title);
       const html = getCapturedHtml();
       assert.ok(html.includes(`À propos de PhyWeb : ${title}`), `Titre manquant pour ${title}`);
-      assert.ok(html.includes('Apple Safari'), 'Safari doit être mentionné dans les navigateurs compatibles');
+      assert.ok(html.includes('navigateur moderne et à jour'), 'Mention navigateur moderne manquante');
       assert.ok(html.includes('Mentions légales &amp; Confidentialité (RGPD)'), 'Section RGPD manquante');
       assert.ok(html.includes('PolyForm Noncommercial'), 'Licence manquante');
       assert.ok(!html.includes('Outil interactif de la suite'), `Description générique utilisée à la place d'une description dédiée pour ${title}`);
