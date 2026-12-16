@@ -348,6 +348,134 @@ describe('Grapher - Audit & robustesse complète de l\'import/export CSV, TXT et
       assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
       assert.deepEqual(Array.from(app.data.curves[1]), [1.2, 2.4]);
     });
+
+    it('accepte le collage presse-papiers Excel contenant des cellules multilignes entre guillemets', () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const excelClipboard = '"Temps\n(s)"\t"Tension\n(V)"\r\n0\t1,2\r\n1\t2,4';
+
+      assert.equal(isTabularData(excelClipboard), true);
+      io.loadClipboard(excelClipboard);
+      assert.deepEqual(app.data.curves.map(c => c.title), ['Temps', 'Tension']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'V']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 1]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [1.2, 2.4]);
+    });
+  });
+
+  describe('Cas réels Phase 4 (pandas, Phyphox, délimiteur |, doublons, Blob sans BOM, Tracker)', () => {
+    it('importe un export pandas.to_csv() avec colonne d\'index sans en-tête (,t,U)', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const pandasCsv = ',t,U\n0,0.0,1.2\n1,0.5,2.4\n2,1.0,3.6\n';
+
+      await io.loadFile(makeBinaryFile('pandas.csv', pandasCsv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['Colonne1', 't', 'U']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 1, 2]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [0, 0.5, 1]);
+      assert.deepEqual(Array.from(app.data.curves[2]), [1.2, 2.4, 3.6]);
+    });
+
+    it('importe un export Phyphox avec en-têtes entre guillemets et unités composées', async () => {
+      const app = createMockApp();
+      const io = new IOManager(app);
+      const phyphoxCsv = [
+        '"Time (s)","Linear Acceleration x (m/s^2)","Absolute acceleration (m/s^2)"',
+        '0.000000000E0,-1.23456E-1,9.81000E0',
+        '1.000000000E-2,2.50000E-1,9.85000E0'
+      ].join('\n');
+
+      await io.loadFile(makeBinaryFile('phyphox.csv', phyphoxCsv));
+      assert.deepEqual(app.data.curves.map(c => c.title), ['Time', 'LinearAccelerationX', 'AbsoluteAcceleration']);
+      assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'm/s^2', 'm/s^2']);
+      assert.deepEqual(Array.from(app.data.curves[0]), [0, 0.01]);
+      assert.deepEqual(Array.from(app.data.curves[1]), [-0.123456, 0.25]);
+      assert.deepEqual(Array.from(app.data.curves[2]), [9.81, 9.85]);
+    });
+
+    it('détecte le délimiteur pipe "|" et déduplique les en-têtes identiques (t;t)', async () => {
+      const appPipe = createMockApp();
+      const ioPipe = new IOManager(appPipe);
+      await ioPipe.loadFile(makeBinaryFile('pipe.csv', 't (s)|U (V)\n0|1.2\n1|2.4\n'));
+      assert.deepEqual(appPipe.data.curves.map(c => c.title), ['t', 'U']);
+      assert.deepEqual(appPipe.data.curves.map(c => c.unit), ['s', 'V']);
+      assert.deepEqual(Array.from(appPipe.data.curves[1]), [1.2, 2.4]);
+
+      const appDup = createMockApp();
+      const ioDup = new IOManager(appDup);
+      await ioDup.loadFile(makeBinaryFile('doublons.csv', 't;t;U\n0;10;1,5\n1;20;3,0\n'));
+      assert.deepEqual(appDup.data.curves.map(c => c.title), ['t', 't2', 'U']);
+      assert.deepEqual(Array.from(appDup.data.curves[0]), [0, 1]);
+      assert.deepEqual(Array.from(appDup.data.curves[1]), [10, 20]);
+    });
+
+    it('saveFile() génère un Blob avec BOM en profil excel-fr et SANS BOM en profil standard (Python)', async () => {
+      const app = createMockApp();
+      const t = app.addCurve('t', 's'); t.push(0, 0.5);
+      const u = app.addCurve('U', 'V'); u.push(1.2, 2.4);
+      const io = new IOManager(app);
+
+      const capturedBlobs = [];
+      const downloadedNames = [];
+      const origCreateObjectURL = URL.createObjectURL;
+      const origRevokeObjectURL = URL.revokeObjectURL;
+      const origCreateElement = document.createElement;
+      URL.createObjectURL = (blob) => {
+        capturedBlobs.push(blob);
+        return 'blob:mock';
+      };
+      URL.revokeObjectURL = () => {};
+      document.createElement = (tag) => {
+        if (tag === 'a') {
+          const anchor = { href: '', download: '', click() { downloadedNames.push(this.download); } };
+          return anchor;
+        }
+        return origCreateElement.call(document, tag);
+      };
+
+      try {
+        io.saveFile('mesures_fr.csv', 'csv', { profile: 'excel-fr', unitFormat: 'parentheses' });
+        io.saveFile('mesures_py.csv', 'csv', { profile: 'standard', unitFormat: 'none' });
+
+        assert.equal(capturedBlobs.length, 2);
+        assert.deepEqual(downloadedNames, ['mesures_fr.csv', 'mesures_py.csv']);
+        const bytesFr = new Uint8Array(await capturedBlobs[0].arrayBuffer());
+        assert.equal(bytesFr[0], 0xEF, 'Le Blob excel-fr doit commencer par le BOM UTF-8');
+        assert.equal(bytesFr[1], 0xBB);
+        assert.equal(bytesFr[2], 0xBF);
+        const textFr = await capturedBlobs[0].text();
+        assert.ok(textFr.replace(/^\uFEFF/, '').startsWith('t (s);U (V)\r\n0;1,2\r\n0,5;2,4'));
+
+        const bytesPy = new Uint8Array(await capturedBlobs[1].arrayBuffer());
+        assert.notEqual(bytesPy[0], 0xEF, 'Le Blob standard (Python) ne doit PAS contenir de BOM UTF-8');
+        const textPy = await capturedBlobs[1].text();
+        assert.equal(textPy.startsWith('\uFEFF'), false);
+        assert.equal(textPy, 't,U\r\n0,1.2\r\n0.5,2.4');
+      } finally {
+        URL.createObjectURL = origCreateObjectURL;
+        URL.revokeObjectURL = origRevokeObjectURL;
+        document.createElement = origCreateElement;
+      }
+    });
+
+    it('Round-Trip Tracker (2 objets dont 1 occulté) -> exportToCSV (FR et Python) -> Grapher sans décalage', async () => {
+      const t = new Serie('t', 's'); t.setData([0, 0.04, 0.08]);
+      const x1 = new Serie('x1', 'm'); x1.setData([0.1, 0.2, 0.3]);
+      const x2 = new Serie('x2', 'm'); x2.setData([0.5, '', 0.65]);
+
+      for (const profile of ['excel-fr', 'standard']) {
+        const csv = exportToCSV([t, x1, x2], { rowMustBeComplete: false, unitFormat: 'parentheses', profile });
+        const app = createMockApp();
+        const io = new IOManager(app);
+        await io.loadFile(makeBinaryFile(`tracker_${profile}.csv`, csv));
+
+        assert.deepEqual(app.data.curves.map(c => c.title), ['t', 'x1', 'x2']);
+        assert.deepEqual(app.data.curves.map(c => c.unit), ['s', 'm', 'm']);
+        assert.deepEqual(Array.from(app.data.curves[0]), [0, 0.04, 0.08]);
+        assert.deepEqual(Array.from(app.data.curves[1]), [0.1, 0.2, 0.3]);
+        assert.deepEqual(Array.from(app.data.curves[2]), [0.5, null, 0.65]);
+      }
+    });
   });
 
   describe('Round-Trips complets (Grapher / Tracker / Audio -> CSV Excel FR & Python -> Grapher)', () => {

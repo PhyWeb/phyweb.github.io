@@ -665,7 +665,7 @@ export default class SessionUI {
     $("#csv-format-select")?.addEventListener("change", (event) => {
       const unitSelect = $("#csv-unit-format-select");
       if (!unitSelect) return;
-      unitSelect.value = event.target.value === 'standard' ? 'none' : 'row';
+      unitSelect.value = event.target.value === 'standard' ? 'none' : 'parentheses';
     });
 
     fileNameInput.addEventListener("keydown", (event) => {
@@ -680,7 +680,7 @@ export default class SessionUI {
       const fileName = `${baseName}.${selectedFormat}`;
       const csvOptions = selectedFormat === 'csv'
         ? {
-            unitFormat: $("#csv-unit-format-select")?.value || 'row',
+            unitFormat: $("#csv-unit-format-select")?.value || 'parentheses',
             profile: $("#csv-format-select")?.value || 'excel-fr'
           }
         : {};

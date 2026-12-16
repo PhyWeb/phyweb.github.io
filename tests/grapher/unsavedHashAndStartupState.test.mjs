@@ -438,7 +438,7 @@ describe('ExchangeManager.checkStartupData - propagation du drapeau markAsSaved'
 
     assert.deepEqual(receivedArgs, {
       data: '{"version":"3.0"}',
-      options: { markAsSaved: true }
+      options: { markAsSaved: true, fileName: '' }
     });
   });
 
@@ -454,7 +454,7 @@ describe('ExchangeManager.checkStartupData - propagation du drapeau markAsSaved'
 
     assert.deepEqual(receivedArgs, {
       data: '{"version":"3.0"}',
-      options: { markAsSaved: false }
+      options: { markAsSaved: false, fileName: '' }
     });
   });
 

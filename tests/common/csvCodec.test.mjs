@@ -49,6 +49,22 @@ describe('common/modules/csv.js — Décodage multi-encodages & export CSV unifi
       assert.equal(res.encoding, 'utf-16le');
       assert.equal(res.text, str);
     });
+
+    it('décode un fichier UTF-16BE avec BOM', () => {
+      const str = 'Temps (s);Température (°C)\n0;21,5';
+      const bytes = new Uint8Array(2 + str.length * 2);
+      bytes[0] = 0xFE;
+      bytes[1] = 0xFF;
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i);
+        bytes[2 + i * 2] = (code >> 8) & 0xFF;
+        bytes[2 + i * 2 + 1] = code & 0xFF;
+      }
+
+      const res = decodeTabularBuffer(bytes);
+      assert.equal(res.encoding, 'utf-16be');
+      assert.equal(res.text, str);
+    });
   });
 
   describe('buildCSVText() & exportToCSV() — Profils Excel FR et Python / Standard', () => {

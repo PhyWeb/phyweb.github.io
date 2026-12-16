@@ -41,8 +41,8 @@ Checklist ciblée sur les parties modifiées lors des refactorisations.
 ## 5. Grapher (`grapher/`)
 - [ ] Ouverture du menu **Fichier** (`#menu-dropdown-toggle`) et fermeture mutuelle avec le menu de navigation (`#navbar-dropdown`) + clic extérieur.
 - [ ] Fenêtre **À propos** (affichage complet + ouverture des licences).
-- [ ] Saisie/import de données, tracé de courbe, et **modélisation** (tester au moins : Linéaire/Affine, Exponentielle, Sinus, et Modèle personnalisé).
-- [ ] **Export / Sauvegarde** : téléchargement `.csv` (avec accents corrects dans Excel), `.pw` (puis réouverture), `.rw3`, et aperçu **Imprimer / Exporter image**.
+- [ ] Saisie/import de données (`.csv` UTF-8 / Windows-1252, `.txt` tabulaire, `.rw3`, collage presse-papiers), tracé de courbe, et **modélisation** (tester au moins : Linéaire/Affine, Exponentielle, Sinus, et Modèle personnalisé).
+- [ ] **Export / Sauvegarde** : téléchargement `.csv` (profil **Excel / Calc FR** avec accents corrects dans Excel et profil **Python / Standard** lisible par `np.loadtxt`/`pandas.read_csv`), `.pw` (puis réouverture), `.rw3`, et aperçu **Imprimer / Exporter image**.
 - [ ] Raccourcis clavier de l'onglet Grapheur (vérifier qu'ils ne se déclenchent pas pendant la saisie dans le tableur ou l'éditeur de calculs).
 
 ## 6. Tracker (`tracker/`)
@@ -51,7 +51,7 @@ Checklist ciblée sur les parties modifiées lors des refactorisations.
 - [ ] **Étalonnage** : placer l'origine (et annuler avec `Échap` / clic hors vidéo), tracer le segment d'échelle (et annuler avec `Échap`).
 - [ ] **Pointage** : pointer plusieurs points (tester avec 2 points par image pour vérifier les couleurs `POINT_COLORS`), annuler avec `Ctrl+Z` (sur l'image courante puis en remontant sur l'image précédente).
 - [ ] **Navigation clavier** : Flèches, `Maj+Flèches` (±10 images), `PageUp`/`PageDown`, `Début`/`Fin`, `C` (coordonnées).
-- [ ] Export `.pw` / `.csv` / `.rw3` et **Envoyer vers Grapher**.
+- [ ] Export `.pw` / `.csv` (profils Excel FR et Python) / `.rw3`, copie presse-papiers et **Envoyer vers Grapher**.
 
 ## 7. Audio (`audio/`)
 - [ ] Menu **Fichier** et fenêtre **À propos**.
@@ -59,7 +59,7 @@ Checklist ciblée sur les parties modifiées lors des refactorisations.
 - [ ] **Acquisition micro** (Temps réel + Enregistrement) : vérifier pause, enregistrement, lecture, analyse de Fourier (linéaire/dB) et spectrogramme.
 - [ ] **Modale Sauvegarder** :
   - [ ] Basculer *Tout / À l'écran / Portion* (bouger le slider et modifier les champs début/fin).
-  - [ ] Changer de format (`.pw`, `.wav`, `.csv` avec options CSV visibles, `.rw3`) et télécharger un `.wav` (vérifier la lecture du fichier généré).
+  - [ ] Changer de format (`.pw`, `.wav`, `.csv` avec options Format + Unités CSV visibles, `.rw3`) et télécharger un `.wav` (vérifier la lecture du fichier généré).
 - [ ] **Modale Envoyer vers Grapher** : basculer *Tout / À l'écran / Portion*, envoyer et vérifier l'ouverture dans Grapher.
 - [ ] **Zoom Highcharts** sur un enregistrement (onde, Fourier, spectrogramme) + réinitialisation du zoom.
 
