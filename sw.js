@@ -1,56 +1,212 @@
 const CACHE_NAME = 'phyweb-v0.5.0';
 const VIDEO_CACHE_NAME = 'phyweb-videos-v1';
 
-// Ressources cœur pré-cachées à l'installation pour un fonctionnement hors-ligne immédiat
+// Ressources cœur pré-cachées à l'installation pour un fonctionnement hors-ligne complet.
+// Liste générée automatiquement par `scripts/sync-sw-assets.js` (exécuté lors de `npm version` ou `npm run sync:sw`).
 const CORE_ASSETS = [
   './',
-  './index.html',
   './activites/',
-  './home.css',
-  './home.js',
-  './manifest.webmanifest',
+  './activites/index.html',
+  './applets/chromatographie/',
+  './applets/chromatographie/index.html',
+  './applets/electricite/',
+  './applets/electricite/catalog.js',
+  './applets/electricite/export.js',
+  './applets/electricite/geometry.js',
+  './applets/electricite/index.html',
+  './applets/electricite/main.js',
+  './applets/electricite/modules/drawer.js',
+  './applets/electricite/modules/exportModal.js',
+  './applets/electricite/modules/inspector.js',
+  './applets/electricite/modules/interactions.js',
+  './applets/electricite/modules/io.js',
+  './applets/electricite/modules/templatesModal.js',
+  './applets/electricite/state.js',
+  './applets/electricite/style.css',
+  './applets/electricite/templates.js',
+  './applets/electricite/typography.js',
+  './applets/force/',
+  './applets/force/data.js',
+  './applets/force/game.js',
+  './applets/force/index.html',
+  './applets/force/style.css',
+  './applets/optique/',
+  './applets/optique/index.html',
+  './applets/schemas/',
+  './applets/schemas/catalog.js',
+  './applets/schemas/export.js',
+  './applets/schemas/index.html',
+  './applets/schemas/main.js',
+  './applets/schemas/modules/drawer.js',
+  './applets/schemas/modules/exportModal.js',
+  './applets/schemas/modules/inspector.js',
+  './applets/schemas/modules/interactions.js',
+  './applets/schemas/modules/io.js',
+  './applets/schemas/modules/templatesModal.js',
+  './applets/schemas/sgh.js',
+  './applets/schemas/snapping.js',
+  './applets/schemas/state.js',
+  './applets/schemas/style.css',
+  './applets/schemas/templates.js',
+  './applets/spectres/',
+  './applets/spectres/data.js',
+  './applets/spectres/index.html',
+  './applets/spectres/main.js',
+  './applets/spectres/style.css',
+  './applets/tableau/',
+  './applets/tableau/assets/cartes.pdf',
+  './applets/tableau/assets/portrait.jpg',
+  './applets/tableau/assets/tableau_simplifie.pdf',
+  './applets/tableau/assets/tableau.png',
+  './applets/tableau/cartes.html',
+  './applets/tableau/data.js',
+  './applets/tableau/game.js',
+  './applets/tableau/index.html',
+  './applets/tableau/style.css',
+  './applets/tableau/tableau_simplifie.html',
+  './assets/favicons/audio.ico',
+  './assets/favicons/grapher.ico',
+  './assets/favicons/phyweb.ico',
+  './assets/favicons/tracker.ico',
   './assets/icons/phyweb.png',
-  './common/common.css',
-  './common/common.js',
-  './common/modules/rw3.js',
-  './common/canvasApplet.css',
-  './common/canvasUtils.js',
-  './common/formatter.js',
-  './common/licenses.json',
-  './common/bulma/bulma.min.css',
-  './common/bulma/bulma-switch.min.css',
+  './assets/notices/tracker/',
+  './assets/notices/tracker/1.png',
+  './assets/notices/tracker/2.png',
+  './assets/notices/tracker/3.png',
+  './assets/notices/tracker/4.png',
+  './assets/notices/tracker/5.png',
+  './assets/notices/tracker/6.png',
+  './assets/notices/tracker/7.png',
+  './assets/notices/tracker/8.png',
+  './assets/notices/tracker/download2.png',
+  './assets/notices/tracker/export.png',
+  './assets/notices/tracker/fileformat.png',
+  './assets/notices/tracker/index.html',
+  './assets/notices/tracker/loupe.png',
+  './assets/notices/tracker/mesures.png',
+  './assets/notices/tracker/notice.css',
+  './assets/notices/tracker/sauvegarder.png',
+  './assets/notices/tracker/scale.png',
+  './assets/notices/tracker/tablecontrols.png',
+  './audio/',
+  './audio/index.html',
+  './audio/lib/audio.css',
+  './audio/lib/highcharts_old/boost.js',
+  './audio/lib/highcharts_old/highcharts-heatmap.js',
+  './audio/lib/highcharts_old/highcharts.js',
+  './audio/main.js',
+  './audio/modules/audio.js',
+  './audio/modules/fourier.js',
+  './audio/modules/processor-node.js',
+  './common/assets/fonts/InterVariable-Italic.woff2',
+  './common/assets/fonts/InterVariable.woff2',
+  './common/assets/row.svg',
+  './common/assets/table.svg',
   './common/bulma/bulma-checkbox.min.css',
   './common/bulma/bulma-slider.min.css',
+  './common/bulma/bulma-switch.min.css',
+  './common/bulma/bulma.min.css',
+  './common/canvasApplet.css',
+  './common/canvasUtils.js',
+  './common/codemirror/codemirror.min.css',
+  './common/codemirror/codemirror.min.js',
+  './common/codemirror/overlay.min.js',
+  './common/common.css',
+  './common/common.js',
+  './common/diagram/BaseDiagramStore.js',
+  './common/diagram/drawerMetrics.js',
+  './common/diagram/drawerShell.js',
+  './common/diagram/editor.css',
+  './common/diagram/editorBootstrap.js',
+  './common/diagram/exportModal.js',
+  './common/diagram/interactionsShell.js',
+  './common/diagram/io.js',
+  './common/diagram/templatesModal.js',
+  './common/diagram/uiHelpers.js',
+  './common/diagram/utils.js',
+  './common/diagram/viewport.js',
   './common/fontawesome/css/all.min.css',
+  './common/fontawesome/webfonts/fa-brands-400.woff2',
+  './common/fontawesome/webfonts/fa-regular-400.woff2',
   './common/fontawesome/webfonts/fa-solid-900.woff2',
-  './common/assets/fonts/InterVariable.woff2',
-  './common/assets/fonts/InterVariable-Italic.woff2',
+  './common/fontawesome/webfonts/fa-v4compatibility.woff2',
+  './common/formatter.js',
+  './common/handsontable/handsontable.full.min.js',
+  './common/handsontable/handsontable.min.css',
+  './common/handsontable/ht-theme-horizon.css',
   './common/Highcharts/highcharts.js',
   './common/Highcharts/modules/boost.js',
   './common/Highcharts/modules/exporting.js',
   './common/Highcharts/modules/offline-exporting.js',
-  './common/handsontable/handsontable.full.min.js',
-  './common/handsontable/handsontable.min.css',
-  './common/handsontable/ht-theme-horizon.css',
-  './common/codemirror/codemirror.min.css',
-  './common/codemirror/codemirror.min.js',
-  './common/codemirror/overlay.min.js',
+  './common/licenses.json',
   './common/math.js/math.min.js',
+  './common/modules/ExchangeManager.js',
+  './common/modules/rw3.js',
+  './common/mp4box/mp4box.all.2.1.2.js',
   './common/noUIslider/nouislider.min.css',
   './common/noUIslider/nouislider.min.js',
-  './common/web-demuxer/web-demuxer.js',
+  './common/noUIslider/nouislider.min.mjs',
+  './common/papaparse/papaparse.esm.js',
   './common/web-demuxer/wasm-files/web-demuxer.wasm',
-  './tracker/assets/list.json',
+  './common/web-demuxer/web-demuxer.js',
   './grapher/',
+  './grapher/index.html',
+  './grapher/lib/grapher.css',
+  './grapher/main.js',
+  './grapher/modules/app.js',
+  './grapher/modules/calculation.js',
+  './grapher/modules/calculation/expressionPreprocessor.js',
+  './grapher/modules/calculation/mathErrorTranslator.js',
+  './grapher/modules/calculation/numericalAnalysis.js',
+  './grapher/modules/data.js',
+  './grapher/modules/export/printTemplates.js',
+  './grapher/modules/exportManager.js',
+  './grapher/modules/fitter.worker.js',
+  './grapher/modules/grapher.js',
+  './grapher/modules/grapher/annotationInteractionUI.js',
+  './grapher/modules/grapher/annotationsRenderer.js',
+  './grapher/modules/grapher/axisFormatting.js',
+  './grapher/modules/grapher/highchartsSetup.js',
+  './grapher/modules/grapher/toolsController.js',
+  './grapher/modules/io/csvCodec.js',
+  './grapher/modules/io/formulaUtils.js',
+  './grapher/modules/io/pwCodec.js',
+  './grapher/modules/io/rw3Codec.js',
+  './grapher/modules/ioManager.js',
+  './grapher/modules/models/customModel.js',
+  './grapher/modules/models/model.js',
+  './grapher/modules/models/modelDefinitions.js',
+  './grapher/modules/models/modelInitialGuess.js',
+  './grapher/modules/models/parseCellValue.js',
+  './grapher/modules/settingsManager.js',
+  './grapher/modules/spreadsheet.js',
+  './grapher/modules/symbolValidator.js',
+  './grapher/modules/ui.js',
+  './grapher/modules/ui/calculationUI.js',
+  './grapher/modules/ui/colorPicker.js',
+  './grapher/modules/ui/curveModalsUI.js',
+  './grapher/modules/ui/grapherControlsUI.js',
+  './grapher/modules/ui/modelUI.js',
+  './grapher/modules/ui/sessionUI.js',
+  './home.css',
+  './home.js',
+  './index.html',
+  './manifest.webmanifest',
   './tracker/',
-  './audio/',
-  './applets/chromatographie/',
-  './applets/electricite/',
-  './applets/force/',
-  './applets/optique/',
-  './applets/schemas/',
-  './applets/spectres/',
-  './applets/tableau/'
+  './tracker/assets/list.json',
+  './tracker/index.html',
+  './tracker/lib/cursors/downleft.svg',
+  './tracker/lib/cursors/downright.svg',
+  './tracker/lib/cursors/upleft.svg',
+  './tracker/lib/cursors/upright.svg',
+  './tracker/lib/tracker.css',
+  './tracker/main.js',
+  './tracker/modules/extractor.js',
+  './tracker/modules/layoutResizer.js',
+  './tracker/modules/measurement.js',
+  './tracker/modules/player.js',
+  './tracker/modules/videolist.js',
+  './tracker/modules/videoValidator.js',
 ];
 
 /**
@@ -134,15 +290,26 @@ async function buildRangeResponse(cachedResponse, rangeHeader) {
   });
 }
 
+const PRECACHE_CONCURRENCY = 8;
+
+/**
+ * Pré-cache les ressources cœur par lots afin d'éviter de saturer les connexions
+ * simultanées (proxies d'établissement, GitHub Pages) lors de l'installation PWA.
+ */
+async function precacheCoreAssets(cache) {
+  for (let i = 0; i < CORE_ASSETS.length; i += PRECACHE_CONCURRENCY) {
+    const batch = CORE_ASSETS.slice(i, i + PRECACHE_CONCURRENCY);
+    await Promise.allSettled(
+      batch.map((url) =>
+        cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+      )
+    );
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(
-        CORE_ASSETS.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
-        )
-      );
-    })
+    caches.open(CACHE_NAME).then((cache) => precacheCoreAssets(cache))
   );
   self.skipWaiting();
 });
@@ -213,10 +380,12 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(request, { ignoreSearch: true });
         if (cached) return cached;
 
-        // Repli si l'URL demandée est /dossier/index.html ou /dossier/
+        // Repli si l'URL demandée est /dossier, /dossier/ ou /dossier/index.html
         if (request.mode === 'navigate') {
           const cleanPath = url.pathname.replace(/\/index\.html$/i, '/');
+          const withSlash = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
           const fallback = await caches.match(cleanPath, { ignoreSearch: true })
+            || await caches.match(withSlash, { ignoreSearch: true })
             || await caches.match('./', { ignoreSearch: true });
           if (fallback) return fallback;
         }

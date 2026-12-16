@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { updateServiceWorkerAssets } = require('./sync-sw-assets.js');
 
 const rootDir = path.resolve(__dirname, '..');
 const pkgPath = path.join(rootDir, 'package.json');
@@ -40,5 +41,12 @@ if (fs.existsSync(swPath)) {
   } else {
     fs.writeFileSync(swPath, updatedSw, 'utf-8');
     console.log(`sw.js mis à jour vers la version v${semver}.`);
+  }
+
+  const { changed, count } = updateServiceWorkerAssets(rootDir);
+  if (changed) {
+    console.log(`sw.js : CORE_ASSETS mis à jour (${count} ressources).`);
+  } else {
+    console.log(`sw.js : CORE_ASSETS est déjà à jour (${count} ressources).`);
   }
 }
