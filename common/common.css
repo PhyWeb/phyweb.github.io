@@ -1798,3 +1798,221 @@ body .noUi-horizontal .noUi-handle:focus-visible {
   overflow-y: auto;
   background-color: var(--phyweb-surface, #ffffff);
 }
+
+/*----------------------------------------------------------------------------------------------
+------------------------------MODALES SAUVEGARDE / TÉLÉCHARGEMENT-------------------------------
+----------------------------------------------------------------------------------------------*/
+.save-modal.is-active {
+  justify-content: flex-start;
+  padding-top: clamp(3rem, 12vh, 8rem);
+}
+
+.save-modal .modal-card {
+  width: min(40rem, 92vw);
+  max-height: calc(100vh - clamp(5rem, 16vh, 10rem));
+  display: flex;
+  flex-direction: column;
+}
+
+.save-modal .modal-card-head,
+.save-modal .modal-card-foot {
+  flex-shrink: 0;
+}
+
+.save-modal .modal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.save-modal .modal-card-body {
+  background-color: var(--phyweb-bg, #f5f7fa);
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.save-section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--phyweb-muted, #64748b);
+  margin: 0 0 0.3rem 0.25rem;
+}
+
+.save-card {
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  padding: 0.8rem 0.9rem;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.save-format-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.save-format-grid.is-4-cols {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.save-modal .button.save-format-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: auto;
+  padding: 0.7rem 0.5rem;
+  border-radius: var(--phyweb-radius, 8px);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  background-color: var(--phyweb-surface, #ffffff);
+  color: var(--phyweb-text, #1e293b);
+  font-weight: 500;
+  white-space: normal;
+  text-align: center;
+  box-shadow: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.save-modal .button.save-format-btn .icon {
+  margin: 0 !important;
+  color: var(--phyweb-muted, #64748b);
+  transition: color 0.14s ease;
+}
+
+.save-modal .button.save-format-btn:hover {
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border-color: var(--phyweb-border-strong, #cbd5e1);
+}
+
+.save-modal .button.save-format-btn.is-link {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.1) !important;
+  border-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%)) !important;
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 24%) !important;
+  box-shadow: 0 0 0 1px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.25) !important;
+}
+
+.save-modal .button.save-format-btn.is-link:hover {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.15) !important;
+}
+
+.save-modal .button.save-format-btn.is-link .icon {
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 32%) !important;
+}
+
+.save-format-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.save-format-ext {
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--phyweb-muted, #64748b);
+}
+
+.save-modal .button.save-format-btn.is-link .save-format-ext {
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 28%) !important;
+}
+
+/* Sélecteur de plage (Audio) */
+.save-segment-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.save-modal .button.save-segment-btn {
+  height: auto;
+  padding: 0.48rem 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  background-color: var(--phyweb-surface, #ffffff);
+  color: var(--phyweb-text, #1e293b);
+  box-shadow: none;
+}
+
+.save-modal .button.save-segment-btn:hover {
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border-color: var(--phyweb-border-strong, #cbd5e1);
+}
+
+.save-modal .button.save-segment-btn.is-link {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.1) !important;
+  border-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%)) !important;
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 24%) !important;
+  box-shadow: 0 0 0 1px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.25) !important;
+  font-weight: 600;
+}
+
+.save-modal .button.save-segment-btn.is-link:hover {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.15) !important;
+}
+
+/* Sous-panneau options (CSV / plage audio) */
+.save-subpanel {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--phyweb-border, #e2e8f0);
+}
+
+.save-subpanel .noUi-target {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+
+#csv-options.save-subpanel:not(.is-hidden) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+#csv-options.save-subpanel .field {
+  margin-bottom: 0 !important;
+  min-width: 0;
+}
+
+.save-subpanel .field:last-child {
+  margin-bottom: 0;
+}
+
+.save-subpanel .label.is-small {
+  color: var(--phyweb-muted, #64748b);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.save-format-warning {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.save-format-warning:empty {
+  display: none;
+}
+
+@media screen and (max-width: 540px) {
+  .save-format-grid,
+  .save-format-grid.is-4-cols,
+  .save-segment-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #csv-options.save-subpanel:not(.is-hidden) {
+    grid-template-columns: 1fr;
+  }
+}

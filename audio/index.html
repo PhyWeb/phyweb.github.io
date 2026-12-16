@@ -545,118 +545,121 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-----------------------------------------------DOWNLOAD MODAL----------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="download-modal" class="modal">
+  <div id="download-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="download-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Télécharger les données</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-floppy-disk"></i></span>
+          <span>Télécharger les données</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body ">
-        <p class="title is-5">Durée de l'enregistrement</p>
-        <div class="buttons has-addons is-centered">
-          <button class="button is-link" id="all-data-button">
-            <span>Tout</span>
-          </button>
-          <button class="button" id="on-screen-button">
-            <span>La partie à l'écran</span>
-          </button>
-          <button class="button" id="part-button">
-            <span>Choisir une partie</span>
-          </button>
-        </div>
-        <article class="message is-hidden" id="data-size-panel">
-          <div class="message-body">
-            <div id="duration-size-inputs">
-              <div class="mb-6 mt-2" id="data-slider"></div>
-              <div class="columns block is-vcentered" >
-                <div class="column is-narrow pr-0 ">
-                  <label class="label">Début :</label>
-                </div>
-                <div class="column">
-                  <p class="control">
-                    <input class="input" type="number" min="0" step="any" value="0" id="start-size-input"/>
-                  </p>
-                </div>
-                <div class="column is-narrow pl-0 ">
-                  <label class="label">s</label>
-                </div>
-                <div class="column is-narrow pr-0 ">
-                  <label class="label">Fin :</label>
-                </div>
-                <div class="column">
-                  <p class="control">
-                    <input class="input" type="number" min="0" step="any" value="0" id="end-size-input"/>
-                  </p>
-                </div>
-                <div class="column is-narrow pl-0 ">
-                  <label class="label">s</label>
+      <section class="modal-card-body">
+        <div class="save-section">
+          <h3 class="save-section-title">Durée de l'enregistrement</h3>
+          <div class="save-card">
+            <div class="save-segment-group">
+              <button type="button" class="button save-segment-btn is-link" id="all-data-button">Tout</button>
+              <button type="button" class="button save-segment-btn" id="on-screen-button">La partie à l'écran</button>
+              <button type="button" class="button save-segment-btn" id="part-button">Choisir une partie</button>
+            </div>
+            <div class="save-subpanel is-hidden" id="data-size-panel">
+              <div id="duration-size-inputs">
+                <div class="mb-5 mt-2" id="data-slider"></div>
+                <div class="columns is-vcentered mb-0">
+                  <div class="column is-narrow pr-1">
+                    <label class="label is-small mb-0" for="start-size-input">Début :</label>
+                  </div>
+                  <div class="column">
+                    <p class="control">
+                      <input class="input is-small" type="number" min="0" step="any" value="0" id="start-size-input"/>
+                    </p>
+                  </div>
+                  <div class="column is-narrow pl-1">
+                    <span class="is-size-7 has-text-grey">s</span>
+                  </div>
+                  <div class="column is-narrow pr-1">
+                    <label class="label is-small mb-0" for="end-size-input">Fin :</label>
+                  </div>
+                  <div class="column">
+                    <p class="control">
+                      <input class="input is-small" type="number" min="0" step="any" value="0" id="end-size-input"/>
+                    </p>
+                  </div>
+                  <div class="column is-narrow pl-1">
+                    <span class="is-size-7 has-text-grey">s</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </article>
-        <p class="title is-5">Type de fichier</p>
-        <div class="buttons has-addons is-centered">
-          <button class="button" id="wav-button">
-            <span class="icon">
-              <i class="fas fa-lg fa-file-audio"></i>
-            </span>
-            <span>Format audio</span>
-          </button>
         </div>
-        <div class="buttons has-addons is-centered">
-          <button class="button is-link" id="pw-button">
-            <span class="icon">
-              <i class="fas fa-lg fa-save"></i>
-            </span>
-            <span>Session PhyWeb</span>
-          </button>
-          <button class="button" id="csv-button">
-            <span class="icon">
-              <i class="fas fa-lg fa-file-csv"></i>
-            </span>
-            <span>Tableur</span>
-          </button>
-          <button class="button" id="rw3-button">
-            <span class="icon">
-              <i class="rw3-logo"></i>
-            </span>
-            <span>Regressi</span>
-          </button>
-        </div>
-        <div id="csv-options" class="is-hidden mb-4">
-          <div class="field mb-2">
-            <label class="label is-small">Format CSV :</label>
-            <div class="control">
-              <div class="select is-fullwidth is-small">
-                <select id="csv-format-select">
-                  <option value="excel-fr" selected>Excel / Calc FR (séparateur « ; », virgule)</option>
-                  <option value="standard">Python / Standard (séparateur « , », point, sans BOM)</option>
-                </select>
+
+        <div class="save-section">
+          <h3 class="save-section-title">Type de fichier</h3>
+          <div class="save-card">
+            <div class="save-format-grid is-4-cols">
+              <button type="button" class="button save-format-btn is-link" id="pw-button">
+                <span class="icon"><i class="fas fa-lg fa-save"></i></span>
+                <span class="save-format-label">PhyWeb</span>
+                <span class="save-format-ext">.pw</span>
+              </button>
+              <button type="button" class="button save-format-btn" id="csv-button">
+                <span class="icon"><i class="fas fa-lg fa-file-csv"></i></span>
+                <span class="save-format-label">Tableur</span>
+                <span class="save-format-ext">.csv</span>
+              </button>
+              <button type="button" class="button save-format-btn" id="rw3-button">
+                <span class="icon"><i class="rw3-logo"></i></span>
+                <span class="save-format-label">Regressi</span>
+                <span class="save-format-ext">.rw3</span>
+              </button>
+              <button type="button" class="button save-format-btn" id="wav-button">
+                <span class="icon"><i class="fas fa-lg fa-file-audio"></i></span>
+                <span class="save-format-label">Audio</span>
+                <span class="save-format-ext">.wav</span>
+              </button>
+            </div>
+            <div id="csv-options" class="save-subpanel is-hidden">
+              <div class="field mb-2">
+                <label class="label is-small" for="csv-format-select">Format CSV</label>
+                <div class="control">
+                  <div class="select is-fullwidth is-small">
+                    <select id="csv-format-select">
+                      <option value="excel-fr" selected>Excel / Calc FR (séparateur « ; », virgule)</option>
+                      <option value="standard">Python / Standard (séparateur « , », point, sans BOM)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="label is-small" for="csv-unit-format-select">Unités dans le fichier CSV</label>
+                <div class="control">
+                  <div class="select is-fullwidth is-small">
+                    <select id="csv-unit-format-select">
+                      <option value="parentheses" selected>Dans l'en-tête ex: Temps (s), Amplitude (u.a.) (recommandé)</option>
+                      <option value="row">Sur une 2e ligne ex: Temps / s</option>
+                      <option value="none">Sans unités (recommandé pour Python)</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="field">
-            <label class="label is-small">Unités dans le fichier CSV :</label>
-            <div class="control">
-              <div class="select is-fullwidth is-small">
-                <select id="csv-unit-format-select">
-                  <option value="parentheses" selected>Dans l'en-tête ex: Temps (s), Amplitude (u.a.) (recommandé)</option>
-                  <option value="row">Sur une 2e ligne ex: Temps / s</option>
-                  <option value="none">Sans unités (recommandé pour Python)</option>
-                </select>
+        </div>
+
+        <div class="save-section">
+          <h3 class="save-section-title">Nom du fichier</h3>
+          <div class="save-card">
+            <div class="field has-addons mb-0">
+              <div class="control is-expanded">
+                <input class="input" type="text" placeholder="enregistrement" id="file-name-input" aria-label="Nom du fichier" autofocus/>
+              </div>
+              <div class="control">
+                <a class="button is-static" id="file-extension-label">.pw</a>
               </div>
             </div>
-          </div>
-        </div>
-        <p class="title is-5">Nom du fichier</p>
-        <div class="field has-addons">
-          <div class="control is-expanded">
-            <input class="input" type="text" placeholder="enregistrement" id="file-name-input" autofocus/>
-          </div>
-          <div class="control">
-            <a class="button is-static" id="file-extension-label">.pw</a>
           </div>
         </div>
       </section>

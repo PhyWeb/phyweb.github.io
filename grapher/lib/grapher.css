@@ -869,10 +869,6 @@ sub {
   animation: fadeOut 2s forwards; /* Durée totale de 2s avant disparition */
 }
 
-#save-format-warning {
-  min-height: 4em; /* Réserve une hauteur équivalente à ~2 lignes de texte */
-}
-
 #xaxis-selector-container {
   position: absolute;
   bottom: 8px;
