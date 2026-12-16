@@ -51,12 +51,6 @@
  - mettre à jour la notice tracker et creer des notices pour les autres apps
  - tester firefox et safari
 
- h265 firefox
-
- bug audio
-
-
-
 # Idées
     - salsaJ ?
     - animation titrage

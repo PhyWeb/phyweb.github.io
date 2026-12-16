@@ -1635,18 +1635,22 @@ function realtimeDraw() {
 		// 1. Récupération des données du signal temporel (60 Hz)
 		rtWaveData = new LinearData(audio.getGraph(), 1 / baseSampleRate);
 
-		// Initial Draw de l'onde temporelle
-		if(rtInitialDraw && rtWaveData.data.length > 0){
+		// Initial Draw de l'onde temporelle : un redraw complet (chart.redraw) est nécessaire
+		// la première fois pour que Highcharts recalcule l'échelle de l'axe X avec pointInterval
+		const isFirstDraw = rtInitialDraw && rtWaveData.data.length > 0;
+		if(isFirstDraw){
 			rtWaveChart.series[0].pointInterval = rtWaveData.step * 2;
 		}
 
 		// Mise à jour des données et rafraîchissement du signal temporel à 60 Hz
-		rtWaveChart.series[0].setData(arrayCopy(rtWaveData.getData(2, rtLength, true)), false);
-		rtWaveChart.series[0].redraw();
+		rtWaveChart.series[0].setData(arrayCopy(rtWaveData.getData(2, rtLength, true)), isFirstDraw);
+		if(!isFirstDraw){
+			rtWaveChart.series[0].redraw();
+		}
 
 		// 2. Bridage de la FFT à ~30 Hz (toutes les 33.3 ms)
 		const now = performance.now();
-		if (now - lastFftDrawTime >= 33.3) {
+		if (isFirstDraw || now - lastFftDrawTime >= 33.3) {
 			lastFftDrawTime = now;
 
 			// Calcul de la transformée de Fourier (sur les rtBasebufferSize derniers échantillons pour garder 1 seul bloc FFT en temps réel)
@@ -1657,20 +1661,22 @@ function realtimeDraw() {
 				rtFourierData = computeFourier(rtFftInput, baseSampleRate, undefined, rtFourierData);
 
 				// Initial Draw de la FFT
-				if(rtInitialDraw && rtWaveData.data.length > 0){
+				if(isFirstDraw){
 					rtFourierChart.series[0].pointInterval = rtFourierData.step;
 				}
 
 				// Mise à jour des données et tracé du spectre
-				rtFourierChart.series[0].setData(formatFourierArrayForDisplay(rtFourierData.getData()), false);
-				rtFourierChart.series[0].redraw();
+				rtFourierChart.series[0].setData(formatFourierArrayForDisplay(rtFourierData.getData()), isFirstDraw);
+				if(!isFirstDraw){
+					rtFourierChart.series[0].redraw();
+				}
 			} else {
 				rtFourierData = null;
 			}
 		}
 
 		// Une fois les deux graphiques initialisés, on passe rtInitialDraw à false
-		if(rtInitialDraw && rtWaveData.data.length > 0){
+		if(isFirstDraw){
 			rtInitialDraw = false;
 		}
 	};
