@@ -1,8 +1,6 @@
 # Common
     - afficher le nom du fichier / de la session ouverte + indicateur de modifications non sauvegardées dans la navbar (uniformisé sur toutes les apps)
 
-    quand on ouvre un .pw, mettre un spinner (sur desktop ca va. tester sur un ordi faible)
-
     - l'icone rw3 est pas parfaitement comme celle de csv
 
 # ELECTRON
