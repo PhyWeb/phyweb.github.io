@@ -1,9 +1,17 @@
 import { Common, NavigationManager, openUpdateConfirmModal } from "./common/common.js";
+import ExchangeManager from "./common/modules/ExchangeManager.js";
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialisation commune
   let common = new Common();
   let navigationManager = new NavigationManager(() => { return false; });
+
+  // Association de fichiers PWA (.pws / .pw) : route le fichier ouvert vers la bonne application
+  if (!window.electronAPI && window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+    window.launchQueue.setConsumer((launchParams) => {
+      ExchangeManager.routeLaunchedFile(launchParams);
+    });
+  }
 
   // Bascule entre PhyWeb (thème vert) et PhyWeb : Activités (thème bleu)
   const appRoot = document.getElementById('app');

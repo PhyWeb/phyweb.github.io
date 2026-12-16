@@ -1,7 +1,14 @@
 import '../helpers/setup.mjs';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ExchangeManager from '../../common/modules/ExchangeManager.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '../..');
 
 describe('ExchangeManager - Mode Web (pop-ups et fermeture IndexedDB)', () => {
   let originalOpen;
@@ -203,5 +210,158 @@ describe('ExchangeManager - Mode Web (pop-ups et fermeture IndexedDB)', () => {
 
     assert.equal(receivedData, '{"version":"3.0"}');
     assert.equal(dbClosed, true);
+  });
+});
+
+describe('ExchangeManager & manifest.webmanifest — Association de fichiers PWA (.pw / .pws)', () => {
+  let originalElectronAPI;
+  let originalLaunchQueue;
+  let originalGetDB;
+  let originalLocation;
+  let storeMap;
+
+  beforeEach(() => {
+    originalElectronAPI = global.window.electronAPI;
+    originalLaunchQueue = global.window.launchQueue;
+    originalGetDB = ExchangeManager._getDB;
+    originalLocation = global.window.location;
+    global.window.electronAPI = undefined;
+    global.window.launchQueue = undefined;
+    storeMap = new Map();
+
+    ExchangeManager._getDB = async () => ({
+      transaction: () => {
+        const tx = {
+          objectStore: () => ({
+            put: (payload, key) => {
+              const req = {};
+              queueMicrotask(() => {
+                storeMap.set(key, payload);
+                req.onsuccess?.();
+                tx.oncomplete?.();
+              });
+              return req;
+            },
+            get: (key) => {
+              const req = { result: storeMap.get(key) };
+              queueMicrotask(() => {
+                req.onsuccess?.();
+                tx.oncomplete?.();
+              });
+              return req;
+            },
+            delete: (key) => {
+              storeMap.delete(key);
+              return {};
+            }
+          })
+        };
+        return tx;
+      },
+      close: () => {}
+    });
+  });
+
+  afterEach(() => {
+    global.window.electronAPI = originalElectronAPI;
+    global.window.launchQueue = originalLaunchQueue;
+    global.window.location = originalLocation;
+    ExchangeManager._getDB = originalGetDB;
+  });
+
+  it('manifest.webmanifest déclare file_handlers pour .pw et .pws', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.webmanifest'), 'utf-8'));
+    assert.ok(Array.isArray(manifest.file_handlers), 'file_handlers doit être un tableau');
+    const pwHandler = manifest.file_handlers.find((h) =>
+      Object.values(h.accept || {}).some((exts) => exts.includes('.pw'))
+    );
+    const pwsHandler = manifest.file_handlers.find((h) =>
+      Object.values(h.accept || {}).some((exts) => exts.includes('.pws'))
+    );
+    assert.ok(pwHandler, 'file_handler pour .pw manquant');
+    assert.equal(pwHandler.action, './grapher/');
+    assert.ok(pwsHandler, 'file_handler pour .pws manquant');
+    assert.equal(pwsHandler.action, './');
+  });
+
+  it('resolvePhyWebTarget oriente .pw vers Grapher et .pws vers Chimie ou Électricité', () => {
+    assert.equal(ExchangeManager.resolvePhyWebTarget('mesures.pw', '{}'), './grapher/index.html');
+    assert.equal(ExchangeManager.resolvePhyWebTarget('montage.pws', '{"app":"PhyWeb-Schemas"}'), './applets/schemas/index.html');
+    assert.equal(ExchangeManager.resolvePhyWebTarget('circuit.pws', '{"app":"PhyWeb-Electricite"}'), './applets/electricite/index.html');
+    assert.equal(ExchangeManager.resolvePhyWebTarget('corrompu.pws', '{invalid'), './applets/schemas/index.html');
+  });
+
+  it('checkStartupData lit un fichier .pw transmis via window.launchQueue (en retirant le BOM)', async () => {
+    let consumer = null;
+    global.window.launchQueue = {
+      setConsumer: (fn) => { consumer = fn; }
+    };
+
+    let received = null;
+    await ExchangeManager.checkStartupData((data, options) => {
+      received = { data, options };
+    });
+
+    assert.equal(typeof consumer, 'function');
+    await consumer({
+      files: [{
+        getFile: async () => ({
+          name: 'chute.pw',
+          text: async () => '\uFEFF{"version":"3.0"}'
+        })
+      }]
+    });
+
+    assert.deepEqual(received, {
+      data: '{"version":"3.0"}',
+      options: { markAsSaved: true, fileName: 'chute.pw' }
+    });
+  });
+
+  it('routeLaunchedFile stocke un .pws Électricité dans IndexedDB et redirige vers applets/electricite/', async () => {
+    let redirectedTo = null;
+    global.window.location = {
+      protocol: 'https:',
+      origin: 'https://phyweb.fr',
+      href: 'https://phyweb.fr/',
+      replace: (url) => { redirectedTo = url; }
+    };
+
+    const ok = await ExchangeManager.routeLaunchedFile({
+      files: [{
+        getFile: async () => ({
+          name: 'circuit.pws',
+          text: async () => '\uFEFF{"app":"PhyWeb-Electricite","nodes":[]}'
+        })
+      }]
+    });
+
+    assert.equal(ok, true);
+    assert.equal(redirectedTo, './applets/electricite/');
+    assert.deepEqual(storeMap.get(ExchangeManager.DIAGRAM_STORAGE_KEY), {
+      data: '{"app":"PhyWeb-Electricite","nodes":[]}',
+      fileName: 'circuit.pws',
+      markAsSaved: true
+    });
+  });
+
+  it('checkDiagramStartupData consomme et supprime le schéma stocké dans IndexedDB', async () => {
+    storeMap.set(ExchangeManager.DIAGRAM_STORAGE_KEY, {
+      data: '{"app":"PhyWeb-Schemas"}',
+      fileName: 'distillation.pws',
+      markAsSaved: true
+    });
+
+    let received = null;
+    await ExchangeManager.checkDiagramStartupData((payload) => {
+      received = payload;
+    });
+
+    assert.deepEqual(received, {
+      data: '{"app":"PhyWeb-Schemas"}',
+      fileName: 'distillation.pws',
+      markAsSaved: true
+    });
+    assert.equal(storeMap.has(ExchangeManager.DIAGRAM_STORAGE_KEY), false);
   });
 });

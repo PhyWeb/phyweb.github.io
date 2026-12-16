@@ -1,6 +1,7 @@
 // Contrôleur d'entrées/sorties partagé entre les éditeurs de schémas PhyWeb
 // (session, navbar + titre + menu, sauvegarde/chargement .pws, glisser-déposer, Electron, exports rapides PNG/SVG)
 import { alertModal, FileDropManager, normalizeWebUrl } from '../common.js';
+import ExchangeManager from '../modules/ExchangeManager.js';
 import { downloadBlob, escHtml } from './utils.js';
 
 export function createSharedIOController(ctx, adapters) {
@@ -277,21 +278,15 @@ export function createSharedIOController(ctx, adapters) {
     }
 
     function setupElectronStartupImport() {
-        if (window.electronAPI && typeof window.electronAPI.onImportData === 'function') {
-            window.electronAPI.onImportData((payload) => {
-                const data = (payload && typeof payload === 'object' && Object.hasOwn(payload, 'data'))
-                    ? payload.data
-                    : payload;
-                const fileName = payload?.fileName || '';
-                try {
-                    loadFromContent(data, fileName, { markSaved: Boolean(payload?.markAsSaved) });
-                    notify('Schéma chargé avec succès !');
-                } catch (err) {
-                    console.error('Erreur import .pws Electron :', err);
-                    notifyLoadError(err, typeof data === 'string' ? data : '', fileName);
-                }
-            });
-        }
+        ExchangeManager.checkDiagramStartupData(({ data, fileName, markAsSaved: isSaved }) => {
+            try {
+                loadFromContent(data, fileName, { markSaved: Boolean(isSaved) });
+                notify('Schéma chargé avec succès !');
+            } catch (err) {
+                console.error('Erreur import .pws au démarrage :', err);
+                notifyLoadError(err, typeof data === 'string' ? data : '', fileName);
+            }
+        });
     }
 
     async function handleDroppedFile(file) {
