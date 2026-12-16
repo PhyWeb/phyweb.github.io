@@ -3,6 +3,8 @@
 
     quand on ouvre un .pw, mettre un spinner (sur desktop ca va. tester sur un ordi faible)
 
+    - l'icone rw3 est pas parfaitement comme celle de csv
+
 # ELECTRON
 
 # Home
@@ -10,8 +12,6 @@
 
 # Audio
     - ajout d'un générateur de fonction a l'image de celui généré pour le bac sti2d
-
-    - l'icone rw3 dans le selecteur est plus petite que les autres (peut etre pas que dans audio)
 
 # Tracker
     - Add vidéos

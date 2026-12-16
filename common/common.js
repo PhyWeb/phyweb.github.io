@@ -1759,7 +1759,8 @@ function includeLogos(){
   rw3Logos.forEach((e) =>{
     e.outerHTML = `
       <svg
-        style="height:20px"
+        class="rw3-logo"
+        aria-hidden="true"
         viewBox="0 0 512 512"
         xmlns="http://www.w3.org/2000/svg"
         xmlns:svg="http://www.w3.org/2000/svg">
