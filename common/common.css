@@ -1598,3 +1598,181 @@ body .noUi-horizontal .noUi-handle:focus-visible {
   color: #b45309;
   background-color: #fef3c7;
 }
+
+/*----------------------------------------------------------------------------------------------
+--------------------------------------MODALE À PROPOS-------------------------------------------
+----------------------------------------------------------------------------------------------*/
+#about-modal .modal-card {
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#about-modal .modal-card-head,
+#about-modal .modal-card-foot {
+  flex-shrink: 0;
+}
+
+#about-modal .modal-card-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.85rem 1.25rem 1rem;
+  background-color: var(--phyweb-bg, #f5f7fa);
+}
+
+#about-modal .tabs {
+  flex-shrink: 0;
+  margin: -0.85rem -1.25rem 0.9rem;
+  padding: 0 1.25rem;
+  background-color: var(--phyweb-surface, #ffffff);
+  border-bottom: 1px solid var(--phyweb-border, #e2e8f0);
+  overflow: visible;
+}
+
+#about-modal .tabs ul {
+  border-bottom: none;
+}
+
+#about-modal .tabs li a {
+  gap: 0.4rem;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--phyweb-muted, #64748b);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+#about-modal .tabs li:not(.is-active) a:hover {
+  color: var(--phyweb-text, #1e293b);
+  border-bottom-color: var(--phyweb-border-strong, #cbd5e1);
+}
+
+#about-modal .tabs li.is-active a {
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), calc(var(--bulma-primary-l, 40%) - 6%));
+  border-bottom-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%));
+  font-weight: 600;
+}
+
+.about-scroll-container {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.about-card {
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  padding: 1rem 1.15rem;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.about-card + .about-section-title {
+  margin-top: 1rem;
+}
+
+.about-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--phyweb-muted, #64748b);
+  margin: 0 0 0.35rem 0.25rem;
+}
+
+.about-footer-note {
+  margin-top: 0.75rem;
+  padding: 0 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--phyweb-muted, #64748b);
+}
+
+.about-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.about-footer-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), calc(var(--bulma-primary-l, 40%) - 6%));
+  cursor: pointer;
+}
+
+.about-footer-link:hover {
+  text-decoration: underline;
+}
+
+.about-license-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.about-license-item {
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  overflow: hidden;
+}
+
+.about-license-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.86rem;
+  transition: background-color 0.14s ease;
+}
+
+.about-license-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.about-license-item summary:hover {
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+}
+
+.about-license-item[open] summary {
+  border-bottom: 1px solid var(--phyweb-border, #e2e8f0);
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+}
+
+.about-license-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.about-license-author {
+  font-size: 0.78rem;
+  color: var(--phyweb-muted, #64748b);
+}
+
+.about-license-text {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--phyweb-text, #1e293b);
+  white-space: pre-wrap;
+  max-height: 14rem;
+  overflow-y: auto;
+  background-color: var(--phyweb-surface, #ffffff);
+}

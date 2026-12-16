@@ -1231,52 +1231,79 @@ async function aboutModal(_app){
   const modalTitle = version ? `À propos de ${appLabel} ${version}` : `À propos de ${appLabel}`;
   alertModal({
     id: "about-modal",
-    title: modalTitle,
+    title: `<span class="icon is-small has-text-primary mr-2"><i class="fa-solid fa-circle-info"></i></span>${modalTitle}`,
     delete: true,
-    width: "50rem",
-    body:
-        aboutRow('fa fa-circle-info fa-2xl', description, { fieldClass: 'has-text-justified' })
-        + platformInfo
-        + aboutRow('fa-brands fa-github fa-2xl', `
-            <div class="content">
-              <p>
-                Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
-              </p>
-            </div>`, { center: true })
-        + aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { center: true })
-        + aboutRow('fa-solid fa-copyright fa-2xl', `
-            <article class="message is-link">
-              <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>${escapeHtml(appLabel)} - Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
-              </div>
-              <div class="message-body is-hidden" id="licence-body">
-                <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter - PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
-                <p class="block has-text-justified">Ce logiciel est distribué sous licence <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer"><strong>PolyForm Noncommercial License 1.0.0</strong></a>.</p>
-                <p class="block has-text-justified">Vous êtes autorisé à utiliser, copier, modifier et redistribuer ce logiciel gratuitement à des fins <strong>strictement non commerciales</strong> (usage personnel, enseignement, établissements scolaires, recherche publique, organismes à but non lucratif), à condition de conserver la mention de copyright et le lien vers la licence ci-dessus. Toute utilisation commerciale nécessite une autorisation écrite préalable de l'auteur.</p>
-                <p class="block has-text-justified">Dans les limites autorisées par la loi, le logiciel est fourni « tel quel », sans aucune garantie d'aucune sorte, et l'auteur ne pourra être tenu responsable d'aucun dommage lié à son utilisation.</p>
-              </div>
-            </article>
-            <article class="message is-info mt-3">
-              <div class="message-header" id="third-party-header" style="border-radius:6px; cursor:pointer;">
-                <a>Licences tierces (Third-party)</a>
-              </div>
-              <div class="message-body is-hidden p-0" id="third-party-body">
-                <div id="third-party-content" style="max-height: 250px; overflow-y: auto; padding: 1.25em;">
-                  <i>Chargement des licences...</i>
-                </div>
-              </div>
-            </article>
-            <article class="message is-success mt-3">
-              <div class="message-header" id="privacy-header" style="border-radius:6px; cursor:pointer;">
-                <a>Mentions légales &amp; Confidentialité (RGPD)</a>
-              </div>
-              <div class="message-body is-hidden" id="privacy-body">
-                <p class="block has-text-justified"><strong>Éditeur :</strong> Gaétan Walter, projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
-                <p class="block has-text-justified"><strong>Hébergement (version web) :</strong> GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis).</p>
-                <p class="block has-text-justified"><strong>Données personnelles &amp; traitement local :</strong> PhyWeb ne nécessite aucune création de compte et ne collecte aucune donnée personnelle. Tous vos fichiers (<code>.pw</code>, <code>.pws</code>, CSV, Regressi <code>.rw3</code>), vidéos, enregistrements audio et préférences sont traités exclusivement en local sur votre appareil et ne sont jamais transmis à un serveur. Aucun cookie n'est déposé et toutes les bibliothèques et polices sont auto-hébergées.</p>
-                <p class="block has-text-justified"><strong>Mesure d'audience :</strong> sur le site <code>phyweb.fr</code> uniquement, une mesure d'audience agrégée, anonyme et sans cookie est assurée par Cloudflare Web Analytics (aucun suivi individuel ni profilage). Elle est totalement désactivée dans les applications hors-ligne (Windows / Linux).</p>
-              </div>
-            </article>`),
+    width: "46rem",
+    body: `
+      <div class="tabs" id="about-tabs" role="tablist">
+        <ul>
+          <li class="is-active" data-tab="about-panel-info">
+            <a role="tab" aria-selected="true" aria-controls="about-panel-info">
+              <span class="icon is-small"><i class="fa-solid fa-circle-info"></i></span>
+              <span>À propos</span>
+            </a>
+          </li>
+          <li data-tab="about-panel-licenses">
+            <a role="tab" aria-selected="false" aria-controls="about-panel-licenses">
+              <span class="icon is-small"><i class="fa-solid fa-scale-balanced"></i></span>
+              <span>Licences</span>
+            </a>
+          </li>
+          <li data-tab="about-panel-legal">
+            <a role="tab" aria-selected="false" aria-controls="about-panel-legal">
+              <span class="icon is-small"><i class="fa-solid fa-shield-halved"></i></span>
+              <span>Mentions légales</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="about-scroll-container">
+        <div id="about-panel-info" class="about-panel-content" role="tabpanel">
+          <div class="about-card">
+            ${aboutRow('fa fa-circle-info fa-2xl', description, { fieldClass: 'has-text-justified' })}
+            ${platformInfo}
+            ${aboutRow('fa-brands fa-github fa-2xl', `
+              <div class="content">
+                <p>
+                  Code source, signalement de bugs et suggestions sur le <a href="https://github.com/PhyWeb/phyweb.github.io" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
+                </p>
+              </div>`, { center: true })}
+            ${aboutRow('fa fa-envelope fa-2xl', 'pro.wal@protonmail.com', { center: true })}
+          </div>
+          <div class="about-footer-note">
+            <span>© ${year} Gaétan Walter — Licence PolyForm Noncommercial 1.0.0</span>
+            <span class="about-footer-links">
+              <button type="button" class="about-footer-link" data-about-jump="about-panel-licenses">Licences</button>
+              <span aria-hidden="true">·</span>
+              <button type="button" class="about-footer-link" data-about-jump="about-panel-legal">Mentions légales &amp; RGPD</button>
+            </span>
+          </div>
+        </div>
+
+        <div id="about-panel-licenses" class="about-panel-content is-hidden" role="tabpanel">
+          <h3 class="about-section-title">${escapeHtml(appLabel)} — PolyForm Noncommercial 1.0.0</h3>
+          <div class="about-card content is-small mb-0">
+            <p class="has-text-justified"><strong>Required Notice :</strong> Copyright (c) ${year} Gaétan Walter - PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
+            <p class="has-text-justified">Ce logiciel est distribué sous licence <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer"><strong>PolyForm Noncommercial License 1.0.0</strong></a>.</p>
+            <p class="has-text-justified">Vous êtes autorisé à utiliser, copier, modifier et redistribuer ce logiciel gratuitement à des fins <strong>strictement non commerciales</strong> (usage personnel, enseignement, établissements scolaires, recherche publique, organismes à but non lucratif), à condition de conserver la mention de copyright et le lien vers la licence ci-dessus. Toute utilisation commerciale nécessite une autorisation écrite préalable de l'auteur.</p>
+            <p class="has-text-justified mb-0">Dans les limites autorisées par la loi, le logiciel est fourni « tel quel », sans aucune garantie d'aucune sorte, et l'auteur ne pourra être tenu responsable d'aucun dommage lié à son utilisation.</p>
+          </div>
+          <h3 class="about-section-title">Licences tierces (Third-party)</h3>
+          <div id="third-party-content" class="about-license-list">
+            <div class="about-card is-size-7 has-text-grey"><i>Chargement des licences…</i></div>
+          </div>
+        </div>
+
+        <div id="about-panel-legal" class="about-panel-content is-hidden" role="tabpanel">
+          <h3 class="about-section-title">Mentions légales &amp; Confidentialité (RGPD)</h3>
+          <div class="about-card content is-small mb-0">
+            <p class="has-text-justified"><strong>Éditeur :</strong> Gaétan Walter, projet personnel à vocation pédagogique et non commerciale (contact : <code>pro.wal@protonmail.com</code>).</p>
+            <p class="has-text-justified"><strong>Hébergement (version web) :</strong> GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis).</p>
+            <p class="has-text-justified"><strong>Données personnelles &amp; traitement local :</strong> PhyWeb ne nécessite aucune création de compte et ne collecte aucune donnée personnelle. Tous vos fichiers (<code>.pw</code>, <code>.pws</code>, CSV, Regressi <code>.rw3</code>), vidéos, enregistrements audio et préférences sont traités exclusivement en local sur votre appareil et ne sont jamais transmis à un serveur. Aucun cookie n'est déposé et toutes les bibliothèques et polices sont auto-hébergées.</p>
+            <p class="has-text-justified mb-0"><strong>Mesure d'audience :</strong> sur le site <code>phyweb.fr</code> uniquement, une mesure d'audience agrégée, anonyme et sans cookie est assurée par Cloudflare Web Analytics (aucun suivi individuel ni profilage). Elle est totalement désactivée dans les applications hors-ligne (Windows / Linux).</p>
+          </div>
+        </div>
+      </div>`
   });
 
   // MISE À JOUR DISPONIBLE
@@ -1289,42 +1316,70 @@ async function aboutModal(_app){
     }
   }
 
-  // LICENCE
-  $("#licence-header").addEventListener("click", ()=>{
-    $("#licence-body").classList.toggle("is-hidden");
-  });
-
-  // MENTIONS LÉGALES & CONFIDENTIALITÉ (RGPD)
-  $("#privacy-header").addEventListener("click", ()=>{
-    $("#privacy-body").classList.toggle("is-hidden");
-  });
-
-  // THIRD PARTY LICENCES
-  $("#third-party-header").addEventListener("click", async ()=>{
-    const body = $("#third-party-body");
+  // CHARGEMENT PARESSEUX DES LICENCES TIERCES
+  let thirdPartyLoaded = false;
+  const loadThirdPartyLicenses = async () => {
+    if (thirdPartyLoaded) return;
     const content = $("#third-party-content");
-    body.classList.toggle("is-hidden");
-    
-    if(!body.classList.contains("is-hidden") && content.innerHTML.includes("Chargement")) {
-      try {
-        const licensesUrl = new URL('./licenses.json', import.meta.url).href;
-        const res = await fetch(licensesUrl);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        content.innerHTML = "";
-        data.forEach(lib => {
-          const div = document.createElement("div");
-          div.className = "box mb-3";
-          div.innerHTML = `<strong>${lib.name}</strong> - <em>${lib.author}</em><br><span class="tag is-light mb-2">${lib.license}</span><p class="is-size-7" style="white-space: pre-wrap;">${lib.text}</p>`;
-          content.appendChild(div);
-        });
-      } catch (e) {
-        content.innerHTML = "<span class='has-text-danger'>Erreur lors du chargement des licences tierces.</span>";
-        console.error(e);
+    if (!content) return;
+    thirdPartyLoaded = true;
+    try {
+      const licensesUrl = new URL('./licenses.json', import.meta.url).href;
+      const res = await fetch(licensesUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
+      const data = await res.json();
+      content.innerHTML = "";
+      data.forEach(lib => {
+        const details = document.createElement("details");
+        details.className = "about-license-item";
+        details.innerHTML = `
+          <summary>
+            <span class="about-license-meta">
+              <strong>${escapeHtml(lib.name)}</strong>
+              <span class="about-license-author">${escapeHtml(lib.author)}</span>
+            </span>
+            <span class="tag is-light is-small">${escapeHtml(lib.license)}</span>
+          </summary>
+          <p class="about-license-text">${escapeHtml(lib.text)}</p>`;
+        content.appendChild(details);
+      });
+    } catch (e) {
+      thirdPartyLoaded = false;
+      content.innerHTML = "<div class='about-card is-size-7 has-text-danger'>Erreur lors du chargement des licences tierces.</div>";
+      console.error(e);
     }
+  };
+
+  // NAVIGATION PAR ONGLETS
+  const aboutTabs = document.querySelectorAll?.('#about-tabs li') || [];
+  const aboutPanels = document.querySelectorAll?.('.about-panel-content') || [];
+  const activateAboutTab = (targetPanelId) => {
+    aboutTabs.forEach(t => {
+      const isTarget = t.dataset?.tab === targetPanelId;
+      t.classList?.toggle('is-active', isTarget);
+      t.querySelector?.('a')?.setAttribute?.('aria-selected', String(isTarget));
+    });
+    aboutPanels.forEach(p => {
+      p.classList?.toggle('is-hidden', p.id !== targetPanelId);
+    });
+    if (targetPanelId === 'about-panel-licenses') {
+      loadThirdPartyLicenses();
+    }
+  };
+
+  aboutTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      activateAboutTab(tab.dataset?.tab);
+    });
+  });
+
+  const aboutJumpButtons = document.querySelectorAll?.('[data-about-jump]') || [];
+  aboutJumpButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      activateAboutTab(btn.dataset?.aboutJump);
+    });
   });
 
 }
