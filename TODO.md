@@ -45,6 +45,8 @@
  - tester si les pwa fonctionnent entièrement hors-ligne
 
  - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
+ - mettre à jour la notice tracker et creer des notices pour les autres apps
+ 
 
 
 # Idées

@@ -1124,6 +1124,7 @@ async function aboutModal(_app){
           <li>Google Chrome version 94 et +</li>
           <li>Microsoft Edge version 94 et +</li>
           <li>Mozilla Firefox version 130 et +</li>
+          <li>Apple Safari (macOS / iPadOS)</li>
         </ul>
       </div>`
     );
@@ -1171,16 +1172,70 @@ async function aboutModal(_app){
         </ul>
       </div>`
       break;
+    case "Schémas de Chimie & Physique":
+      description = `<div class="content">
+        <p>Éditeur de schémas de montages expérimentaux de chimie et de physique pour vos cours, TP et évaluations.</p>
+        <ul>
+          <li><strong>Catalogue complet</strong> : verrerie, matériel de laboratoire, supports, pictogrammes SGH et légendes.</li>
+          <li><strong>Sauvegarde &amp; Export</strong> : enregistrement au format <code>.pws</code>, export PNG/SVG haute définition et impression A4 (avec option version élève à légender).</li>
+        </ul>
+      </div>`
+      break;
+    case "Schémas électriques":
+      description = `<div class="content">
+        <p>Éditeur de circuits électriques normalisés conçu pour l'enseignement de la physique-chimie et des sciences de l'ingénieur.</p>
+        <ul>
+          <li><strong>Symboles normalisés</strong> : dipôles, appareils de mesure, flèches de tension/courant et routage orthogonal ou à 45°.</li>
+          <li><strong>Sauvegarde &amp; Export</strong> : enregistrement au format <code>.pws</code>, export PNG/SVG haute définition et impression A4.</li>
+        </ul>
+      </div>`
+      break;
+    case "Générateur de Schémas d'Optique":
+      description = `<div class="content">
+        <p>Outil de création de schémas d'optique géométrique : lentilles minces convergentes ou divergentes, objet, image et tracés de rayons lumineux.</p>
+        <p>Exportez vos schémas en image haute définition (copie directe ou PNG) ainsi que des grilles vierges prêtes à imprimer pour les élèves.</p>
+      </div>`
+      break;
+    case "Générateur de Chromatogrammes":
+      description = `<div class="content">
+        <p>Outil de création de chromatogrammes sur couche mince (CCM) personnalisables : dépôts, rapports frontaux (R<sub>f</sub>), couleurs, légendes et cuve d'élution.</p>
+        <p>Exportez le chromatogramme complet ou une plaque vierge en image haute définition pour vos cours et évaluations.</p>
+      </div>`
+      break;
+    case "Générateur de Spectres":
+      description = `<div class="content">
+        <p>Outil de création de spectres lumineux (émission, absorption, rayonnement thermique) avec catalogue d'éléments chimiques, zoom spectral et ajout de raies personnalisées.</p>
+        <p>Exportez vos spectres ou des cadres vierges gradués en haute définition.</p>
+      </div>`
+      break;
+    case "La Classification Périodique":
+      description = `<div class="content">
+        <p>Activité interactive (niveau Seconde) de découverte de la classification périodique des éléments : familles chimiques, périodes, électrons de valence et construction du tableau simplifié.</p>
+      </div>`
+      break;
+    case "Actions Mécaniques et Forces":
+      description = `<div class="content">
+        <p>Activité interactive progressive (niveau Seconde) pour découvrir les actions mécaniques, les diagrammes objets-interactions (DOI) et la modélisation par des forces.</p>
+      </div>`
+      break;
     default:
-      console.error("wrong app name in about modal");
+      description = `<div class="content">
+        <p>Outil interactif de la suite <strong>PhyWeb</strong>, conçu pour l'enseignement de la physique-chimie (usage éducatif et non commercial).</p>
+      </div>`
+      break;
   }
 
   // Année
   const d = new Date();
   let year = d.getFullYear();
+  const isCoreApp = _app === "Audio" || _app === "Tracker" || _app === "Grapher";
+  const appLabel = _app
+    ? (isCoreApp ? `PhyWeb ${_app}` : `PhyWeb : ${_app}`)
+    : "PhyWeb";
+  const modalTitle = version ? `À propos de ${appLabel} ${version}` : `À propos de ${appLabel}`;
   alertModal({
     id: "about-modal",
-    title: ["À propos de PhyWeb", _app, version].filter(Boolean).join(" "),
+    title: modalTitle,
     delete: true,
     width: "50rem",
     body:
@@ -1196,7 +1251,7 @@ async function aboutModal(_app){
         + aboutRow('fa-solid fa-copyright fa-2xl', `
             <article class="message is-link">
               <div class="message-header" id="licence-header" style="border-radius:6px; cursor:pointer;">
-                <a>PhyWeb ${_app} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
+                <a>${escapeHtml(appLabel)} — Copyright (c) ${year} Gaétan Walter (PolyForm Noncommercial 1.0.0)</a>
               </div>
               <div class="message-body is-hidden" id="licence-body">
                 <p class="block has-text-justified"><strong>Required Notice:</strong> Copyright (c) ${year} Gaétan Walter — PhyWeb (<a href="https://phyweb.fr" target="_blank" rel="noopener noreferrer">https://phyweb.fr</a>)</p>
@@ -2269,6 +2324,12 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
         </div>
       </div>
       <div class="navbar-end is-flex is-align-items-center" style="height: 100%;">
+        <div class="navbar-item">
+          <button type="button" class="button is-white" id="about-button" title="À propos" aria-label="À propos">
+            <span class="icon"><i class="fas fa-circle-info"></i></span>
+            <span class="is-hidden-mobile">À propos</span>
+          </button>
+        </div>
         <div class="navbar-item" id="expand-button" title="Passer en mode plein écran">
           <button class="button is-white">
             <span class="icon is-medium"><i class="fas fa-expand"></i></span>
@@ -2337,4 +2398,4 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   return common;
 }
 
-export {Common, initApplets, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};
+export {Common, initApplets, aboutModal, enforceIntegerInputs, setupGlobalShortcuts, escapeHtml, isTypingElement, ModalManager, FullscreenManager, alertModal, shortcutsModal, openUpdateConfirmModal, TabManager, Serie, exportToPW, exportToCSV, exportToRW3, buildRW3Text, encodeRW3Bytes, decodeRW3Buffer, downloadFile, removeAccents};
