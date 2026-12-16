@@ -219,36 +219,40 @@
 <!-- MODALE RACCOURCIS CLAVIER & ASTUCES -->
 <div id="shortcuts-modal" class="modal">
     <div class="modal-background"></div>
-    <div class="modal-card" style="width: 90vw; max-width: 720px; max-height: 84vh;">
-        <header class="modal-card-head" style="padding: 16px 20px;">
-            <p class="modal-card-title is-size-5 has-text-weight-bold">
-                <i class="fas fa-keyboard mr-2"></i>Raccourcis clavier & astuces
+    <div class="modal-card" style="width: 90vw; max-width: 740px; max-height: 85vh;">
+        <header class="modal-card-head">
+            <p class="modal-card-title">
+                <span class="icon is-small has-text-primary mr-2"><i class="fas fa-keyboard"></i></span>Raccourcis clavier &amp; astuces
             </p>
             <button type="button" class="delete" id="shortcuts-close-x" aria-label="Fermer"></button>
         </header>
         <section class="modal-card-body">
             <div class="shortcuts-grid">
                 <div class="shortcuts-col">
-                    <h4 class="shortcuts-heading">Outils & Affichage</h4>
-                    <div class="shortcut-row"><span>Sélection</span><kbd>V</kbd></div>
-                    <div class="shortcut-row"><span>Main (déplacer la vue)</span><span><kbd>H</kbd> ou <kbd>Espace</kbd></span></div>
-                    <div class="shortcut-row"><span>Fil électrique / Tuyau</span><span><kbd>W</kbd> / <kbd>T</kbd></span></div>
-                    <div class="shortcut-row"><span>Légende</span><kbd>L</kbd></div>
-                    <div class="shortcut-row"><span>Aimantation / Grille</span><span><kbd>M</kbd> / <kbd>G</kbd></span></div>
-                    <div class="shortcut-row"><span>Masquer banque / propriétés</span><span><kbd>B</kbd> / <kbd>I</kbd></span></div>
-                    <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></span></div>
-                    <div class="shortcut-row"><span>Aide-mémoire</span><span><kbd>F1</kbd> / <kbd>?</kbd></span></div>
+                    <h4 class="shortcuts-heading">Outils &amp; Affichage</h4>
+                    <div class="shortcuts-card">
+                        <div class="shortcut-row"><span>Sélection</span><span class="shortcut-keys"><kbd>V</kbd></span></div>
+                        <div class="shortcut-row"><span>Main (déplacer la vue)</span><span class="shortcut-keys"><kbd>H</kbd><span class="shortcut-sep">ou</span><kbd>Espace</kbd></span></div>
+                        <div class="shortcut-row"><span>Fil électrique / Tuyau</span><span class="shortcut-keys"><kbd>W</kbd><span class="shortcut-sep">/</span><kbd>T</kbd></span></div>
+                        <div class="shortcut-row"><span>Légende</span><span class="shortcut-keys"><kbd>L</kbd></span></div>
+                        <div class="shortcut-row"><span>Aimantation / Grille</span><span class="shortcut-keys"><kbd>M</kbd><span class="shortcut-sep">/</span><kbd>G</kbd></span></div>
+                        <div class="shortcut-row"><span>Masquer banque / propriétés</span><span class="shortcut-keys"><kbd>B</kbd><span class="shortcut-sep">/</span><kbd>I</kbd></span></div>
+                        <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span class="shortcut-keys"><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd></span></div>
+                        <div class="shortcut-row"><span>Aide-mémoire</span><span class="shortcut-keys"><kbd>F1</kbd><span class="shortcut-sep">/</span><kbd>?</kbd></span></div>
+                    </div>
                 </div>
                 <div class="shortcuts-col">
-                    <h4 class="shortcuts-heading">Édition & Organisation</h4>
-                    <div class="shortcut-row"><span>Annuler / Rétablir</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span></div>
-                    <div class="shortcut-row"><span>Copier / Couper / Coller</span><span><kbd>Ctrl+C</kbd> <kbd>X</kbd> <kbd>V</kbd></span></div>
-                    <div class="shortcut-row"><span>Dupliquer / Tout sélectionner</span><span><kbd>Ctrl+D</kbd> / <kbd>Ctrl+A</kbd></span></div>
-                    <div class="shortcut-row"><span>Grouper / Dégrouper</span><span><kbd>Ctrl+G</kbd> / <kbd>Ctrl+Maj+G</kbd></span></div>
-                    <div class="shortcut-row"><span>Verrouiller / Déverrouiller</span><kbd>Ctrl+Maj+L</kbd></div>
-                    <div class="shortcut-row"><span>Déplacer finement (×10)</span><span><kbd>↑↓←→</kbd> (+ <kbd>Maj</kbd>)</span></div>
-                    <div class="shortcut-row"><span>Pivoter ±90°</span><span><kbd>R</kbd> / <kbd>Maj+R</kbd></span></div>
-                    <div class="shortcut-row"><span>Sauver / Imprimer</span><span><kbd>Ctrl+S</kbd> <kbd>P</kbd></span></div>
+                    <h4 class="shortcuts-heading">Édition &amp; Organisation</h4>
+                    <div class="shortcuts-card">
+                        <div class="shortcut-row"><span>Annuler / Rétablir</span><span class="shortcut-keys"><kbd>Ctrl+Z</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+Y</kbd></span></div>
+                        <div class="shortcut-row"><span>Copier / Couper / Coller</span><span class="shortcut-keys"><kbd>Ctrl+C</kbd><kbd>X</kbd><kbd>V</kbd></span></div>
+                        <div class="shortcut-row"><span>Dupliquer / Tout sélectionner</span><span class="shortcut-keys"><kbd>Ctrl+D</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+A</kbd></span></div>
+                        <div class="shortcut-row"><span>Grouper / Dégrouper</span><span class="shortcut-keys"><kbd>Ctrl+G</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+Maj+G</kbd></span></div>
+                        <div class="shortcut-row"><span>Verrouiller / Déverrouiller</span><span class="shortcut-keys"><kbd>Ctrl+Maj+L</kbd></span></div>
+                        <div class="shortcut-row"><span>Déplacer finement (×10)</span><span class="shortcut-keys"><kbd>↑↓←→</kbd><span class="shortcut-sep">(+</span><kbd>Maj</kbd><span class="shortcut-sep">)</span></span></div>
+                        <div class="shortcut-row"><span>Pivoter ±90°</span><span class="shortcut-keys"><kbd>R</kbd><span class="shortcut-sep">/</span><kbd>Maj+R</kbd></span></div>
+                        <div class="shortcut-row"><span>Sauver / Imprimer</span><span class="shortcut-keys"><kbd>Ctrl+S</kbd><kbd>P</kbd></span></div>
+                    </div>
                 </div>
             </div>
             <div class="shortcuts-tips">
@@ -261,7 +265,7 @@
                 </ul>
             </div>
         </section>
-        <footer class="modal-card-foot" style="padding: 12px 20px;">
+        <footer class="modal-card-foot">
             <button type="button" class="button" id="shortcuts-close-btn">Fermer</button>
         </footer>
     </div>

@@ -1000,7 +1000,9 @@ function shortcutsModal(config = {}) {
     return `
       <div class="shortcuts-col">
         <h4 class="shortcuts-heading">${escapeHtml(section.title)}</h4>
-        ${rowsHtml}
+        <div class="shortcuts-card">
+          ${rowsHtml}
+        </div>
       </div>
     `;
   }).join('');
@@ -1018,7 +1020,7 @@ function shortcutsModal(config = {}) {
 
   return alertModal({
     id: 'shortcuts-modal',
-    title: `<span class="icon mr-2"><i class="fa-solid fa-keyboard"></i></span>Raccourcis clavier${appName}`,
+    title: `<span class="icon is-small has-text-primary mr-2"><i class="fa-solid fa-keyboard"></i></span>Raccourcis clavier${appName}`,
     delete: true,
     width: sections.length === 1 ? '34rem' : '48rem',
     body: `<div class="${gridClass}">${colsHtml}</div>${tipsHtml}`,

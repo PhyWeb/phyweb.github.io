@@ -912,10 +912,16 @@ html.is-electron .window-control:not(.is-hidden) {
 /*----------------------------------------------------------------------------------------------
 ----------------------------------- MODALE RACCOURCIS CLAVIER ----------------------------------
 ----------------------------------------------------------------------------------------------*/
+#shortcuts-modal .modal-card-body {
+  background-color: var(--phyweb-bg, #f5f7fa);
+  padding: 1rem 1.25rem;
+}
+
 .shortcuts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 1rem;
+  align-items: start;
 }
 
 .shortcuts-grid.is-single-col {
@@ -923,14 +929,20 @@ html.is-electron .window-control:not(.is-hidden) {
 }
 
 .shortcuts-heading {
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  margin: 0 0 0.5rem 0;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid #e2e8f0;
+  letter-spacing: 0.05em;
+  color: var(--phyweb-muted, #64748b);
+  margin: 0 0 0.3rem 0.25rem;
+}
+
+.shortcuts-card {
+  background-color: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  overflow: hidden;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
 }
 
 .shortcut-row {
@@ -938,9 +950,13 @@ html.is-electron .window-control:not(.is-hidden) {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.3rem 0;
-  font-size: 0.85rem;
-  color: #1e293b;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.84rem;
+  color: var(--phyweb-text, #1e293b);
+}
+
+.shortcut-row + .shortcut-row {
+  border-top: 1px solid #f1f5f9;
 }
 
 .shortcut-keys {
@@ -952,13 +968,14 @@ html.is-electron .window-control:not(.is-hidden) {
   flex-shrink: 0;
 }
 
-.shortcut-row kbd {
+.shortcut-row kbd,
+.shortcuts-tips kbd {
   display: inline-block;
   padding: 1px 6px;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--phyweb-surface-muted, #f8fafc);
+  border: 1px solid var(--phyweb-border-strong, #cbd5e1);
   border-bottom-width: 2px;
   border-radius: 4px;
   color: #0f172a;
@@ -971,23 +988,28 @@ html.is-electron .window-control:not(.is-hidden) {
 }
 
 .shortcuts-tips {
-  margin-top: 1rem;
-  padding: 0.65rem 0.85rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.95rem 0.7rem 1.05rem;
+  background: var(--phyweb-surface, #ffffff);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+  box-shadow: inset 3px 0 0 var(--primary-color, #0fbda3), var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
   font-size: 0.82rem;
   color: #334155;
 }
 
 .shortcuts-tips ul {
-  margin: 0.4rem 0 0 1.2rem;
+  margin: 0.35rem 0 0 1.2rem;
   list-style: disc;
 }
 
 .shortcuts-tips li {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
   line-height: 1.4;
+}
+
+.shortcuts-tips li:last-child {
+  margin-bottom: 0;
 }
 
 @media screen and (max-width: 700px) {
