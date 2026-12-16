@@ -1,7 +1,7 @@
 import '../helpers/setup.mjs';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import EXTRACTOR from '../../tracker/modules/extractor.js';
+import EXTRACTOR, { getSupportedVideoCodecs, formatUnsupportedCodecMessage } from '../../tracker/modules/extractor.js';
 import PLAYER from '../../tracker/modules/player.js';
 
 describe('Tracker - Gestion des erreurs de chargement et décodage vidéo (1.4)', () => {
@@ -376,5 +376,89 @@ describe('Tracker - Gestion des erreurs de chargement et décodage vidéo (1.4)'
     assert.deepEqual(result.frames.map((f) => f.id), [1, 3]);
     assert.ok(Math.abs(result.timestamps[0] - 0) < 1e-9);
     assert.ok(Math.abs(result.timestamps[1] - 0.2) < 1e-9);
+  });
+
+  it('formatUnsupportedCodecMessage affiche un conseil dédié H.265 / iPhone sur navigateur web', async () => {
+    const firefoxLikeDecoder = {
+      async isConfigSupported({ codec }) {
+        return { supported: !codec.startsWith('hvc1') && !codec.startsWith('hev1') };
+      }
+    };
+
+    const supported = await getSupportedVideoCodecs(firefoxLikeDecoder);
+    assert.deepEqual(supported, ['H.264', 'VP9', 'AV1']);
+
+    const msg = await formatUnsupportedCodecMessage('hvc1.1.6.L93.B0', firefoxLikeDecoder, { isElectron: false });
+    assert.match(msg, /Codec vidéo H\.265 non supporté par votre navigateur \(hvc1\.1\.6\.L93\.B0\)/);
+    assert.match(msg, /Chrome, Edge, Safari ou l'application PhyWeb/);
+    assert.match(msg, /H\.264/);
+    assert.match(msg, /iPhone/);
+  });
+
+  it('formatUnsupportedCodecMessage adapte le message H.265 dans Electron (sans renvoyer vers l\'application PhyWeb)', async () => {
+    const msg = await formatUnsupportedCodecMessage('hev1.1.6.L93.B0', null, { isElectron: true });
+    assert.match(msg, /Codec vidéo H\.265 non supporté par cet appareil \(hev1\.1\.6\.L93\.B0\)/);
+    assert.match(msg, /H\.264/);
+    assert.match(msg, /iPhone/);
+    assert.ok(!msg.includes("l'application PhyWeb"));
+  });
+
+  it('formatUnsupportedCodecMessage adapte dynamiquement la liste des codecs supportés pour les autres codecs', async () => {
+    const firefoxLikeDecoder = {
+      async isConfigSupported({ codec }) {
+        return { supported: !codec.startsWith('hvc1') && !codec.startsWith('hev1') };
+      }
+    };
+    const msgFirefox = await formatUnsupportedCodecMessage('mp4v.20.9', firefoxLikeDecoder);
+    assert.match(msgFirefox, /mp4v\.20\.9/);
+    assert.match(msgFirefox, /H\.264, VP9, AV1/);
+    assert.ok(!msgFirefox.includes('H.265'));
+
+    const safariLikeDecoder = {
+      async isConfigSupported({ codec }) {
+        return { supported: codec.startsWith('avc1') || codec.startsWith('hvc1') };
+      }
+    };
+    const msgSafari = await formatUnsupportedCodecMessage('vp09.00.10.08', safariLikeDecoder);
+    assert.match(msgSafari, /vp09\.00\.10\.08/);
+    assert.match(msgSafari, /H\.264, H\.265/);
+    assert.ok(!msgSafari.includes('VP9'));
+    assert.ok(!msgSafari.includes('AV1'));
+  });
+
+  it('formatUnsupportedCodecMessage propose H.264 par défaut si aucun probe ne répond', async () => {
+    const msg = await formatUnsupportedCodecMessage('bad.codec', null);
+    assert.match(msg, /bad\.codec/);
+    assert.match(msg, /H\.264/);
+  });
+
+  it('_onReadyMP4Box transmet le message dédié H.265 à _abortWithError quand H.265 est rejeté', async () => {
+    global.VideoDecoder = class {
+      static async isConfigSupported({ codec }) {
+        return { supported: codec.startsWith('avc1') || codec.startsWith('vp09') || codec.startsWith('av01') };
+      }
+    };
+
+    const extractor = new EXTRACTOR();
+    let abortMessage = null;
+    extractor._abortWithError = (msg) => { abortMessage = msg; };
+    extractor.mp4boxfile = { getTrackById: () => null };
+
+    extractor._onReadyMP4Box({
+      videoTracks: [{
+        id: 1,
+        codec: 'hvc1.1.6.L93.B0',
+        nb_samples: 30,
+        movie_duration: 1000,
+        movie_timescale: 1000,
+        video: { width: 1280, height: 720 }
+      }]
+    });
+
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.ok(abortMessage, '_abortWithError doit être appelé');
+    assert.match(abortMessage, /Codec vidéo H\.265 non supporté/);
+    assert.match(abortMessage, /iPhone/);
   });
 });

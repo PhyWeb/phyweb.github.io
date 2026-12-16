@@ -4,6 +4,61 @@ import { WebDemuxer } from "../../common/web-demuxer/web-demuxer.js";
 
 const $ = document.querySelector.bind(document);
 
+const COMMON_VIDEO_CODECS = [
+  { label: "H.264", codecs: ["avc1.42E01E", "avc1.64001F"] },
+  { label: "H.265", codecs: ["hvc1.1.6.L93.B0", "hev1.1.6.L93.B0"] },
+  { label: "VP9", codecs: ["vp09.00.10.08"] },
+  { label: "AV1", codecs: ["av01.0.04M.08"] }
+];
+
+export async function getSupportedVideoCodecs(decoderClass = (typeof VideoDecoder !== "undefined" ? VideoDecoder : null)) {
+  if (!decoderClass || typeof decoderClass.isConfigSupported !== "function") {
+    return [];
+  }
+  const results = await Promise.all(
+    COMMON_VIDEO_CODECS.map(async ({ label, codecs }) => {
+      for (const codec of codecs) {
+        try {
+          const res = await decoderClass.isConfigSupported({ codec });
+          if (res && res.supported) {
+            return label;
+          }
+        } catch (_) {
+          // Ignore unsupported / invalid codec probe errors
+        }
+      }
+      return null;
+    })
+  );
+  return results.filter(Boolean);
+}
+
+function isHevcCodec(codec) {
+  return typeof codec === "string" && /^(hvc1|hev1|hevc|h265)/i.test(codec.trim());
+}
+
+export async function formatUnsupportedCodecMessage(
+  codec,
+  decoderClass,
+  { isElectron = (typeof window !== "undefined" && Boolean(window.electronAPI)) } = {}
+) {
+  if (isHevcCodec(codec)) {
+    if (isElectron) {
+      return `Codec vidéo H.265 non supporté par cet appareil (${codec}). Convertissez la vidéo en H.264 (sur iPhone : Réglages > Appareil photo > Formats > Le plus compatible).`;
+    }
+    return `Codec vidéo H.265 non supporté par votre navigateur (${codec}). Utilisez Chrome, Edge, Safari ou l'application PhyWeb, ou convertissez la vidéo en H.264 (sur iPhone : Réglages > Appareil photo > Formats > Le plus compatible).`;
+  }
+
+  const supported = await getSupportedVideoCodecs(decoderClass);
+  const prefix = codec
+    ? `Codec vidéo non supporté par votre navigateur (${codec}).`
+    : "Codec vidéo non supporté par votre navigateur.";
+  if (supported.length > 0) {
+    return `${prefix} Veuillez le convertir dans un codec supporté (${supported.join(", ")}).`;
+  }
+  return `${prefix} Veuillez le convertir en H.264 (format le plus compatible).`;
+}
+
 export default class EXTRACTOR {
   constructor() {
     this.checkSizeInfoReady = false;
@@ -414,18 +469,22 @@ export default class EXTRACTOR {
 
     if (typeof VideoDecoder !== "undefined" && typeof VideoDecoder.isConfigSupported === "function") {
       VideoDecoder.isConfigSupported(this.config)
-        .then((support) => {
+        .then(async (support) => {
           if (this.abortFlag) return;
           if (!support || !support.supported) {
-            this._abortWithError(`Codec vidéo non supporté (${this.config.codec}). Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).`);
+            const msg = await formatUnsupportedCodecMessage(this.config.codec);
+            if (this.abortFlag) return;
+            this._abortWithError(msg);
             return;
           }
           this._finalizeCheckSize();
         })
-        .catch((err) => {
+        .catch(async (err) => {
           console.warn("VideoDecoder.isConfigSupported error:", err);
           if (this.abortFlag) return;
-          this._abortWithError(`Codec vidéo non supporté (${this.config.codec}).`);
+          const msg = await formatUnsupportedCodecMessage(this.config.codec);
+          if (this.abortFlag) return;
+          this._abortWithError(msg);
         });
       return;
     }
@@ -529,8 +588,11 @@ export default class EXTRACTOR {
       this.config = await this.demuxer.getDecoderConfig("video");
 
       const support = await VideoDecoder.isConfigSupported(this.config);
-      if (!support.supported) {
-        throw new Error(`Codec vidéo non supporté (${this.config.codec})`);
+      if (!support || !support.supported) {
+        const msg = await formatUnsupportedCodecMessage(this.config.codec);
+        const err = new Error(msg);
+        err.isUnsupportedCodec = true;
+        throw err;
       }
 
       this._finalizeCheckSize();
@@ -538,8 +600,8 @@ export default class EXTRACTOR {
       this.abortFlag = true;
       this._closeDecoder();
       console.warn("WebDemuxer check error:", e);
-      if (e.message && e.message.includes("Codec vidéo non supporté")) {
-        showToast(e.message + ". Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).", "is-danger");
+      if (e && (e.isUnsupportedCodec || (e.message && e.message.includes("Codec vidéo non supporté")))) {
+        showToast(e.message, "is-danger");
       } else {
         showToast("Aucune piste vidéo trouvée dans ce fichier.", "is-danger");
       }
@@ -827,11 +889,11 @@ export default class EXTRACTOR {
         console.error("VideoDecoder error:", e);
         this._closeDecoder();
         if ($("#extract-loading-modal")) $("#extract-loading-modal").remove();
-        let msg = "Erreur lors du décodage de la vidéo.";
-        if (e.name === "NotSupportedError") {
-          msg = "Codec vidéo non supporté. Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).";
+        if (e && e.name === "NotSupportedError") {
+          formatUnsupportedCodecMessage(this.config?.codec).then((msg) => showToast(msg, "is-danger"));
+        } else {
+          showToast("Erreur lors du décodage de la vidéo.", "is-danger");
         }
-        showToast(msg, "is-danger");
         this._openModal("#new-modal");
         this.triggerFinish(true);
       },
@@ -843,11 +905,11 @@ export default class EXTRACTOR {
       console.error("VideoDecoder configure error:", e);
       this._closeDecoder();
       if ($("#extract-loading-modal")) $("#extract-loading-modal").remove();
-      let msg = "Erreur lors de l'initialisation du décodeur vidéo.";
       if (e && e.name === "NotSupportedError") {
-        msg = "Codec vidéo non supporté. Veuillez le convertir dans un codec supporté (H.264, H.265, AV1, VP9).";
+        formatUnsupportedCodecMessage(this.config?.codec).then((msg) => showToast(msg, "is-danger"));
+      } else {
+        showToast("Erreur lors de l'initialisation du décodeur vidéo.", "is-danger");
       }
-      showToast(msg, "is-danger");
       this._openModal("#new-modal");
       this.triggerFinish(true);
       return;

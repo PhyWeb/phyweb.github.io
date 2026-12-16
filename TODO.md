@@ -15,6 +15,10 @@
     - Add vidéos
     - pan and zoom (au chargement ?)
 
+    - remplacer les vidéos intégrés par des h264 (que une ancienne a supprimer de toute facon)
+
+    - tester avec des videos iphone (devrait marcher la ou h265 passe)
+
 # Grapher
     - possibilité d'avoir 2 axes y
 
@@ -46,6 +50,10 @@
  - tester sur petit ecran (et faire les adaptations nécessaires) <== notament spectres et forces
  - mettre à jour la notice tracker et creer des notices pour les autres apps
  - tester firefox et safari
+
+ h265 firefox
+
+ bug audio
 
 
 
