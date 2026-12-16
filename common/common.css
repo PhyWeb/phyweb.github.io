@@ -224,10 +224,88 @@ body, html {
 
 /* Transitions douces sur les contrôles */
 .button,
+.file-cta,
 .input,
 .textarea,
 .select select {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+/*----------------------------------------------------------------------------------------------
+-----------------------------------BOUTONS SOLIDES (SOBRE)--------------------------------------
+----------------------------------------------------------------------------------------------*/
+.button:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger):not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger) .file-cta {
+  --btn-accent-h: var(--bulma-primary-h, 171deg);
+  --btn-accent-s: var(--bulma-primary-s, 85%);
+  --btn-accent-l: var(--bulma-primary-l, 40%);
+  font-weight: 500;
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--phyweb-shadow-sm);
+}
+
+.button.is-primary:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-primary .file-cta {
+  --btn-accent-h: var(--bulma-primary-h, 171deg);
+  --btn-accent-s: var(--bulma-primary-s, 85%);
+  --btn-accent-l: var(--bulma-primary-l, 40%);
+}
+
+.button.is-link:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-link .file-cta {
+  --btn-accent-h: var(--bulma-link-h, 233deg);
+  --btn-accent-s: var(--bulma-link-s, 100%);
+  --btn-accent-l: var(--bulma-link-l, 63%);
+}
+
+.button.is-info:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-info .file-cta {
+  --btn-accent-h: var(--bulma-info-h, 198deg);
+  --btn-accent-s: var(--bulma-info-s, 100%);
+  --btn-accent-l: var(--bulma-info-l, 50%);
+}
+
+.button.is-success:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-success .file-cta {
+  --btn-accent-h: var(--bulma-success-h, 153deg);
+  --btn-accent-s: var(--bulma-success-s, 53%);
+  --btn-accent-l: var(--bulma-success-l, 46%);
+}
+
+.button.is-warning:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-warning .file-cta {
+  --btn-accent-h: var(--bulma-warning-h, 42deg);
+  --btn-accent-s: var(--bulma-warning-s, 100%);
+  --btn-accent-l: var(--bulma-warning-l, 53%);
+  color: #1e293b;
+}
+
+.button.is-danger:not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static),
+.file.is-danger .file-cta {
+  --btn-accent-h: var(--bulma-danger-h, 348deg);
+  --btn-accent-s: var(--bulma-danger-s, 100%);
+  --btn-accent-l: var(--bulma-danger-l, 58%);
+}
+
+.button:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger):not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static):hover:not(:disabled):not([disabled]),
+.file:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger) .file-label:hover .file-cta {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.button:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger):not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static):active:not(:disabled):not([disabled]),
+.file:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger) .file-label:active .file-cta {
+  box-shadow: none;
+}
+
+.button:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger):not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static):focus-visible,
+.file:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger) .file-input:focus-visible + .file-cta {
+  outline: none;
+  box-shadow: 0 0 0 3px hsla(var(--btn-accent-h), var(--btn-accent-s), var(--btn-accent-l), 0.3);
+}
+
+.button:is(.is-primary, .is-link, .is-info, .is-success, .is-warning, .is-danger):not(.is-light):not(.is-outlined):not(.is-inverted):not(.is-ghost):not(.is-static):is(:disabled, [disabled]) {
+  box-shadow: none;
 }
 
 /*----------------------------------------------------------------------------------------------
