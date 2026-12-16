@@ -43,6 +43,8 @@
 
  - tester si les pwa marchent et sont associés aux .pw
 
+ - tester si les pwa fonctionnent entièrement hors-ligne
+
 
 # Idées
     - salsaJ ?
