@@ -1063,14 +1063,6 @@ export default class ModelUI {
       activeTab = tab === 'custom' ? 'custom' : 'predefined';
       const isCustom = activeTab === 'custom';
 
-      // Synchronise la hauteur minimale du panneau personnalisé sur celle du panneau prédéfini pour éviter tout saut visuel
-      if (isCustom && predefinedPanel && customPanel && !predefinedPanel.classList?.contains?.('is-hidden')) {
-        const predefinedHeight = predefinedPanel.offsetHeight;
-        if (typeof predefinedHeight === 'number' && predefinedHeight > 0 && customPanel.style) {
-          customPanel.style.minHeight = `${predefinedHeight}px`;
-        }
-      }
-
       predefinedTab?.classList?.toggle?.('is-active', !isCustom);
       customTab?.classList?.toggle?.('is-active', isCustom);
 

@@ -573,6 +573,14 @@ sub {
   width: min(50rem, 95vw);
 }
 
+#custom-model-syntax-hint code {
+  background-color: var(--phyweb-surface-muted, #f1f5f9);
+  color: var(--phyweb-text, #1e293b);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  padding: 0.05em 0.35em;
+  border-radius: 4px;
+}
+
 .model-type-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

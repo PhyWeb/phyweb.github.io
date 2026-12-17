@@ -1640,32 +1640,34 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!--------------------------------------------------ADD MODEL MODAL------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="add-model-modal" class="modal">
+  <div id="add-model-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="add-model-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+        <p class="modal-card-title">
           <span class="icon is-small has-text-primary"><i class="fa-solid fa-chart-line"></i></span>
           <span>Nouvelle modélisation</span>
         </p>
         <button class="delete" aria-label="Fermer"></button>
       </header>
       <section class="modal-card-body">
-        <div class="field">
-          <label class="label">Courbe à modéliser</label>
-          <div class="control">
-            <div class="select is-fullwidth" id="model-curve-select-container">
-              <select id="model-curve-select">
-                <!-- Les options seront ajoutées par JavaScript -->
-              </select>
-            </div>
-            <p id="no-curve-to-model-message" class="has-text-danger is-hidden">
+        <div class="save-section">
+          <h3 class="save-section-title">Courbe à modéliser</h3>
+          <div class="save-card">
+            <div class="control">
+              <div class="select is-fullwidth" id="model-curve-select-container">
+                <select id="model-curve-select" aria-label="Courbe à modéliser">
+                  <!-- Les options seront ajoutées par JavaScript -->
+                </select>
+              </div>
+              <p id="no-curve-to-model-message" class="save-format-warning is-hidden">
                 Aucune courbe n'est disponible pour la modélisation.
-            </p>
+              </p>
+            </div>
           </div>
         </div>
-        <div class="field">
-          <div class="model-mode-switcher mb-4">
+        <div class="save-section">
+          <div class="model-mode-switcher mb-3">
             <div class="model-mode-pills" id="add-model-mode-tabs" role="tablist" aria-label="Mode de modélisation">
               <button type="button" class="model-mode-pill is-active" id="model-tab-predefined" data-model-tab="predefined" role="tab" aria-selected="true" aria-controls="model-predefined-panel">
                 <span class="icon is-small"><i class="fa-solid fa-shapes" aria-hidden="true"></i></span>
@@ -1806,11 +1808,11 @@
               </div>
             </div>
             <div class="is-flex is-flex-wrap-wrap is-fullwidth">
-              <button class="button is-fullwidth is-white" id="show-more-models-button" type="button">Afficher plus de modèles</button>
+              <button class="button is-fullwidth is-small" id="show-more-models-button" type="button">Afficher plus de modèles</button>
             </div>
           </div>
 
-          <div id="model-custom-panel" class="is-hidden" role="tabpanel" aria-labelledby="model-tab-custom">
+          <div id="model-custom-panel" class="save-card is-hidden" role="tabpanel" aria-labelledby="model-tab-custom">
             <label class="label is-small" for="custom-model-expression-input">Expression du modèle</label>
             <div class="field has-addons mb-2">
               <p class="control">
@@ -1825,7 +1827,7 @@
               <div class="custom-model-preview-equation" id="custom-model-preview-equation"></div>
               <div class="custom-model-preview-tags" id="custom-model-preview-tags"></div>
             </div>
-            <p class="help has-text-grey" id="custom-model-syntax-hint">
+            <p class="help has-text-grey mb-0" id="custom-model-syntax-hint">
               Utilisez <code>*</code> pour multiplier (ex. <code>a*x + b</code> ou <code>A*exp(-t/tau)</code>), <code>^</code> ou <code>²</code> pour les puissances.
               Fonctions : <code>exp</code>, <code>ln</code>, <code>log</code>, <code>sqrt</code>, <code>sin</code>, <code>cos</code>, <code>abs</code> (radians) · Constante : <code>pi</code> (et <code>e^(...)</code> pour l'exponentielle).
             </p>
