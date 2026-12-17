@@ -679,39 +679,56 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!------------------------------------------- SEND TO GRAPHER MODAL ------------------------------------------>
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="send-to-grapher-modal" class="modal">
+  <div id="send-to-grapher-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Envoyer vers Grapher</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-chart-line"></i></span>
+          <span>Envoyer vers Grapher</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <p class="title is-5">Durée de l'enregistrement à envoyer</p>
-        <!-- Boutons de sélection du mode -->
-        <div class="buttons has-addons is-centered">
-          <button class="button is-link" id="stg-all-data-button"><span>Tout</span></button>
-          <button class="button" id="stg-onscreen-data-button"><span>La partie à l'écran</span></button>
-          <button class="button" id="stg-part-button"><span>Choisir une partie</span></button>
-        </div>
-
-        <!-- Panneau de sélection de la durée (slider) -->
-        <article class="message is-hidden" id="stg-data-size-panel">
-          <div class="message-body">
-            <div id="stg-duration-size-inputs">
-              <div class="mb-6 mt-2" id="stg-data-slider"></div>
-              <div class="columns block is-vcentered">
-                <div class="column is-narrow pr-0"><label class="label">Début</label></div>
-                <div class="column"><p class="control"><input class="input" type="number" min="0" step="any" value="0" id="stg-start-size-input"></p></div>
-                <div class="column is-narrow pl-0"><label class="label">s</label></div>
-                <div class="column is-narrow pr-0"><label class="label">Fin</label></div>
-                <div class="column"><p class="control"><input class="input" type="number" min="0" step="any" value="0" id="stg-end-size-input"></p></div>
-                <div class="column is-narrow pl-0"><label class="label">s</label></div>
+        <div class="save-section">
+          <h3 class="save-section-title">Durée de l'enregistrement à envoyer</h3>
+          <div class="save-card">
+            <div class="save-segment-group">
+              <button type="button" class="button save-segment-btn is-link" id="stg-all-data-button">Tout</button>
+              <button type="button" class="button save-segment-btn" id="stg-onscreen-data-button">La partie à l'écran</button>
+              <button type="button" class="button save-segment-btn" id="stg-part-button">Choisir une partie</button>
+            </div>
+            <div class="save-subpanel is-hidden" id="stg-data-size-panel">
+              <div id="stg-duration-size-inputs">
+                <div class="mb-6 mt-2" id="stg-data-slider"></div>
+                <div class="columns is-vcentered mb-0">
+                  <div class="column is-narrow pr-1">
+                    <label class="label is-small mb-0" for="stg-start-size-input">Début :</label>
+                  </div>
+                  <div class="column">
+                    <p class="control">
+                      <input class="input is-small" type="number" min="0" step="any" value="0" id="stg-start-size-input">
+                    </p>
+                  </div>
+                  <div class="column is-narrow pl-1">
+                    <span class="is-size-7 has-text-grey">s</span>
+                  </div>
+                  <div class="column is-narrow pr-1">
+                    <label class="label is-small mb-0" for="stg-end-size-input">Fin :</label>
+                  </div>
+                  <div class="column">
+                    <p class="control">
+                      <input class="input is-small" type="number" min="0" step="any" value="0" id="stg-end-size-input">
+                    </p>
+                  </div>
+                  <div class="column is-narrow pl-1">
+                    <span class="is-size-7 has-text-grey">s</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </article>
-
+        </div>
       </section>
       <footer class="modal-card-foot">
         <div class="buttons">
