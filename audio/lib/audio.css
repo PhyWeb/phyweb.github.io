@@ -202,8 +202,8 @@
     margin-bottom: 0.8rem;
   }
 
-  .audio-sidebar-column .content .title.is-6 {
-    margin-bottom: 0.45rem;
+  .audio-sidebar-column .content .panel-section-title {
+    margin-bottom: 0.35rem;
   }
 
   .audio-sidebar-column .card.mb-3 {

@@ -1474,13 +1474,18 @@ body .noUi-horizontal .noUi-handle:focus-visible {
 .settings-group-title,
 .about-section-title,
 .save-section-title,
-.shortcuts-heading {
+.shortcuts-heading,
+.panel-section-title {
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--phyweb-muted, #64748b);
   margin: 0 0 0.3rem 0.25rem;
+}
+
+.panel-section-title {
+  margin: 0 0 0.45rem 0;
 }
 
 .settings-card,
