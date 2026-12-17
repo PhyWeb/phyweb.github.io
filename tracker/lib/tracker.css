@@ -1,10 +1,10 @@
 #open-modal-card{
-  height: 90%;
-  width: 60rem;
+  height: min(90vh, 42rem);
+  width: min(60rem, 92vw);
 }
 
 #new-modal-card{
-  width: 45rem;
+  width: min(45rem, 92vw);
 }
 
 #videoContainer {

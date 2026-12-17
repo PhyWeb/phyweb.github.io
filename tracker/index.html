@@ -440,10 +440,13 @@
     <div class="modal-background"></div>
     <div class="modal-card" id="new-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Ouvrir une vidéo</p>
-        <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-folder-open"></i></span>
+          <span>Ouvrir une vidéo</span>
+        </p>
+        <button class="delete modal-close-button" id="new-file-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body">
+      <section class="modal-card-body" style="background-color: var(--phyweb-bg, #f5f7fa);">
         <div class="empty-state-actions is-two-cols">
           <button type="button" class="empty-state-action-card" id="open-phyweb-video-button">
             <span class="empty-state-action-icon" aria-hidden="true">
@@ -478,21 +481,23 @@
     <div class="modal-background"></div>
     <div class="modal-card" id="open-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Ouvrir une vidéo</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-photo-film"></i></span>
+          <span>Ouvrir une vidéo</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body is-flex" style="min-height: 400px;">
-        <div class="columns is-flex-grow-1 is-marginless" style="width: 100%;">
-          <div class="column" style="overflow-y: auto;">
+      <section class="modal-card-body is-flex" style="min-height: 400px; background-color: var(--phyweb-bg, #f5f7fa);">
+        <div class="columns is-flex-grow-1 is-marginless" style="width: 100%; gap: 0.85rem;">
+          <div class="column save-card p-3" style="overflow-y: auto; min-height: 0;">
             <aside class="menu" id="video-list"></aside>
           </div>
-          <div class="column is-narrow vertical-divider p-0" style="min-height: 100%;"></div>
-          <div class="column is-flex is-flex-direction-column">
-            <div class="block is-flex is-justify-content-center is-align-items-center" style="height: 280px; flex-shrink: 0;">
-              <img id="video-thumbnail" style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+          <div class="column save-card p-4 is-flex is-flex-direction-column" style="min-height: 0;">
+            <div class="block is-flex is-justify-content-center is-align-items-center mb-3" style="height: 280px; flex-shrink: 0; background-color: var(--phyweb-surface-muted, #f8fafc); border-radius: 6px; padding: 0.5rem;">
+              <img id="video-thumbnail" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 4px;" />
             </div>
-            <div class="block is-flex-grow-1" style="overflow-y: auto;">
-              <p id="video-description"></p>
+            <div class="block is-flex-grow-1 mb-0" style="overflow-y: auto;">
+              <p id="video-description" style="font-size: 0.9rem; color: var(--phyweb-text, #1e293b);"></p>
             </div>
           </div>
         </div>
