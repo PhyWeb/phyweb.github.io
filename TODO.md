@@ -51,6 +51,8 @@
 
  - ne pas commit directement sur main ou garder une ancienne version de backup ?
 
+ - tester rw3 multi page
+
 # Idées
     - salsaJ ?
     - animation titrage
