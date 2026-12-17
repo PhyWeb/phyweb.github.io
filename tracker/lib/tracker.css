@@ -113,6 +113,36 @@ table{
   border-bottom-color: hsla(var(--h), var(--s), var(--l), 1);
 }
 
+.origin-axes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.button.origin-axis-btn {
+  height: auto;
+  padding: 0.5rem 0;
+  border-radius: var(--phyweb-radius, 8px);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  background-color: var(--phyweb-surface, #ffffff);
+  color: var(--phyweb-muted, #64748b);
+  box-shadow: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.button.origin-axis-btn:hover {
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border-color: var(--phyweb-border-strong, #cbd5e1);
+  color: var(--phyweb-text, #1e293b);
+}
+
+.button.origin-axis-btn.is-active {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.1);
+  border-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%));
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 28%);
+  box-shadow: 0 0 0 1px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.25);
+}
+
 #table {
   font-variant-numeric: tabular-nums;
 }
