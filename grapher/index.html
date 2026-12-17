@@ -670,11 +670,14 @@
     <div class="modal-background"></div>
     <div class="modal-card" id="new-file-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Créer ou importer une session</p>
-        <button class="delete modal-close-button" id="new-file-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-file-circle-plus"></i></span>
+          <span id="new-file-modal-title-text">Créer ou importer une session</span>
+        </p>
+        <button class="delete modal-close-button" id="new-file-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <input type="file" accept=".pw, .csv, .txt, .tsv, .rw3, text/csv, text/plain" id="file-input" style="width:0px; display: none"/>
-      <section class="modal-card-body has-bottom-round-corner">
+      <section class="modal-card-body has-bottom-round-corner" style="background-color: var(--phyweb-bg, #f5f7fa);">
         <div id="new-file-buttons" class="empty-state-actions">
           <button type="button" class="empty-state-action-card" id="new-file-button">
             <span class="empty-state-action-icon" aria-hidden="true">
