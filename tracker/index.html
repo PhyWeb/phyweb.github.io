@@ -557,86 +557,105 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-----------------------------------------------FILESIZE MODAL----------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="file-size-modal" class="modal">
+  <div id="file-size-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="file-size-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-size-4">Options d'importation de la vidéo</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-film"></i></span>
+          <span>Options d'importation de la vidéo</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <article id="file-size-warning" class="message is-warning mb-4 is-hidden">
-          <div class="message-body">
-            <p class="has-text-weight-bold">
-              <span class="icon mr-1"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <article id="file-size-warning" class="message is-warning mb-0 is-hidden">
+          <div class="message-body py-3 px-4">
+            <p class="has-text-weight-semibold is-size-7">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-triangle-exclamation"></i></span>
               <span>Vidéo volumineuse</span>
             </p>
-            <p class="mt-1">
+            <p class="mt-1 is-size-7">
               Cette vidéo dépasse la limite recommandée (512 Mio). Il est conseillé de réduire sa définition, sa fréquence d'images ou sa durée pour éviter les ralentissements.
             </p>
           </div>
         </article>
-        <p class="block">
-          Mémoire vidéo estimée : <span class="has-text-weight-bold"><span class="has-text-danger" id="size-label">xx Mio</span></span> (limite conseillée : 512 Mio).
-        </p>
-        <p class="block">
-          Choisissez quelle(s) modification(s) vous souhaitez appliquer :
-        </p>
-        <article class="message">
-          <div class="message-body">
-            <label class="b-checkbox checkbox">
-              <input type="checkbox" id="def-size-input">
-              <span class="check"></span>
-              <span class="ml-2">Réduire la définition de l'image</span><span id="def-size-label"></span>
-            </label>
 
-          </div>
-        </article>
-        <article class="message">
-          <div class="message-body">
-            <label class="b-checkbox checkbox">
-              <input type="checkbox" id="fps-size-input"/>
-              <span class="check"></span>
-              <span class="ml-2">Réduire le nombre d'images par seconde</span><span id="fps-size-label"></span>
-            </label>
-          </div>
-        </article>
-        <article class="message">
-          <div class="message-body">
-            <label class="b-checkbox checkbox">
-              <input type="checkbox" id="duration-size-input"/>
-              <span class="check"></span>
-              <span class="ml-2">Réduire la durée de la vidéo (Durée totale :&nbsp;</span><span id="duration-size-label"></span>&nbsp;s)
-            </label>
-            <div id="duration-size-inputs">
-              <div class="mb-6 mt-2" id="file-slider"></div>
-              <div class="columns block is-vcentered" >
-                <div class="column is-narrow pr-0 ">
-                  <label class="label">Début :</label>
+        <div class="save-card py-2 px-4 is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap" style="gap: 0.5rem;">
+          <span class="is-size-7 has-text-weight-semibold has-text-grey">Mémoire vidéo estimée</span>
+          <span class="is-size-7">
+            <strong class="has-text-danger" id="size-label">xx Mio</strong>
+            <span class="has-text-grey ml-1">(limite conseillée : 512 Mio)</span>
+          </span>
+        </div>
+
+        <div class="save-section">
+          <h3 class="save-section-title">Modifications à appliquer</h3>
+          <div class="settings-card">
+            <div class="settings-item">
+              <label class="settings-item-info" for="def-size-input">
+                <span class="settings-item-title">Réduire la définition de l'image</span>
+                <span class="settings-item-desc" id="def-size-label"></span>
+              </label>
+              <div class="settings-item-control">
+                <label class="switch is-rounded">
+                  <input type="checkbox" id="def-size-input">
+                  <span class="check"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-item">
+              <label class="settings-item-info" for="fps-size-input">
+                <span class="settings-item-title">Réduire le nombre d'images par seconde</span>
+                <span class="settings-item-desc" id="fps-size-label"></span>
+              </label>
+              <div class="settings-item-control">
+                <label class="switch is-rounded">
+                  <input type="checkbox" id="fps-size-input"/>
+                  <span class="check"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-item">
+              <label class="settings-item-info" for="duration-size-input">
+                <span class="settings-item-title">Réduire la durée de la vidéo</span>
+                <span class="settings-item-desc">Durée totale : <span id="duration-size-label"></span> s</span>
+              </label>
+              <div class="settings-item-control">
+                <label class="switch is-rounded">
+                  <input type="checkbox" id="duration-size-input"/>
+                  <span class="check"></span>
+                </label>
+              </div>
+            </div>
+            <div id="duration-size-inputs" class="save-subpanel mt-0 px-4 pb-3 is-hidden">
+              <div class="mb-5 mt-2" id="file-slider"></div>
+              <div class="columns is-vcentered mb-0">
+                <div class="column is-narrow pr-1">
+                  <label class="label is-small mb-0" for="start-size-input">Début :</label>
                 </div>
                 <div class="column">
                   <p class="control">
-                    <input class="input" type="number" min="0" step="any" value="0" id="start-size-input"/>
+                    <input class="input is-small" type="number" min="0" step="any" value="0" id="start-size-input"/>
                   </p>
                 </div>
-                <div class="column is-narrow pl-0 ">
-                  <label class="label">s</label>
+                <div class="column is-narrow pl-1">
+                  <span class="is-size-7 has-text-grey">s</span>
                 </div>
-                <div class="column is-narrow pr-0 ">
-                  <label class="label">Fin :</label>
+                <div class="column is-narrow pr-1">
+                  <label class="label is-small mb-0" for="end-size-input">Fin :</label>
                 </div>
                 <div class="column">
                   <p class="control">
-                    <input class="input" type="number" min="0" step="any" value="0" id="end-size-input"/>
+                    <input class="input is-small" type="number" min="0" step="any" value="0" id="end-size-input"/>
                   </p>
                 </div>
-                <div class="column is-narrow pl-0 ">
-                  <label class="label">s</label>
+                <div class="column is-narrow pl-1">
+                  <span class="is-size-7 has-text-grey">s</span>
                 </div>
               </div>
             </div>
           </div>
-        </article>
+        </div>
       </section>
       <footer class="modal-card-foot">
         <div class="buttons">

@@ -727,47 +727,50 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!---------------------------------------------FILE LENGTH MODAL---------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="file-length-modal" class="modal">
+  <div id="file-length-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="file-length-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-size-4" id="file-length-modal-title">Fichier trop long</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-scissors"></i></span>
+          <span id="file-length-modal-title">Fichier trop long</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <p class="block" id="file-length-modal-warning">
+        <p class="is-size-7 has-text-grey mb-0" id="file-length-modal-warning">
           Pour des raisons de performance, PhyWeb Audio ne peut charger plus de 60s.
         </p>
-        <p class="block">
-          Choisissez la portion du fichier que vous souhaitez charger:
-        </p>
-        <article class="notification">
-          <div id="file-preview-graph-container" class="mb-4" style="height: 130px; width: 100%;"></div>
-          <div class="columns block is-vcentered">
-            <div class="column is-narrow pr-0 ">
-              <label class="label">Début :</label>
-            </div>
-            <div class="column pr-1">
-              <p class="control">
-                <input class="input" type="number" min="0" step="any" value="0" id="start-length-input"/>
-              </p>
-            </div>
-            <div class="column is-narrow pl-0 ">
-              <label class="label">s</label>
-            </div>
-            <div class="column is-narrow pr-0 ">
-              <label class="label">Fin :</label>
-            </div>
-            <div class="column pr-1">
-              <p class="control">
-                <input class="input" type="number" min="0" step="any" value="1" id="end-length-input"/>
-              </p>
-            </div>
-            <div class="column is-narrow pl-0 ">
-              <label class="label">s</label>
+        <div class="save-section">
+          <h3 class="save-section-title">Portion du fichier à charger</h3>
+          <div class="save-card">
+            <div id="file-preview-graph-container" class="mb-4" style="height: 130px; width: 100%;"></div>
+            <div class="columns is-vcentered mb-0">
+              <div class="column is-narrow pr-1">
+                <label class="label is-small mb-0" for="start-length-input">Début :</label>
+              </div>
+              <div class="column pr-1">
+                <p class="control">
+                  <input class="input is-small" type="number" min="0" step="any" value="0" id="start-length-input"/>
+                </p>
+              </div>
+              <div class="column is-narrow pl-1">
+                <span class="is-size-7 has-text-grey">s</span>
+              </div>
+              <div class="column is-narrow pr-1">
+                <label class="label is-small mb-0" for="end-length-input">Fin :</label>
+              </div>
+              <div class="column pr-1">
+                <p class="control">
+                  <input class="input is-small" type="number" min="0" step="any" value="1" id="end-length-input"/>
+                </p>
+              </div>
+              <div class="column is-narrow pl-1">
+                <span class="is-size-7 has-text-grey">s</span>
+              </div>
             </div>
           </div>
-        </article>
+        </div>
       </section>
       <footer class="modal-card-foot">
         <button class="button mr-auto" id="play-file-preview-button" style="width: 120px;">
