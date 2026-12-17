@@ -1116,32 +1116,27 @@
       <div class="modal-background"></div>
       <div class="modal-card" id="choose-curves-modal-card">
         <header class="modal-card-head">
-          <p class="modal-card-title">Courbes</p>
-          <button class="delete" aria-label="close"></button>
+          <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+            <span class="icon is-small has-text-primary"><i class="fa-solid fa-list-check"></i></span>
+            <span>Courbes</span>
+          </p>
+          <button class="delete" aria-label="Fermer"></button>
         </header>
-        <section class="modal-card-body is-flex">
-          <div class="columns is-flex-grow-1">
-            <div class="column is-narrow">
-              <p class="mb-2">
-                <strong>Axe des abscisses (X)</strong>
-              </p>
-              <div class="select is-fullwidth">
-                <select id="choose-x-curve-select"></select>
+        <section class="modal-card-body is-flex" style="background-color: var(--phyweb-bg, #f5f7fa);">
+          <div class="columns is-flex-grow-1 is-marginless" style="width: 100%; gap: 0.85rem;">
+            <div class="column is-narrow save-card p-3">
+              <h3 class="save-section-title ml-0">Axe des abscisses (X)</h3>
+              <div class="select is-fullwidth is-small">
+                <select id="choose-x-curve-select" aria-label="Axe des abscisses (X)"></select>
               </div>
-              <p class="mt-4 mb-2">
-                <strong>Courbes des ordonnées (Y)</strong>
-              </p>
+              <h3 class="save-section-title ml-0 mt-4">Courbes des ordonnées (Y)</h3>
               <aside class="menu">
                 <ul class="menu-list" id="choose-curves-menu">
                 </ul>
               </aside>
             </div>
-            <div class="column is-narrow vertical-divider">
-            </div>
-            <div id="curve-details-panel" class="column is-hidden">
-              <p class="mb-2">
-                <strong>Personnalisation</strong>
-              </p>
+            <div id="curve-details-panel" class="column save-card p-4 is-hidden">
+              <h3 class="save-section-title ml-0 mb-3">Personnalisation</h3>
               <div class="field is-horizontal">
                 <div class="field-label is-normal">
                   <label class="label">Couleur</label>

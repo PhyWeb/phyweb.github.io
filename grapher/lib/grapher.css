@@ -29,7 +29,7 @@
 }
 
 #choose-curves-modal-card{
-  width: 50rem;
+  width: min(50rem, 92vw);
   overflow: visible;
 }
 
