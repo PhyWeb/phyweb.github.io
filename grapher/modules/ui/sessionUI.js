@@ -26,8 +26,7 @@ export default class SessionUI {
   setModalLoading(isLoading) {
     const buttons = document.getElementById('new-file-buttons');
     const spinner = document.getElementById('new-file-spinner');
-    const modalTitle = document.querySelector('#new-file-modal-title-text')
-      || document.querySelector('#new-file-modal .modal-card-title');
+    const modalTitle = document.querySelector('#new-file-modal .modal-card-title');
 
     if (isLoading) {
       modalTitle.textContent = "Chargement en cours...";

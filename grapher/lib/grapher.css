@@ -19,9 +19,86 @@
   margin: -0.75rem -1.25rem 0.75rem;
 }
 
-#add-curve-modal-card{
-  height: 30rem;
-  width: 45rem;
+#add-curve-modal-card {
+  width: min(46rem, 92vw);
+}
+
+.add-curve-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 0.9rem;
+  min-height: 0;
+}
+
+.add-curve-sidebar {
+  width: 210px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.add-curve-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.add-curve-form-card {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.add-curve-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.add-curve-type-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--phyweb-text, #1e293b);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.add-curve-type-item input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.add-curve-type-item .icon {
+  color: var(--phyweb-muted, #64748b);
+  transition: color 0.14s ease;
+}
+
+.add-curve-type-item:hover {
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+}
+
+.add-curve-type-item:has(input:checked) {
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.1);
+  border-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.35);
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 24%);
+  font-weight: 600;
+}
+
+.add-curve-type-item:has(input:checked) .icon {
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 32%);
+}
+
+.add-curve-type-item:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.28);
 }
 
 #new-file-modal-card{

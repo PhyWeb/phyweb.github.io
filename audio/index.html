@@ -519,25 +519,30 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-------------------------------------------------SAVE MODAL------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="save-modal" class="modal">
+  <div id="save-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="choose-config-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title">Nom de l'onglet</p>
-        <button class="delete modal-close-button" aria-label="close" data-modal-cancel></button>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-tag"></i></span>
+          <span>Nom de l'onglet</span>
+        </p>
+        <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body has-bottom-round-corner has-text-justified">
-        <div class="field is-grouped">
-          <p class="control is-expanded">
-            <input class="input" type="text" placeholder="Nom de la sauvegarde" id="save-name-input" autofocus>
-          </p>
-          <p class="control">
-            <button class="button is-primary" id="confirm-save-button" data-modal-confirm>
-              <span class="icon">
-                <i class="fas fa-check"></i>
-              </span>
-            </button>
-          </p>
+      <section class="modal-card-body has-bottom-round-corner">
+        <div class="save-card">
+          <div class="field is-grouped mb-0">
+            <p class="control is-expanded">
+              <input class="input" type="text" placeholder="Nom de la sauvegarde" id="save-name-input" aria-label="Nom de l'onglet" autofocus>
+            </p>
+            <p class="control">
+              <button class="button is-primary" id="confirm-save-button" data-modal-confirm>
+                <span class="icon">
+                  <i class="fas fa-check"></i>
+                </span>
+              </button>
+            </p>
+          </div>
         </div>
       </section>
     </div>

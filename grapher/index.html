@@ -670,10 +670,8 @@
     <div class="modal-background"></div>
     <div class="modal-card" id="new-file-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
-          <span class="icon is-small has-text-primary"><i class="fa-solid fa-file-circle-plus"></i></span>
-          <span id="new-file-modal-title-text">Créer ou importer une session</span>
-        </p>
+        <span class="icon is-small has-text-primary mr-2"><i class="fa-solid fa-file-circle-plus"></i></span>
+        <p class="modal-card-title">Créer ou importer une session</p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <input type="file" accept=".pw, .csv, .txt, .tsv, .rw3, text/csv, text/plain" id="file-input" style="width:0px; display: none"/>
@@ -711,51 +709,59 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-----------------------------------------------ADD CURVE MODAL---------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="add-curve-modal" class="modal">
+  <div id="add-curve-modal" class="modal save-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="add-curve-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+        <p class="modal-card-title">
           <span class="icon is-small has-text-primary"><i class="fa-solid fa-circle-plus"></i></span>
           <span>Ajouter une grandeur</span>
         </p>
         <button class="delete" aria-label="Fermer"></button>
       </header>
-      <section class="modal-card-body is-flex">
-        <div class="columns is-flex-grow-1">
-          <div class="column is-narrow">
-            <div>
-              <label class="radio block" style="display:block">
+      <section class="modal-card-body">
+        <div class="add-curve-layout">
+          <div class="add-curve-sidebar">
+            <h3 class="save-section-title">Type</h3>
+            <div class="save-card p-2 add-curve-type-list">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-table-columns"></i></span>
                 <input type="radio" name="creation-type" value="empty-curve" checked/>
                 Grandeur vierge
               </label>
-              <label class="radio block" style="display:block">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-square-root-variable"></i></span>
                 <input type="radio" name="creation-type" value="calc-curve"/>
                 Grandeur calculée
               </label>
-              <label class="radio block" style="display:block">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-chart-line"></i></span>
                 <input type="radio" name="creation-type" value="derivate-curve"/>
                 Grandeur dérivée
               </label>
-              <label class="radio block" style="display:block">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-chart-area"></i></span>
                 <input type="radio" name="creation-type" value="integrate-curve"/>
                 Grandeur intégrée
               </label>
-              <label class="radio block" style="display:block">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-wave-square"></i></span>
                 <input type="radio" name="creation-type" value="smooth-curve"/>
                 Grandeur lissée
               </label>
-              <label class="radio block">
+              <label class="add-curve-type-item">
+                <span class="icon is-small"><i class="fa-solid fa-sliders"></i></span>
                 <input type="radio" name="creation-type" value="parameter"/>
                 Paramètre vierge
               </label>
             </div>
           </div>
-          <div class="column is-narrow vertical-divider">
-          </div>
-          
-          <!-- Panneau pour Grandeur Vierge -->
-          <div class="column" id="empty-curve-panel">
+
+          <div class="add-curve-main">
+            <h3 class="save-section-title">Propriétés</h3>
+            <div class="save-card p-4 add-curve-form-card">
+              <!-- Panneau pour Grandeur Vierge -->
+              <div id="empty-curve-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -783,7 +789,7 @@
           </div>
 
           <!-- Panneau pour Grandeur Calculée -->
-          <div class="column is-hidden" id="calc-curve-panel">
+          <div class="is-hidden" id="calc-curve-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -823,7 +829,7 @@
           </div>
           
           <!-- Panneau pour Grandeur Dérivée -->
-          <div class="column is-hidden" id="derivate-curve-panel">
+          <div class="is-hidden" id="derivate-curve-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -889,7 +895,7 @@
           </div>
           
           <!-- Panneau pour Grandeur Intégrée -->
-          <div class="column is-hidden" id="integrate-curve-panel">
+          <div class="is-hidden" id="integrate-curve-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -964,7 +970,7 @@
           </div>
           
           <!-- Panneau pour Grandeur Lissée -->
-          <div class="column is-hidden" id="smooth-curve-panel">
+          <div class="is-hidden" id="smooth-curve-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -1027,7 +1033,7 @@
           </div>
 
           <!-- Panneau pour Paramètre Vierge -->
-          <div class="column is-hidden" id="parameter-panel">
+          <div class="is-hidden" id="parameter-panel">
             <div class="field is-horizontal">
               <div class="field-label is-normal">
                 <label class="label">Symbole</label>
@@ -1065,7 +1071,8 @@
               </div>
             </div>
           </div>
-          
+            </div>
+          </div>
         </div>
       </section>
       <footer class="modal-card-foot">
