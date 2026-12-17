@@ -347,8 +347,9 @@
 }
 
 .calc-toolbar-divider {
-  border-left: 1px solid #dbdbdb;
+  border-left: 1px solid var(--phyweb-border, #e2e8f0);
   height: 24px;
+  margin: 0 0.1rem;
 }
 
 .calc-toolbar .calc-label-short {

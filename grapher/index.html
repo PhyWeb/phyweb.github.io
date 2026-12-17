@@ -247,9 +247,9 @@
   <!--------------------------------------------------Tableur--------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
   <div class="box m-3 p-3 is-hidden" style="flex: 1; min-height: 0; display: flex; flex-direction: column;" id="tableur-panel">
-    <nav class="level">
+    <nav class="grapher-toolbar mb-3" aria-label="Barre d'outils du tableur">
       <!-- Left side -->
-      <div class="level-left">
+      <div class="grapher-toolbar-left">
         <div class="field has-addons mb-0">
           <p class="control">
             <span class="select">
@@ -270,6 +270,7 @@
             </button>
           </p>
         </div>
+        <div class="calc-toolbar-divider" aria-hidden="true"></div>
         <button class="button" id="add-curve-button">
           <span class="icon">
             <i class="fa-solid fa-plus"></i>
@@ -282,6 +283,7 @@
           </span>
           <span>Supprimer grandeur</span>
         </button>
+        <div class="calc-toolbar-divider" aria-hidden="true"></div>
         <button class="button is-danger-hover" id="delete-line-button">
           <span class="icon">
             <img src="../common/assets/row.svg" width="22"/>
@@ -296,7 +298,7 @@
         </button>
       </div>
       <!-- Right side -->
-      <div class="level-right">
+      <div class="grapher-toolbar-right">
         <span id="spreadsheet-row-count" class="spreadsheet-row-count" aria-live="polite" title="Nombre de lignes de mesures">0 ligne</span>
       </div>
     </nav>
