@@ -120,6 +120,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Sélecteurs segmentés modernes (Échelle Linéaire/dB, Analyse Normale/Temporelle) */
+.audio-sidebar-column .tabs.is-toggle ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  padding: 3px;
+  gap: 3px;
+  background-color: var(--phyweb-surface-muted, #f8fafc);
+  border: 1px solid var(--phyweb-border, #e2e8f0);
+  border-radius: var(--phyweb-radius, 8px);
+}
+
+.audio-sidebar-column .tabs.is-toggle li {
+  margin: 0 !important;
+}
+
+.audio-sidebar-column .tabs.is-toggle li a {
+  justify-content: center;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background-color: transparent;
+  color: var(--phyweb-muted, #64748b);
+  font-weight: 500;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.audio-sidebar-column .tabs.is-toggle li:not(.is-active) a:hover {
+  background-color: rgba(255, 255, 255, 0.7);
+  color: var(--phyweb-text, #1e293b);
+}
+
+.audio-sidebar-column .tabs.is-toggle li.is-active a {
+  background-color: var(--phyweb-surface, #ffffff) !important;
+  border-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.45) !important;
+  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), 26%) !important;
+  box-shadow: var(--phyweb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+  font-weight: 600;
+}
+
 /* Compaction douce de la sidebar sur écrans portables peu hauts */
 @media screen and (max-height: 820px) {
   .audio-sidebar-column .audio-card-header {
