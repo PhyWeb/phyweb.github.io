@@ -566,7 +566,7 @@
             </div>
             <div class="save-subpanel is-hidden" id="data-size-panel">
               <div id="duration-size-inputs">
-                <div class="mb-5 mt-2" id="data-slider"></div>
+                <div class="mb-6 mt-2" id="data-slider"></div>
                 <div class="columns is-vcentered mb-0">
                   <div class="column is-narrow pr-1">
                     <label class="label is-small mb-0" for="start-size-input">Début :</label>
@@ -738,9 +738,17 @@
         <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <section class="modal-card-body">
-        <p class="is-size-7 has-text-grey mb-0" id="file-length-modal-warning">
-          Pour des raisons de performance, PhyWeb Audio ne peut charger plus de 60s.
-        </p>
+        <article id="file-length-modal-warning" class="message is-warning mb-0">
+          <div class="message-body py-3 px-4" style="font-size: 0.875rem;">
+            <p class="has-text-weight-semibold">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-triangle-exclamation"></i></span>
+              <span>Fichier audio trop long</span>
+            </p>
+            <p class="mt-1">
+              Pour des raisons de performance, PhyWeb Audio ne peut charger plus de 60&nbsp;s. Sélectionnez ci-dessous l'extrait à importer.
+            </p>
+          </div>
+        </article>
         <div class="save-section">
           <h3 class="save-section-title">Portion du fichier à charger</h3>
           <div class="save-card">
