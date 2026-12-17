@@ -14,17 +14,18 @@ function ensureTemplatesModalDOM({
 <div id="templates-modal" class="modal">
     <div class="modal-background"></div>
     <div class="modal-card" style="${escHtml(cardStyle)}">
-        <header class="modal-card-head" style="padding: 16px 20px;">
-            <p class="modal-card-title is-size-5 has-text-weight-bold">
-                <i class="fas fa-wand-magic-sparkles mr-2"></i>${escHtml(heading)}
+        <header class="modal-card-head">
+            <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+                <span class="icon is-small has-text-primary"><i class="fas fa-wand-magic-sparkles"></i></span>
+                <span>${escHtml(heading)}</span>
             </p>
             <button type="button" class="delete" id="templates-close-x" aria-label="Fermer"></button>
         </header>
-        <section class="modal-card-body">
+        <section class="modal-card-body" style="background-color: var(--phyweb-bg, #f5f7fa);">
             <p class="is-size-7 has-text-grey mb-3">${escHtml(subtitle)}</p>
             <div class="templates-grid" id="templatesGrid"></div>
         </section>
-        <footer class="modal-card-foot" style="padding: 12px 20px;">
+        <footer class="modal-card-foot">
             <button type="button" class="button" id="templates-cancel-button">Fermer</button>
         </footer>
     </div>

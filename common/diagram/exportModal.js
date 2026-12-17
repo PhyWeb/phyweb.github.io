@@ -14,9 +14,10 @@ function ensureExportModalDOM({
 <div id="export-modal" class="modal">
     <div class="modal-background"></div>
     <div class="modal-card" style="width: 82vw; max-width: 1180px; height: 82vh; min-height: 580px;">
-        <header class="modal-card-head" style="padding: 16px 20px;">
-            <p class="modal-card-title is-size-5 has-text-weight-bold">
-                <i class="fas fa-print mr-2"></i>Exporter / Imprimer
+        <header class="modal-card-head">
+            <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+                <span class="icon is-small has-text-primary"><i class="fas fa-print"></i></span>
+                <span>Exporter / Imprimer</span>
             </p>
             <button type="button" class="delete" id="export-close-x" aria-label="Fermer"></button>
         </header>
