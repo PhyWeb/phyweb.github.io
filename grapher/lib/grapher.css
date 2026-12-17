@@ -705,9 +705,6 @@ sub {
 }
 
 #modelisation-panel .modelisation-header {
-  --h: var(--bulma-primary-h);
-  --s: var(--bulma-primary-s);
-  --l: var(--bulma-primary-l);
   display: flex;
   align-items: center;
   justify-content: center; /* Centre le contenu horizontalement */
@@ -715,8 +712,6 @@ sub {
   margin: -0.75rem -0.75rem 0.65rem;
   padding: 0.65rem 2.5rem;
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(145deg, var(--bulma-scheme-main, #ffffff) 45%, hsla(var(--h), var(--s), var(--l), 0.12));
-  border-bottom: 1px solid hsla(var(--h), var(--s), var(--l), 0.25);
 }
 
 #modelisation-panel .modelisation-header .title {

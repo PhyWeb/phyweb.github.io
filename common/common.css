@@ -1489,6 +1489,21 @@ body .noUi-horizontal .noUi-handle:focus-visible {
   margin: 0 0 0.5rem 0;
 }
 
+/* En-têtes teintés des panneaux latéraux (Grapher, Tracker, Audio) */
+#modelisation-panel .modelisation-header,
+.tracker-panel-tabs,
+.audio-card-header {
+  --h: var(--bulma-primary-h);
+  --s: var(--bulma-primary-s);
+  --l: var(--bulma-primary-l);
+  background: linear-gradient(145deg, var(--bulma-scheme-main, #ffffff) 45%, hsla(var(--h), var(--s), var(--l), 0.12));
+}
+
+#modelisation-panel .modelisation-header,
+.audio-card-header {
+  border-bottom: 1px solid hsla(var(--h), var(--s), var(--l), 0.25);
+}
+
 .settings-card,
 .about-card,
 .save-card,
