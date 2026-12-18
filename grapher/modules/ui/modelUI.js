@@ -102,12 +102,15 @@ export default class ModelUI {
       ul.appendChild(li);
     });
     const icon = panel.querySelector('.fa-eye, .fa-eye-slash');
-    if (model.visible) {
-      icon.classList.remove('fa-eye-slash');
-      icon.classList.add('fa-eye');
-    } else {
-      icon.classList.remove('fa-eye');
-      icon.classList.add('fa-eye-slash');
+    if (icon) {
+      const isVisible = Boolean(model.visible) && model.x?.title === this.ui.grapher?.currentXCurve;
+      if (isVisible) {
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      } else {
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      }
     }
 
     // On met à jour l'affichage de l'écart-type et du R²
