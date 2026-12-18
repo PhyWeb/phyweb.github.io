@@ -354,15 +354,18 @@ describe('IOManager - loadFile() et détection du format de fichier', () => {
       assert.ok(!pwText.startsWith('\uFEFF'));
     });
 
-    it('triggerDownload révoque l\'URL Blob via URL.revokeObjectURL avec setTimeout', async () => {
+    it('triggerDownload révoque l\'URL Blob via URL.revokeObjectURL avec le délai par défaut (60000 ms)', () => {
       const originalCreateObjectURL = URL.createObjectURL;
       const originalRevokeObjectURL = URL.revokeObjectURL;
+      const originalSetTimeout = global.setTimeout;
       const origRemoveChild = document.body.removeChild;
       document.body.removeChild = () => {};
 
       let createdUrl = null;
       let revokedUrl = null;
       let clickCalled = false;
+      let scheduledDelay = null;
+      let scheduledCallback = null;
 
       URL.createObjectURL = () => {
         createdUrl = 'blob:http://localhost/mock-uuid-grapher';
@@ -370,6 +373,11 @@ describe('IOManager - loadFile() et détection du format de fichier', () => {
       };
       URL.revokeObjectURL = (url) => {
         revokedUrl = url;
+      };
+      global.setTimeout = (fn, delay) => {
+        scheduledCallback = fn;
+        scheduledDelay = delay;
+        return 0;
       };
 
       const mockLink = {
@@ -387,12 +395,15 @@ describe('IOManager - loadFile() et détection du format de fichier', () => {
         assert.equal(clickCalled, true);
         assert.equal(createdUrl, 'blob:http://localhost/mock-uuid-grapher');
         assert.equal(revokedUrl, null);
+        assert.equal(scheduledDelay, 60000);
+        assert.equal(typeof scheduledCallback, 'function');
 
-        await new Promise((resolve) => setTimeout(resolve, 1100));
+        scheduledCallback();
         assert.equal(revokedUrl, 'blob:http://localhost/mock-uuid-grapher');
       } finally {
         URL.createObjectURL = originalCreateObjectURL;
         URL.revokeObjectURL = originalRevokeObjectURL;
+        global.setTimeout = originalSetTimeout;
         global.__createElementOverride = origCreateElement;
         document.body.removeChild = origRemoveChild;
       }

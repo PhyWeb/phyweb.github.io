@@ -132,7 +132,7 @@ export default class IOManager {
     }
     const dotIdx = fileName.lastIndexOf('.');
     const ext = dotIdx > 0 ? fileName.slice(dotIdx + 1) : '';
-    downloadFile(blob, ext, fileName, 1000);
+    downloadFile(blob, ext, fileName);
   }
 
   // --- Méthodes de Chargement / Import ---
