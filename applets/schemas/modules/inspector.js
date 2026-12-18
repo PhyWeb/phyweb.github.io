@@ -184,6 +184,8 @@ export function createInspectorController(ctx) {
         const def = getCatalogItem(item.type);
         if (!def) return;
         inspectorTitleEl.innerHTML = `<i class="fas fa-flask mr-1"></i> ${def.name}`;
+        const isLocked = Boolean(item.locked);
+        const dis = isLocked ? 'disabled' : '';
 
         let specificHtml = '';
         const schema = def.propSchema || [];
@@ -194,29 +196,29 @@ export function createInspectorController(ctx) {
                 const val = item.props?.[field.key];
                 if (field.type === 'select') {
                     const opts = field.options.map(o => `<option value="${o.value}" ${String(val) === String(o.value) ? 'selected' : ''}>${o.label}</option>`).join('');
-                    specificHtml += `<div class="prop-row"><label>${field.label}</label><select class="prop-select" data-prop="${field.key}">${opts}</select></div>`;
+                    specificHtml += `<div class="prop-row"><label>${field.label}</label><select class="prop-select" data-prop="${field.key}" ${dis}>${opts}</select></div>`;
                 } else if (field.type === 'range') {
                     specificHtml += `<div class="prop-row">
                       <label>${field.label}</label>
                       <div class="prop-range-wrap">
-                        <input type="range" data-prop="${field.key}" min="${field.min}" max="${field.max}" step="${field.step || 1}" value="${val ?? field.min}">
+                        <input type="range" data-prop="${field.key}" min="${field.min}" max="${field.max}" step="${field.step || 1}" value="${val ?? field.min}" ${dis}>
                         <span class="prop-val" data-val-for="${field.key}">${val ?? field.min}${field.unit || ''}</span>
                       </div>
                     </div>`;
                 } else if (field.type === 'toggle') {
-                    specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="checkbox" data-prop="${field.key}" ${val ? 'checked' : ''}></div>`;
+                    specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="checkbox" data-prop="${field.key}" ${val ? 'checked' : ''} ${dis}></div>`;
                 } else if (field.type === 'text') {
-                    specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="text" class="prop-input" style="max-width:130px" data-prop="${field.key}" value="${escHtml(val ?? '')}" placeholder="${escHtml(field.placeholder || '')}"></div>`;
+                    specificHtml += `<div class="prop-row"><label>${field.label}</label><input type="text" class="prop-input" style="max-width:130px" data-prop="${field.key}" value="${escHtml(val ?? '')}" placeholder="${escHtml(field.placeholder || '')}" ${dis}></div>`;
                 } else if (field.type === 'textarea') {
-                    specificHtml += `<div style="display:flex;flex-direction:column;gap:4px"><label style="font-size:0.8rem;font-weight:600;color:#334155">${field.label}</label><textarea class="prop-textarea" rows="${field.rows || 2}" style="min-height:42px" data-prop="${field.key}" placeholder="${escHtml(field.placeholder || '')}">${escHtml(val ?? '')}</textarea></div>`;
+                    specificHtml += `<div style="display:flex;flex-direction:column;gap:4px"><label style="font-size:0.8rem;font-weight:600;color:#334155">${field.label}</label><textarea class="prop-textarea" rows="${field.rows || 2}" style="min-height:42px" data-prop="${field.key}" placeholder="${escHtml(field.placeholder || '')}" ${dis}>${escHtml(val ?? '')}</textarea></div>`;
                 } else if (field.type === 'color') {
                     const swatches = (field.presets || []).map(pr =>
-                        `<button type="button" class="color-swatch ${val === pr.color ? 'is-selected' : ''}" data-color-prop="${field.key}" data-color-val="${pr.color}" style="background:${pr.color}" title="${pr.label}"></button>`
+                        `<button type="button" class="color-swatch ${val === pr.color ? 'is-selected' : ''}" data-color-prop="${field.key}" data-color-val="${pr.color}" style="background:${pr.color}" title="${pr.label}" ${dis}></button>`
                     ).join('');
                     specificHtml += `
                       <div>
                         <div class="prop-row" style="margin-bottom:4px"><label>${field.label}</label>
-                          <input type="color" class="color-picker-native" data-prop="${field.key}" value="${val || '#9ad1f5'}">
+                          <input type="color" class="color-picker-native" data-prop="${field.key}" value="${val || '#9ad1f5'}" ${dis}>
                         </div>
                         <div class="color-swatches">${swatches}</div>
                       </div>
@@ -237,11 +239,11 @@ export function createInspectorController(ctx) {
                 ).join('');
                 return `
                   <div class="ccm-spot-row" data-spot-idx="${idx}">
-                    <select class="prop-select ccm-spot-lane" title="Dépôt">${laneOpts}</select>
-                    <input type="range" class="ccm-spot-rf" min="5" max="95" step="5" value="${s.rf ?? 50}" title="Hauteur Rf (%)">
+                    <select class="prop-select ccm-spot-lane" title="Dépôt" ${dis}>${laneOpts}</select>
+                    <input type="range" class="ccm-spot-rf" min="5" max="95" step="5" value="${s.rf ?? 50}" title="Hauteur Rf (%)" ${dis}>
                     <span class="prop-val ccm-spot-rf-val">${((s.rf ?? 50) / 100).toFixed(2)}</span>
-                    <input type="color" class="color-picker-native ccm-spot-color" value="${s.color || '#3b9eff'}" title="Couleur de la tache">
-                    <button type="button" class="mini-btn is-danger ccm-spot-del" title="Supprimer la tache" style="flex:0 0 auto;padding:2px 6px"><i class="fas fa-xmark"></i></button>
+                    <input type="color" class="color-picker-native ccm-spot-color" value="${s.color || '#3b9eff'}" title="Couleur de la tache" ${dis}>
+                    <button type="button" class="mini-btn is-danger ccm-spot-del" title="Supprimer la tache" style="flex:0 0 auto;padding:2px 6px" ${dis}><i class="fas fa-xmark"></i></button>
                   </div>
                 `;
             }).join('');
@@ -249,26 +251,25 @@ export function createInspectorController(ctx) {
               <div class="prop-section">
                 <div class="prop-section-title" style="display:flex;justify-content:space-between;align-items:center">
                   <span>Taches CCM (R<sub>f</sub>)</span>
-                  <button type="button" class="mini-btn" id="btnAddCcmSpot" style="flex:0 0 auto;padding:2px 8px;font-size:0.72rem"><i class="fas fa-plus"></i> Tache</button>
+                  <button type="button" class="mini-btn" id="btnAddCcmSpot" style="flex:0 0 auto;padding:2px 8px;font-size:0.72rem" ${dis}><i class="fas fa-plus"></i> Tache</button>
                 </div>
                 ${rows || '<div style="font-size:0.74rem;color:var(--schemas-muted)">Aucune tache</div>'}
               </div>
             `;
         }
 
-        const isLocked = Boolean(item.locked);
         const hasGlassBg = def.render(item.props || {}, '_probe').includes('verre-fond');
         inspectorBodyEl.innerHTML = `
           <div class="prop-section">
             <div class="btn-row">
               ${renderSingleSelectionActionsHTML(isLocked)}
             </div>
-            ${isLocked ? '<div class="lock-notice"><i class="fas fa-lock"></i><span>Objet verrouillé (position et suppression protégées)</span></div>' : ''}
+            ${isLocked ? '<div class="lock-notice"><i class="fas fa-lock"></i><span>Objet verrouillé (édition et suppression protégées)</span></div>' : ''}
             <div class="btn-row">
-              <button class="mini-btn" data-z="back" title="Arrière-plan"><i class="fas fa-angles-down"></i></button>
-              <button class="mini-btn" data-z="backward" title="Reculer"><i class="fas fa-angle-down"></i></button>
-              <button class="mini-btn" data-z="forward" title="Avancer"><i class="fas fa-angle-up"></i></button>
-              <button class="mini-btn" data-z="front" title="Premier plan"><i class="fas fa-angles-up"></i></button>
+              <button class="mini-btn" data-z="back" title="Arrière-plan" ${dis}><i class="fas fa-angles-down"></i></button>
+              <button class="mini-btn" data-z="backward" title="Reculer" ${dis}><i class="fas fa-angle-down"></i></button>
+              <button class="mini-btn" data-z="forward" title="Avancer" ${dis}><i class="fas fa-angle-up"></i></button>
+              <button class="mini-btn" data-z="front" title="Premier plan" ${dis}><i class="fas fa-angles-up"></i></button>
             </div>
           </div>
 
@@ -280,36 +281,36 @@ export function createInspectorController(ctx) {
             <div class="prop-row">
               <label>Rotation</label>
               <div class="prop-range-wrap">
-                <input type="range" id="inpRotation" min="-180" max="180" step="1" value="${item.rotation ?? 0}" ${isLocked ? 'disabled' : ''}>
+                <input type="range" id="inpRotation" min="-180" max="180" step="1" value="${item.rotation ?? 0}" ${dis}>
                 <span class="prop-val" id="valRotation">${item.rotation ?? 0}°</span>
               </div>
             </div>
             <div class="btn-row">
-              <button class="mini-btn" data-rot="-90" ${isLocked ? 'disabled' : ''}>-90°</button>
-              <button class="mini-btn" data-rot="-45" ${isLocked ? 'disabled' : ''}>-45°</button>
-              <button class="mini-btn" data-rot="-15" ${isLocked ? 'disabled' : ''}>-15°</button>
-              <button class="mini-btn" data-rot="0" ${isLocked ? 'disabled' : ''}>0°</button>
-              <button class="mini-btn" data-rot="15" ${isLocked ? 'disabled' : ''}>+15°</button>
-              <button class="mini-btn" data-rot="45" ${isLocked ? 'disabled' : ''}>+45°</button>
-              <button class="mini-btn" data-rot="90" ${isLocked ? 'disabled' : ''}>+90°</button>
+              <button class="mini-btn" data-rot="-90" ${dis}>-90°</button>
+              <button class="mini-btn" data-rot="-45" ${dis}>-45°</button>
+              <button class="mini-btn" data-rot="-15" ${dis}>-15°</button>
+              <button class="mini-btn" data-rot="0" ${dis}>0°</button>
+              <button class="mini-btn" data-rot="15" ${dis}>+15°</button>
+              <button class="mini-btn" data-rot="45" ${dis}>+45°</button>
+              <button class="mini-btn" data-rot="90" ${dis}>+90°</button>
             </div>
             <div class="prop-row">
               <label>Symétrie horizontale</label>
-              <button class="mini-btn ${item.flipX ? 'is-active' : ''}" id="btnFlipX" style="flex:0 0 auto; padding:3px 10px" ${isLocked ? 'disabled' : ''}>
+              <button class="mini-btn ${item.flipX ? 'is-active' : ''}" id="btnFlipX" style="flex:0 0 auto; padding:3px 10px" ${dis}>
                 <i class="fas fa-left-right"></i> Inverser
               </button>
             </div>
             <div class="prop-row">
               <label>Échelle</label>
               <div class="prop-range-wrap">
-                <input type="range" id="inpScale" min="0.4" max="2.0" step="0.05" value="${item.scale ?? 1}" ${isLocked ? 'disabled' : ''}>
+                <input type="range" id="inpScale" min="0.4" max="2.0" step="0.05" value="${item.scale ?? 1}" ${dis}>
                 <span class="prop-val" id="valScale">${Math.round((item.scale ?? 1) * 100)}%</span>
               </div>
             </div>
             ${hasGlassBg ? `
             <div class="prop-row">
               <label title="Ajoute un fond blanc pour masquer les objets et tuyaux situés derrière cette verrerie">Fond opaque</label>
-              <input type="checkbox" id="chkOpaqueBg" ${item.opaqueBg ? 'checked' : ''}>
+              <input type="checkbox" id="chkOpaqueBg" ${item.opaqueBg ? 'checked' : ''} ${dis}>
             </div>` : ''}
           </div>
         `;
@@ -563,6 +564,7 @@ export function createInspectorController(ctx) {
             ];
 
         const isLocked = Boolean(conn.locked);
+        const dis = isLocked ? 'disabled' : '';
         const isOrtho = conn.mode === 'orthogonal';
         const bendDisplayVal = isOrtho
             ? Math.round((Number(conn.bendX) || 0) + (Number(conn.bend) || 0) * 0.5)
@@ -579,7 +581,7 @@ export function createInspectorController(ctx) {
             <div class="prop-section-title">Tracé</div>
             <div class="prop-row">
               <label for="selConnMode">Style de tracé</label>
-              <select class="prop-select" id="selConnMode">
+              <select class="prop-select" id="selConnMode" ${dis}>
                 <option value="bezier" ${conn.mode === 'bezier' ? 'selected' : ''}>Courbe souple</option>
                 <option value="orthogonal" ${isOrtho ? 'selected' : ''}>Angles droits</option>
                 <option value="straight" ${isStraight ? 'selected' : ''}>Ligne droite</option>
@@ -589,27 +591,27 @@ export function createInspectorController(ctx) {
             <div class="prop-row">
               <label>Courbure / Décalage</label>
               <div class="prop-range-wrap">
-                <input type="range" id="inpConnBend" min="-220" max="220" step="5" value="${bendDisplayVal}">
+                <input type="range" id="inpConnBend" min="-220" max="220" step="5" value="${bendDisplayVal}" ${dis}>
                 <span class="prop-val" id="valConnBend">${bendDisplayVal}</span>
               </div>
             </div>
             <div class="btn-row">
-              <button class="mini-btn" id="btnResetBend" title="Remettre la courbure naturelle tangente aux raccords"><i class="fas fa-wand-magic-sparkles"></i> Courbure auto</button>
+              <button class="mini-btn" id="btnResetBend" title="Remettre la courbure naturelle tangente aux raccords" ${dis}><i class="fas fa-wand-magic-sparkles"></i> Courbure auto</button>
             </div>` : ''}
             <div class="prop-row">
               <label>Épaisseur</label>
               <div class="prop-range-wrap">
-                <input type="range" id="inpConnWidth" min="2" max="14" step="0.5" value="${conn.width ?? (isWire ? 3.5 : 8)}">
+                <input type="range" id="inpConnWidth" min="2" max="14" step="0.5" value="${conn.width ?? (isWire ? 3.5 : 8)}" ${dis}>
                 <span class="prop-val" id="valConnWidth">${conn.width ?? (isWire ? 3.5 : 8)}</span>
               </div>
             </div>
             <div class="prop-row">
               <label for="chkConnDashed">Pointillés</label>
-              <input type="checkbox" id="chkConnDashed" ${conn.dashed ? 'checked' : ''}>
+              <input type="checkbox" id="chkConnDashed" ${conn.dashed ? 'checked' : ''} ${dis}>
             </div>
             <div class="prop-row">
               <label for="chkConnBehind">Passer derrière les objets</label>
-              <input type="checkbox" id="chkConnBehind" ${conn.behindItems ? 'checked' : ''}>
+              <input type="checkbox" id="chkConnBehind" ${conn.behindItems ? 'checked' : ''} ${dis}>
             </div>
           </div>
 
@@ -617,19 +619,19 @@ export function createInspectorController(ctx) {
             <div class="prop-section-title">Couleur & Sens</div>
             <div class="prop-row">
               <label>Couleur</label>
-              <input type="color" class="color-picker-native" id="inpConnColor" value="${conn.color || '#e03131'}">
+              <input type="color" class="color-picker-native" id="inpConnColor" value="${conn.color || '#e03131'}" ${dis}>
             </div>
             <div class="color-swatches">
-              ${presets.map(p => `<button type="button" class="color-swatch ${conn.color === p.color ? 'is-selected' : ''}" data-c="${p.color}" style="background:${p.color}" title="${p.label}"></button>`).join('')}
+              ${presets.map(p => `<button type="button" class="color-swatch ${conn.color === p.color ? 'is-selected' : ''}" data-c="${p.color}" style="background:${p.color}" title="${p.label}" ${dis}></button>`).join('')}
             </div>
             <div class="prop-row" style="margin-top:4px">
               <label for="chkConnArrow">${isWire ? 'Flèche sens courant' : 'Flèche circulation'}</label>
-              <input type="checkbox" id="chkConnArrow" ${conn.showArrow ? 'checked' : ''}>
+              <input type="checkbox" id="chkConnArrow" ${conn.showArrow ? 'checked' : ''} ${dis}>
             </div>
             ${conn.showArrow ? `
             <div class="prop-row">
               <label>Inverser la flèche</label>
-              <button class="mini-btn" id="btnReverseArrow" style="flex:0 0 auto; padding:3px 10px"><i class="fas fa-arrows-left-right"></i> Inverser</button>
+              <button class="mini-btn" id="btnReverseArrow" style="flex:0 0 auto; padding:3px 10px" ${dis}><i class="fas fa-arrows-left-right"></i> Inverser</button>
             </div>` : ''}
           </div>
         `;
@@ -766,16 +768,17 @@ export function createInspectorController(ctx) {
         inspectorTitleEl.innerHTML = '<i class="fas fa-font mr-1"></i> Légende';
         const align = lbl.align === 'center' || lbl.align === 'right' ? lbl.align : 'left';
         const leaderStyle = lbl.leaderStyle === 'elbow' ? 'elbow' : 'straight';
-        const symbolButtons = LABEL_SYMBOLS.map(s =>
-            `<button type="button" class="symbol-btn" data-symbol="${s.ch}" title="${s.title}">${s.ch}</button>`
-        ).join('');
         const isLocked = Boolean(lbl.locked);
+        const dis = isLocked ? 'disabled' : '';
+        const symbolButtons = LABEL_SYMBOLS.map(s =>
+            `<button type="button" class="symbol-btn" data-symbol="${s.ch}" title="${s.title}" ${dis}>${s.ch}</button>`
+        ).join('');
         const activeSgh = Array.isArray(lbl.sgh) ? lbl.sgh : [];
         const sghPos = (lbl.sghPos === 'left' || lbl.sghPos === 'right') ? lbl.sghPos : 'bottom';
         const sghButtons = SGH_OPTIONS.filter(o => o.value !== 'none').map(o => {
             const picto = SGH_PICTOGRAMS[o.value];
             const isSel = activeSgh.includes(o.value);
-            return `<button type="button" class="sgh-btn ${isSel ? 'is-active' : ''}" data-lbl-sgh="${o.value}" title="${o.label}"><svg width="22" height="22" viewBox="${picto.viewBox}">${picto.content}</svg></button>`;
+            return `<button type="button" class="sgh-btn ${isSel ? 'is-active' : ''}" data-lbl-sgh="${o.value}" title="${o.label}" ${dis}><svg width="22" height="22" viewBox="${picto.viewBox}">${picto.content}</svg></button>`;
         }).join('');
         const showSghOpen = labelSghOpen || activeSgh.length > 0;
         inspectorBodyEl.innerHTML = `
@@ -787,7 +790,7 @@ export function createInspectorController(ctx) {
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Texte</div>
-            <textarea class="prop-textarea" rows="2" style="min-height:44px" data-prop="text">${escHtml(lbl.text || '')}</textarea>
+            <textarea class="prop-textarea" rows="2" style="min-height:44px" data-prop="text" ${dis}>${escHtml(lbl.text || '')}</textarea>
             <details class="prop-details" id="detLblSymbols" ${labelSymbolsOpen ? 'open' : ''}>
               <summary>Symboles <span class="prop-details-hint">₀ ₁ ⁺ ⁻ °C → …</span></summary>
               <div class="symbol-palette" aria-label="Symboles scientifiques">${symbolButtons}</div>
@@ -795,24 +798,24 @@ export function createInspectorController(ctx) {
             <div class="prop-row">
               <label>Taille</label>
               <div class="prop-range-wrap">
-                <input type="range" id="inpFontSize" min="10" max="36" step="1" value="${lbl.fontSize ?? 20}">
+                <input type="range" id="inpFontSize" min="10" max="36" step="1" value="${lbl.fontSize ?? 20}" ${dis}>
                 <span class="prop-val" id="valFontSize">${lbl.fontSize ?? 20}px</span>
               </div>
             </div>
             <div class="btn-row" style="align-items:center">
-              <input type="color" class="color-picker-native" id="inpLblColor" value="${lbl.color || '#1e293b'}" title="Couleur du texte" style="flex:0 0 auto">
-              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnBold" title="Gras"><i class="fas fa-bold"></i></button>
-              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnItalic" title="Italique"><i class="fas fa-italic"></i></button>
-              <button class="mini-btn ${align === 'left' ? 'is-active' : ''}" data-lbl-align="left" title="Aligner à gauche"><i class="fas fa-align-left"></i></button>
-              <button class="mini-btn ${align === 'center' ? 'is-active' : ''}" data-lbl-align="center" title="Centrer"><i class="fas fa-align-center"></i></button>
-              <button class="mini-btn ${align === 'right' ? 'is-active' : ''}" data-lbl-align="right" title="Aligner à droite"><i class="fas fa-align-right"></i></button>
+              <input type="color" class="color-picker-native" id="inpLblColor" value="${lbl.color || '#1e293b'}" title="Couleur du texte" style="flex:0 0 auto" ${dis}>
+              <button class="mini-btn ${lbl.bold ? 'is-active' : ''}" id="btnBold" title="Gras" ${dis}><i class="fas fa-bold"></i></button>
+              <button class="mini-btn ${lbl.italic ? 'is-active' : ''}" id="btnItalic" title="Italique" ${dis}><i class="fas fa-italic"></i></button>
+              <button class="mini-btn ${align === 'left' ? 'is-active' : ''}" data-lbl-align="left" title="Aligner à gauche" ${dis}><i class="fas fa-align-left"></i></button>
+              <button class="mini-btn ${align === 'center' ? 'is-active' : ''}" data-lbl-align="center" title="Centrer" ${dis}><i class="fas fa-align-center"></i></button>
+              <button class="mini-btn ${align === 'right' ? 'is-active' : ''}" data-lbl-align="right" title="Aligner à droite" ${dis}><i class="fas fa-align-right"></i></button>
             </div>
           </div>
           <div class="prop-section">
             <div class="prop-section-title">Étiquette & SGH</div>
             <div class="prop-row">
-              <label class="prop-inline-check"><input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''}> Fond${lbl.bgEnabled ? ` <input type="color" class="color-picker-native" id="inpLblBgColor" value="${lbl.bgColor || '#ffffff'}" title="Couleur du fond">` : ''}</label>
-              <label class="prop-inline-check"><input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''}> Cadre</label>
+              <label class="prop-inline-check"><input type="checkbox" id="chkLblBg" ${lbl.bgEnabled ? 'checked' : ''} ${dis}> Fond${lbl.bgEnabled ? ` <input type="color" class="color-picker-native" id="inpLblBgColor" value="${lbl.bgColor || '#ffffff'}" title="Couleur du fond" ${dis}>` : ''}</label>
+              <label class="prop-inline-check"><input type="checkbox" id="chkLblBorder" ${lbl.borderEnabled ? 'checked' : ''} ${dis}> Cadre</label>
             </div>
             <details class="prop-details" id="detLblSgh" ${showSghOpen ? 'open' : ''}>
               <summary>Pictogrammes SGH${activeSgh.length > 0 ? ` <span class="prop-details-badge">${activeSgh.length}</span>` : ''}</summary>
@@ -820,7 +823,7 @@ export function createInspectorController(ctx) {
               ${activeSgh.length > 0 ? `
               <div class="prop-row" style="margin-top:6px">
                 <label for="selLblSghPos">Position</label>
-                <select class="prop-select" id="selLblSghPos">
+                <select class="prop-select" id="selLblSghPos" ${dis}>
                   <option value="bottom" ${sghPos === 'bottom' ? 'selected' : ''}>Dessous</option>
                   <option value="left" ${sghPos === 'left' ? 'selected' : ''}>À gauche</option>
                   <option value="right" ${sghPos === 'right' ? 'selected' : ''}>À droite</option>
@@ -831,13 +834,13 @@ export function createInspectorController(ctx) {
           <div class="prop-section">
             <div class="prop-section-title">Ligne de rappel</div>
             <div class="prop-row">
-              <label class="prop-inline-check"><input type="checkbox" id="chkLeader" ${lbl.showLeader ? 'checked' : ''}> Afficher</label>
-              ${lbl.showLeader ? `<label class="prop-inline-check"><input type="checkbox" id="chkArrowHead" ${lbl.arrowHead ? 'checked' : ''}> Flèche</label>` : ''}
+              <label class="prop-inline-check"><input type="checkbox" id="chkLeader" ${lbl.showLeader ? 'checked' : ''} ${dis}> Afficher</label>
+              ${lbl.showLeader ? `<label class="prop-inline-check"><input type="checkbox" id="chkArrowHead" ${lbl.arrowHead ? 'checked' : ''} ${dis}> Flèche</label>` : ''}
             </div>
             ${lbl.showLeader ? `
             <div class="prop-row">
               <label for="selLeaderStyle">Style</label>
-              <select class="prop-select" id="selLeaderStyle">
+              <select class="prop-select" id="selLeaderStyle" ${dis}>
                 <option value="straight" ${leaderStyle === 'straight' ? 'selected' : ''}>Droite</option>
                 <option value="elbow" ${leaderStyle === 'elbow' ? 'selected' : ''}>Coudée</option>
               </select>

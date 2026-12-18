@@ -1303,4 +1303,75 @@ describe('Applet Schémas — Tiroir d’objets extensible et masquable', () => 
         assert.equal(shouldHideDrawerOnDrop(DRAWER_HIDE_THRESHOLD), false);
         assert.equal(shouldHideDrawerOnDrop(DRAWER_DEFAULT_HEIGHT), false);
     });
+
+    it('désactive tous les contrôles d’édition de l’inspecteur sur un élément verrouillé (objet, cuve CCM, connecteur, légende)', async () => {
+        const { createInspectorController } = await import('../../applets/schemas/modules/inspector.js');
+        const origDoc = global.document;
+        const noopEl = () => {
+            const el = { innerHTML: '', classList: { toggle: () => false }, addEventListener: () => {}, setAttribute: () => {}, querySelector: () => noopEl(), querySelectorAll: () => [] };
+            return el;
+        };
+        global.document = { getElementById: () => noopEl() };
+        try {
+            const store = new SceneStore();
+            const titleEl = noopEl();
+            const bodyEl = noopEl();
+            const inspector = createInspectorController({
+                store,
+                editor: {
+                    snapEnabled: true,
+                    showGrid: true,
+                    transparentExport: false,
+                    connectorDefaults: { wire: {}, hose: {} },
+                    labelDefaults: {}
+                },
+                dom: { inspectorTitleEl: titleEl, inspectorBodyEl: bodyEl, btnToggleSnap: noopEl(), btnToggleGrid: noopEl() },
+                escHtml: (s) => String(s ?? ''),
+                renderScene: () => {},
+                rotateItemBy: () => {},
+                alignSelectedElements: () => {},
+                distributeSelectedElements: () => {},
+                applyViewportTransform: () => {}
+            });
+
+            const becher = store.addItem('becher', 100, 100);
+            const ccm = store.addItem('cuve-ccm', 300, 100);
+            ccm.props.hasPlate = true;
+            ccm.props.spots = [{ lane: 1, rf: 50, color: '#3b9eff' }];
+            const conn = store.addConnector({
+                kind: 'wire',
+                from: { x: 0, y: 0 },
+                to: { x: 100, y: 0 },
+                showArrow: true
+            });
+            const lbl = store.addLabel(50, 50, 'Bécher');
+            lbl.bgEnabled = true;
+            lbl.showLeader = true;
+            lbl.sgh = ['inflammable'];
+
+            const checkAllEditableControlsDisabled = (kind, el) => {
+                el.locked = true;
+                store.selection = { kind, id: el.id };
+                inspector.renderInspector();
+                const html = bodyEl.innerHTML;
+                const controlTags = html.match(/<(?:input|select|textarea|button)\b[^>]*>/g) || [];
+                assert.ok(controlTags.length >= 5, `Contrôles attendus pour ${kind}`);
+                for (const tag of controlTags) {
+                    const isAllowed = tag.includes('id="btnDupEl"') || tag.includes('id="btnLockEl"');
+                    if (isAllowed) {
+                        assert.ok(!tag.includes('disabled'), `${kind} : Dupliquer/Déverrouiller doit rester actif : ${tag}`);
+                    } else {
+                        assert.ok(tag.includes('disabled'), `${kind} verrouillé : contrôle encore actif : ${tag}`);
+                    }
+                }
+            };
+
+            checkAllEditableControlsDisabled('item', becher);
+            checkAllEditableControlsDisabled('item', ccm);
+            checkAllEditableControlsDisabled('connector', conn);
+            checkAllEditableControlsDisabled('label', lbl);
+        } finally {
+            global.document = origDoc;
+        }
+    });
 });

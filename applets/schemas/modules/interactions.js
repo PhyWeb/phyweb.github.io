@@ -129,6 +129,7 @@ export function createInteractionsController(ctx) {
                 actions.push({
                     label: singleConn.behindItems ? 'Passer devant les objets' : 'Passer derrière les objets',
                     icon: singleConn.behindItems ? 'fa-angles-up' : 'fa-angles-down',
+                    disabled: Boolean(singleConn.locked),
                     onClick: () => {
                         store.pushHistory();
                         singleConn.behindItems = !singleConn.behindItems;
@@ -155,10 +156,10 @@ export function createInteractionsController(ctx) {
                     }
                 });
                 actions.push({ divider: true });
-                actions.push({ label: 'Premier plan', icon: 'fa-angles-up', onClick: () => { store.moveItemZOrder(singleItem.id, 'front'); ctx.renderScene(); } });
-                actions.push({ label: 'Avancer d’un plan', icon: 'fa-angle-up', onClick: () => { store.moveItemZOrder(singleItem.id, 'forward'); ctx.renderScene(); } });
-                actions.push({ label: 'Reculer d’un plan', icon: 'fa-angle-down', onClick: () => { store.moveItemZOrder(singleItem.id, 'backward'); ctx.renderScene(); } });
-                actions.push({ label: 'Arrière-plan', icon: 'fa-angles-down', onClick: () => { store.moveItemZOrder(singleItem.id, 'back'); ctx.renderScene(); } });
+                actions.push({ label: 'Premier plan', icon: 'fa-angles-up', disabled: Boolean(singleItem.locked), onClick: () => { store.moveItemZOrder(singleItem.id, 'front'); ctx.renderScene(); } });
+                actions.push({ label: 'Avancer d’un plan', icon: 'fa-angle-up', disabled: Boolean(singleItem.locked), onClick: () => { store.moveItemZOrder(singleItem.id, 'forward'); ctx.renderScene(); } });
+                actions.push({ label: 'Reculer d’un plan', icon: 'fa-angle-down', disabled: Boolean(singleItem.locked), onClick: () => { store.moveItemZOrder(singleItem.id, 'backward'); ctx.renderScene(); } });
+                actions.push({ label: 'Arrière-plan', icon: 'fa-angles-down', disabled: Boolean(singleItem.locked), onClick: () => { store.moveItemZOrder(singleItem.id, 'back'); ctx.renderScene(); } });
             } else if (hasItems) {
                 actions.push({ divider: true });
                 actions.push({
