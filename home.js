@@ -192,11 +192,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const isAndroid = userAgent.includes('android');
   const isIOS = /iphone|ipad|ipod/.test(userAgent) ||
     (userAgent.includes('macintosh') && (window.navigator.maxTouchPoints || 0) > 1);
+  const isChromeOS = userAgent.includes('cros');
 
   let tabToSelect = document.querySelector('.os-tab[data-target="windows-content"]');
-  if (!isAndroid && userAgent.includes('linux')) {
+  if (isAndroid || isIOS || isChromeOS) {
+    tabToSelect = document.querySelector('.os-tab[data-target="pwa-content"]') || tabToSelect;
+  } else if (userAgent.includes('linux')) {
     tabToSelect = document.querySelector('.os-tab[data-target="linux-content"]');
-  } else if (!isIOS && (userAgent.includes('mac os') || userAgent.includes('macintosh'))) {
+  } else if (userAgent.includes('mac os') || userAgent.includes('macintosh')) {
     tabToSelect = document.querySelector('.os-tab[data-target="macos-content"]');
   }
   if (tabToSelect) {

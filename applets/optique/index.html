@@ -381,6 +381,13 @@
             toggleL2.dispatchEvent(new Event('change'));
         }
 
+        // Réinitialisation du format du canevas
+        const canvasSizeSelect = document.getElementById('canvasSizeSelect');
+        if (canvasSizeSelect && canvasSizeSelect.value !== '18x14') {
+            canvasSizeSelect.value = '18x14';
+            canvasSizeSelect.dispatchEvent(new Event('change'));
+        }
+
         // Rafraîchissement des entrées numériques et du canevas
         updateInputsFromState(true); // Le 'true' force la mise à jour même si un champ est actif
         render();
@@ -450,7 +457,7 @@
                 traceRays(img1, img2, state.l2, false, null, state.l1.x);
             }
             if (state.showImages) {
-                drawObject(img1, "A₁", "B₁", "rgba(52, 152, 219, 0.7)", img1.x < state.l2.x); 
+                drawObject(img1, "A₁", "B₁", "rgba(52, 152, 219, 0.7)", img1.x > state.l1.x && img1.x < state.l2.x); 
                 drawObject(img2, "A'", "B'", "#9b59b6", img2.x > state.l2.x);
             }
         } else {
@@ -475,7 +482,10 @@
             let p = obj.x - lens.x; 
             let f = lens.f;
             
-            if (Math.abs(p + f) < 0.001) { 
+            if (Math.abs(p) < 1e-6) {
+                img.x = lens.x;
+                img.y = obj.y;
+            } else if (Math.abs(p + f) < 0.001) { 
                 img.isInf = true;
                 img.x = obj.x > lens.x ? -1000 : 1000; 
                 img.slope = obj.y / p; 
@@ -636,10 +646,20 @@ function drawObject(obj, nameA, nameB, color, isReal) {
             const pxImgX = toPxX(img.x);
             const pxImgY = toPxY(img.y);
             
-            if (img.x >= toCmX(lensX)) {
-                drawRay(lensX, lensY, pxImgX, pxImgY, color);
-                let extrapY = pxImgY + (pxImgY - lensY) * (endX - pxImgX) / (pxImgX - lensX);
-                drawLine(pxImgX, pxImgY, endX, extrapY, color, 1.5);
+            if (Math.abs(pxImgX - lensX) < 1e-6) {
+                // Objet sur le centre optique : prolongement horizontal / sans division par zéro
+                drawRay(lensX, lensY, endX, lensY, color);
+            } else if (img.x >= toCmX(lensX)) {
+                if (pxImgX > endX) {
+                    // Image intermédiaire formée après L2 (objet virtuel pour L2) : rayon réel jusqu'à L2, prolongement en pointillés
+                    let yAtEnd = lensY + (pxImgY - lensY) * (endX - lensX) / (pxImgX - lensX);
+                    drawRay(lensX, lensY, endX, yAtEnd, color);
+                    drawLine(endX, yAtEnd, pxImgX, pxImgY, color, 1.5, [5, 5]);
+                } else {
+                    drawRay(lensX, lensY, pxImgX, pxImgY, color);
+                    let extrapY = pxImgY + (pxImgY - lensY) * (endX - pxImgX) / (pxImgX - lensX);
+                    drawLine(pxImgX, pxImgY, endX, extrapY, color, 1.5);
+                }
             } else { 
                 drawLine(pxImgX, pxImgY, lensX, lensY, color, 1.5, [5, 5]);
                 let extrapY = lensY + (lensY - pxImgY) * (endX - lensX) / (lensX - pxImgX);
@@ -701,14 +721,14 @@ function drawObject(obj, nameA, nameB, color, isReal) {
                 let minX = state.obj.isInfObject ? -Infinity : state.obj.x;
                 state.l1.x = Math.max(minX, Math.min(cmX, maxX)); 
             } 
-            else if (draggedElement === 'l1_F') { state.l1.f = snap(state.l1.x - cmX); } 
-            else if (draggedElement === 'l1_Fp') { state.l1.f = snap(cmX - state.l1.x); } 
+            else if (draggedElement === 'l1_F') { state.l1.f = safeFocal(snap(state.l1.x - cmX), state.l1.f); } 
+            else if (draggedElement === 'l1_Fp') { state.l1.f = safeFocal(snap(cmX - state.l1.x), state.l1.f); } 
             else if (draggedElement === 'l1_edge') { state.l1.r = Math.max(0.5, snap(Math.abs(cmY_raw))); } 
             else if (draggedElement === 'l2') { 
                 state.l2.x = Math.max(cmX, state.l1.x); 
             } 
-            else if (draggedElement === 'l2_F') { state.l2.f = snap(state.l2.x - cmX); } 
-            else if (draggedElement === 'l2_Fp') { state.l2.f = snap(cmX - state.l2.x); } 
+            else if (draggedElement === 'l2_F') { state.l2.f = safeFocal(snap(state.l2.x - cmX), state.l2.f); } 
+            else if (draggedElement === 'l2_Fp') { state.l2.f = safeFocal(snap(cmX - state.l2.x), state.l2.f); } 
             else if (draggedElement === 'l2_edge') { state.l2.r = Math.max(0.5, snap(Math.abs(cmY_raw))); }
             
             updateInputsFromState();

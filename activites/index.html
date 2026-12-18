@@ -9,10 +9,13 @@
     <link rel="canonical" href="https://phyweb.fr/activites/">
     <link rel="icon" href="../assets/favicons/phyweb.ico">
     <script>
+      var fallbackHash = '';
       try {
         sessionStorage.setItem('phyweb:open-activities', '1');
-      } catch (_) {}
-      window.location.replace('../' + window.location.search);
+      } catch (_) {
+        fallbackHash = '#activites';
+      }
+      window.location.replace('../' + window.location.search + fallbackHash);
     </script>
   </head>
   <body>

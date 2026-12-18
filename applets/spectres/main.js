@@ -548,8 +548,9 @@ export function render() {
                 if (line.lambda < geom.minNm || line.lambda > geom.maxNm) return;
                 const lx = geom.nmToX(line.lambda);
 
-                const isHovered = (hoveredLine && hoveredLine.trackIndex === track.index && hoveredLine.lineIndex === lIdx) ||
-                                  (draggedLine && draggedLine.trackIndex === track.index && draggedLine.lineIndex === lIdx);
+                const isHovered = !isExportingHD && (
+                                  (hoveredLine && hoveredLine.trackIndex === track.index && hoveredLine.lineIndex === lIdx) ||
+                                  (draggedLine && draggedLine.trackIndex === track.index && draggedLine.lineIndex === lIdx));
 
                 if (isHovered) {
                     ctx.save();
@@ -846,7 +847,7 @@ export function buildTracksUI() {
                     <span class="is-size-7 has-text-grey" style="margin-left: 3px; margin-right: 10px; flex-shrink: 0;">nm</span>
                     <input class="input is-small line-width" data-track="${idx}" data-line="${lIdx}" type="number" step="0.5" min="0.2" max="120" value="${line.w}" style="width: 52px; text-align: center; flex-shrink: 0;" title="Largeur Δλ (nm)">
                     <span class="is-size-7 has-text-grey" style="margin-left: 3px; margin-right: 10px; flex-shrink: 0;" title="Largeur de la raie ou bande">Δλ</span>
-                    <input class="input is-small line-label" data-track="${idx}" data-line="${lIdx}" type="text" placeholder="Label" value="${line.label || ''}" style="flex: 1; min-width: 45px; margin-right: 8px;" title="Étiquette optionnelle (ex: Hα, D)">
+                    <input class="input is-small line-label" data-track="${idx}" data-line="${lIdx}" type="text" placeholder="Label" value="${String(line.label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}" style="flex: 1; min-width: 45px; margin-right: 8px;" title="Étiquette optionnelle (ex: Hα, D)">
                     <button class="button is-small is-danger is-light px-2 remove-line" data-track="${idx}" data-line="${lIdx}" style="flex-shrink: 0; margin-left: auto;" title="Supprimer">
                         <span class="icon is-small"><i class="fas fa-times"></i></span>
                     </button>
@@ -923,7 +924,7 @@ export function buildTracksUI() {
         <div style="${track.active ? '' : 'opacity: 0.55;'}">
             <div class="control-row">
                 <label class="label" style="width: 52px;">Titre</label>
-                <input class="input is-small track-name" data-track="${idx}" type="text" value="${track.name}" style="flex: 1;">
+                <input class="input is-small track-name" data-track="${idx}" type="text" value="${String(track.name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}" style="flex: 1;">
                 <button class="button is-small is-white px-2 ml-1 toggle-track-name" data-track="${idx}" title="Afficher/Masquer le titre à gauche du spectre">
                     <span class="icon is-small"><i class="fas ${track.showName ? 'fa-eye' : 'fa-eye-slash has-text-grey-light'}"></i></span>
                 </button>

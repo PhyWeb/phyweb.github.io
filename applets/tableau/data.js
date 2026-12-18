@@ -62,7 +62,7 @@ const elementsData = [
         id: "F",  nom: "FLUOR", masse: "19,0", famille: "7", pos: 14,
         formule: "F<sub>2</sub>", ion: "F<sup>-</sup>",
         composes: "NaF&nbsp;&nbsp;&nbsp;&nbsp;HF", 
-        propPhy: "* Gaz jaune moins dense que l'air", 
+        propPhy: "* Gaz jaune plus dense que l'air", 
         propChi: "* Réagit avec le dihydrogène<br/>* Réagit avec tous les métaux sauf l'or et le platine" 
     },
     { 

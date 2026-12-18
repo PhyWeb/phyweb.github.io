@@ -1210,6 +1210,10 @@ $("#download-file-button").addEventListener('click', () => {
   let filename = $("#file-name-input").value || 'enregistrement';
   
   const active = getActiveData();
+  if (!active || !active.saveData) {
+    showToast("Aucune donnée audio à sauvegarder.", "is-warning");
+    return;
+  }
   const saveData = active.saveData;
   const effectiveSampleRate = active.effectiveSampleRate;
 
@@ -1239,6 +1243,10 @@ $("#download-file-button").addEventListener('click', () => {
   if ($("#pw-button").classList.contains("is-link")) format = 'pw';
   if ($("#rw3-button").classList.contains("is-link")) format = 'rw3';
   const series = prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format);
+  if (!series || !series[0] || !series[0].data || series[0].data.length === 0) {
+    showToast("Aucune donnée audio dans la plage sélectionnée.", "is-warning");
+    return;
+  }
 
   // Lancer le téléchargement pour PW, CSV ou RW3
   let file;
@@ -1281,14 +1289,20 @@ const stgRangeCtrl = createRangeModalController({
 // confirm-send-to-grapher-button listener
 $('#confirm-send-to-grapher-button').addEventListener('click', async () => {
   const active = getActiveData();
+  if (!active || !active.saveData) {
+    showToast("Aucune donnée audio à envoyer.", "is-warning");
+    return;
+  }
   const saveData = active.saveData;
   const effectiveSampleRate = active.effectiveSampleRate;
 
   const { startTime, endTime } = stgRangeCtrl.getSelectedRange(active);
   
-  // ... Gardez tout le reste de la fonction intact ...
-  
   const series = prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, 'pw');
+  if (!series || !series[0] || !series[0].data || series[0].data.length === 0) {
+    showToast("Aucune donnée audio dans la plage sélectionnée.", "is-warning");
+    return;
+  }
   const pw = exportToPW(series, {rowMustBeComplete : false}, "Audio", "// Enregistrement PhyWeb Audio");
 
   try {

@@ -184,6 +184,11 @@
     let draggedSpot = null;
     let hoveredSpot = null;
     let isExportingEmptyGrid = false;
+    let isExportingHD = false;
+
+    function escapeAttr(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
 
     const LANE_SPACING = 80;
     const PLATE_PADDING_X = 60;
@@ -314,7 +319,7 @@
                         <div class="control-row mb-0">
                             <label class="label" style="width:50px;">Nom</label>
                             <div class="control is-expanded">
-                                <input class="input is-small lane-name" data-lane="${idx}" style="width: 100%;" type="text" value="${lane.name}">
+                                <input class="input is-small lane-name" data-lane="${idx}" style="width: 100%;" type="text" value="${escapeAttr(lane.name)}">
                             </div>
                             <button class="button is-small is-white px-2 ml-1 toggle-name" data-lane="${idx}" title="Afficher/Masquer le nom sur la plaque">
                                 <span class="icon is-small"><i class="fas ${lane.showName ? 'fa-eye' : 'fa-eye-slash has-text-grey-light'}"></i></span>
@@ -337,13 +342,19 @@
         const spotIdx = target.dataset.spot;
 
         if (target.classList.contains('spot-rf')) {
-            state.lanes[laneIdx].spots[spotIdx].rf = parseFloat(target.value) || 0;
+            const parsedRf = parseFloat(target.value);
+            if (!isNaN(parsedRf)) {
+                state.lanes[laneIdx].spots[spotIdx].rf = Math.max(0, Math.min(1, parsedRf));
+            }
             render();
         } else if (target.classList.contains('spot-color')) {
             state.lanes[laneIdx].spots[spotIdx].color = target.value;
             render();
         } else if (target.classList.contains('spot-size')) {
-            state.lanes[laneIdx].spots[spotIdx].size = parseInt(target.value) || 6;
+            const parsedSize = parseInt(target.value, 10);
+            if (!isNaN(parsedSize)) {
+                state.lanes[laneIdx].spots[spotIdx].size = Math.max(2, Math.min(30, parsedSize));
+            }
             render();
         } else if (target.classList.contains('lane-name')) {
             state.lanes[laneIdx].name = target.value;
@@ -409,10 +420,10 @@
 
     solventHNumber.addEventListener('input', (e) => {
         let val = parseFloat(e.target.value);
-        if(!isNaN(val)) {
-            // Ne pas clamper pendant la saisie pour permettre d'effacer et retaper
-            state.solventH = val;
-            solventHRange.value = val;
+        if(!isNaN(val) && val >= 1) {
+            // Ne pas clamper à 50 pendant la saisie pour permettre d'effacer et retaper, mais interdire <= 0
+            state.solventH = Math.min(1000, val);
+            solventHRange.value = Math.max(50, state.solventH);
             updateCanvasDimensions();
             render();
         }
@@ -449,6 +460,7 @@
         prepareRender: () => { updateCanvasDimensions(); render(); },
         renderAfterEmpty: () => render(),
         setEmptyGrid: (v) => { isExportingEmptyGrid = v; },
+        setExportingHD: (v) => { isExportingHD = v; },
         downloadFilename: 'chromatogramme_HD.png',
         emptyDownloadFilename: 'plaque_vierge_HD.png',
         copySuccessMsg: 'Chromatogramme HD copié !',
@@ -596,10 +608,11 @@ function render() {
             lane.spots.forEach((spot, spotIdx) => {
                 const pxY = geom.baselineY - (spot.rf * state.solventH);
 
-                // Vérifier si la tache est actuellement glissée ou survolée
-                const isHighlighted = 
+                // Vérifier si la tache est actuellement glissée ou survolée (jamais lors d'un export HD)
+                const isHighlighted = !isExportingHD && (
                     (draggedSpot && draggedSpot.laneIndex === laneIdx && draggedSpot.spotIndex === spotIdx) ||
-                    (!draggedSpot && hoveredSpot && hoveredSpot.laneIndex === laneIdx && hoveredSpot.spotIndex === spotIdx);
+                    (!draggedSpot && hoveredSpot && hoveredSpot.laneIndex === laneIdx && hoveredSpot.spotIndex === spotIdx)
+                );
 
                 drawSpot(pxX, pxY, spot.color, spot.size, spot.shape, isHighlighted);
             });

@@ -105,9 +105,12 @@ export function createCanvasExporter({
 
   function copyEmptyGrid() {
     setEmptyGrid?.(true);
-    copyToClipboard(emptyCopySuccessMsg);
-    setEmptyGrid?.(false);
-    renderAfterEmpty?.();
+    try {
+      copyToClipboard(emptyCopySuccessMsg);
+    } finally {
+      setEmptyGrid?.(false);
+      renderAfterEmpty?.();
+    }
   }
 
   function downloadImage() {
@@ -116,9 +119,12 @@ export function createCanvasExporter({
 
   function downloadEmptyGrid() {
     setEmptyGrid?.(true);
-    downloadDataUrl(emptyDownloadFilename);
-    setEmptyGrid?.(false);
-    renderAfterEmpty?.();
+    try {
+      downloadDataUrl(emptyDownloadFilename);
+    } finally {
+      setEmptyGrid?.(false);
+      renderAfterEmpty?.();
+    }
   }
 
   return {

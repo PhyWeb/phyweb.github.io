@@ -258,6 +258,7 @@ $("#open-video").addEventListener("click", () => {
   }
   navManager.confirmAction(() => {
     common.modalManager.closeAllModals();
+    lastSavedHash = null;
     player.load("assets/" + selectedPath, $("#force-filesize-modal-input")?.checked ?? false);
   }, {
     title: "Charger la vidéo",
@@ -548,9 +549,10 @@ $("#origin-frame-input").addEventListener("keyup", (event)=> {
 	}
 });
 $("#origin-frame-input").addEventListener("change", (e)=> {
+  const maxFrames = measurement.series[0]?.length || 1;
   if(e.target.value < 1){e.target.value = 1;}
-  if(e.target.value > measurement.series[0].length){e.target.value = measurement.series[0].length;}
-  player.setOriginFrame(parseInt(e.target.value) - 1);
+  if(e.target.value > maxFrames){e.target.value = maxFrames;}
+  player.setOriginFrame(parseInt(e.target.value, 10) - 1);
 });
 
 $("#set-current-origin-frame-button")?.addEventListener("click", (e) => {

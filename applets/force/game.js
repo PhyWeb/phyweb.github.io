@@ -186,7 +186,7 @@ function buildBleuStep(item, isLast = false) {
                                 <select id="sel-prep-${cand.id}">
                                     <option value="">-- choisir --</option>
                                     ${item.candidates.map(c => `<option value="${c.prep || c.label}">${c.prep || ('de ' + c.label)}</option>`).join('')}
-                                    <option value="de ${item.receveur}">de ${item.receveur}</option>
+                                    <option value="${item.receveur.startsWith('le ') ? 'du ' + item.receveur.slice(3) : 'de ' + item.receveur}">${item.receveur.startsWith('le ') ? 'du ' + item.receveur.slice(3) : 'de ' + item.receveur}</option>
                                 </select>
                             </div>
                             <span><em>sur</em></span>
@@ -667,7 +667,7 @@ function buildOrangeStep(item, isLast = false) {
 
                 <!-- VOLET DROIT : TRACEUR DE VECTEURS SUR SCHÉMA -->
                 <div class="column is-6">
-                    <div class="box p-3 h-100 is-flex is-flex-direction-column align-items-center justify-content-center">
+                    <div class="box p-3 h-100 is-flex is-flex-direction-column is-align-items-center is-justify-content-center">
                         <div class="buttons is-centered mb-2" id="vector-tool-tabs">
                             ${item.forces.map(f => `
                                 <button type="button" class="button is-normal force-tab-btn" id="vtab-${f.id}"
@@ -1301,10 +1301,12 @@ function executeValidation() {
         if (currentPart !== 'rouge') {
             btnNext.style.display = 'inline-flex';
             if (step.requirePaperConfirm) {
-                btnNext.disabled = true;
+                const prevChk = document.getElementById('paper-confirm-chk');
+                const alreadyChecked = Boolean(prevChk && prevChk.checked);
+                btnNext.disabled = !alreadyChecked;
                 const confirmWrap = document.createElement('label');
                 confirmWrap.className = 'paper-confirm-wrap';
-                confirmWrap.innerHTML = `<input type="checkbox" id="paper-confirm-chk"> <span>J'ai bien recopié cette trace écrite sur ma fiche papier</span>`;
+                confirmWrap.innerHTML = `<input type="checkbox" id="paper-confirm-chk" ${alreadyChecked ? 'checked' : ''}> <span>J'ai bien recopié cette trace écrite sur ma fiche papier</span>`;
                 confirmWrap.querySelector('input').addEventListener('change', (e) => {
                     btnNext.disabled = !e.target.checked;
                 });

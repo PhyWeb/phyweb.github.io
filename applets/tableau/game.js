@@ -301,7 +301,7 @@ const STRUCTURE_TP = {
                     children.forEach(c => { c.draggable = false; c.classList.add('locked'); grp.appendChild(c); });
                     fz.appendChild(grp); window.foundFamilies.add(elementsData.find(e=>e.id===currentIds[0]).famille);
                     if(window.foundFamilies.size >= window.totalFamilies) return { success: true, msg: "Toutes les familles ont été trouvées ! Vous pouvez passer à la suite." };
-                    return { success: false, msg: `Excellente déduction ! Famille complète archivée. (${window.foundFamilies.size}/${window.totalFamilies})` };
+                    return { success: false, info: true, msg: `Excellente déduction ! Famille complète archivée. (${window.foundFamilies.size}/${window.totalFamilies})` };
                 }
                 testBox.style.borderColor = "#ffdd57"; setTimeout(() => { testBox.style.borderColor = "#ccc"; }, 2000);
                 return { success: false, msg: "C'est un bon début, mais la famille est incomplète. Cherchez les éléments manquants." };
@@ -635,7 +635,7 @@ const STRUCTURE_TP = {
                     check('conf-f', '1s22s22p5'); check('conf-cl', '1s22s22p63s23p5');
                     if (err === 0) {
                         ['conf-f','conf-cl'].forEach(id => document.getElementById(id).disabled = true);
-                        return { success: true, msg: "Bravo, vous êtes décidemment incollable. Vous pouvez passer au récapitulatif." };
+                        return { success: true, msg: "Bravo, vous êtes décidément incollable. Vous pouvez passer au récapitulatif." };
                     }
                     return { success: false, msg: "Revoyez la capacité maximale des sous-couches s et p." };
                 }
@@ -643,7 +643,7 @@ const STRUCTURE_TP = {
             {
                 type: "game", title: "Le critère de changement de ligne",
                 html: `<div class="box content consigne-box">
-                    <p>D'après <strong>les structures électroniques complétées dans le tableau ci-dessous</strong>, quel est le critère qui se dégage <strong>pour le changement de ligne dans ce tableau (c'est à dire ce qui déclenche l'ajout d'une ligne supplémentaire)</strong> ?</p>
+                    <p>D'après <strong>les structures électroniques complétées dans le tableau ci-dessous</strong>, quel est le critère qui se dégage <strong>pour le changement de ligne dans ce tableau (c'est-à-dire ce qui déclenche l'ajout d'une ligne supplémentaire)</strong> ?</p>
                     <div class="control mt-4">
                         <label class="radio is-block mb-2"><input type="radio" name="q_periode" value="hasard" class="mr-2"> Il n'y a pas de raisons, c'est comme ça !</label>
                         <label class="radio is-block mb-2"><input type="radio" name="q_periode" value="couche" class="mr-2"> Le début du remplissage d'une nouvelle couche électronique principale (n=1, n=2, n=3...)</label>
@@ -688,7 +688,7 @@ const STRUCTURE_TP = {
                         document.querySelectorAll('input[name="q_col"]').forEach(i=>i.disabled=true); 
                         return { success: true, msg: "Oui, les éléments chimiques d'une même colonne sont effectivement caractérisés par le même nombre d'électrons périphériques (de valence)." }; 
                     }
-                    return { success: false, msg: "Encore et toujours : OBSERVEZ et REFLECHISSEZ. Comparez les électrons de la dernière couche pour la colonne H-Li-Na, ou F-Cl."};
+                    return { success: false, msg: "Encore et toujours : OBSERVEZ et RÉFLÉCHISSEZ. Comparez les électrons de la dernière couche pour la colonne H-Li-Na, ou F-Cl."};
                 }
             },
             {
@@ -1137,7 +1137,9 @@ function executeValidation() {
     
     // Notification de validation
     msgBox.innerHTML = res.msg; 
-    msgBox.className = res.success ? "notification is-success is-light py-2 px-4 m-0" : "notification is-danger is-light py-2 px-4 m-0";
+    msgBox.className = res.success
+        ? "notification is-success is-light py-2 px-4 m-0"
+        : (res.info ? "notification is-info is-light py-2 px-4 m-0" : "notification is-danger is-light py-2 px-4 m-0");
     
     // Animation de feedback
     msgBox.classList.remove('feedback-anim');
