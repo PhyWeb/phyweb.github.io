@@ -3,6 +3,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import Data from '../../grapher/modules/data.js';
 import UIManager from '../../grapher/modules/ui.js';
+import { syncModelsForAngleUnit } from '../../grapher/modules/ui/calculationUI.js';
 import SymbolValidator from '../../grapher/modules/symbolValidator.js';
 
 function createClassList(initial = []) {
@@ -348,5 +349,50 @@ describe('UIManager - Gestion de session, paramètres et sauvegarde (tests de ca
     emptyPasteBtn.click();
 
     assert.deepEqual(clicks, ['new', 'open', 'paste']);
+  });
+
+  it('syncModelsForAngleUnit recompile les modèles personnalisés et n\'affiche un toast que pour les modèles trigonométriques', () => {
+    const toasts = [];
+    const prevToastContainer = global.__getElementByIdOverride;
+    const prevCreateElement = global.document.createElement;
+    const prevSetTimeout = global.setTimeout;
+    global.setTimeout = () => 0;
+    global.document.createElement = (tag) => {
+      const el = createEl(tag);
+      el.remove = () => {};
+      Object.defineProperty(el, 'textContent', {
+        set(val) { toasts.push(val); this._textContent = val; },
+        get() { return this._textContent || ''; }
+      });
+      return el;
+    };
+    const fakeContainer = createEl('div');
+    global.__getElementByIdOverride = (id) => id === 'toast-container' ? fakeContainer : createEl();
+
+    try {
+      let recompiled = 0;
+      const linearModel = { type: 'linear' };
+      const customLinear = { type: 'custom', customExpression: 'a * x + b', compileCustomExpression: () => { recompiled++; } };
+      syncModelsForAngleUnit([linearModel, customLinear]);
+      assert.equal(recompiled, 1);
+      assert.equal(toasts.length, 0);
+
+      const customTrig = { type: 'custom', customExpression: 'a * sin(x)', compileCustomExpression: () => { recompiled++; } };
+      syncModelsForAngleUnit([customTrig]);
+      assert.equal(recompiled, 2);
+      assert.ok(toasts.some(t => /Recalculer les modèles/.test(t)));
+
+      toasts.length = 0;
+      syncModelsForAngleUnit([{ type: 'sin' }]);
+      assert.ok(toasts.some(t => /radians/.test(t)));
+
+      toasts.length = 0;
+      syncModelsForAngleUnit([customTrig, { type: 'dampedcos' }]);
+      assert.ok(toasts.some(t => /Recalculer les modèles/.test(t) && /radians/.test(t)));
+    } finally {
+      global.__getElementByIdOverride = prevToastContainer;
+      global.document.createElement = prevCreateElement;
+      global.setTimeout = prevSetTimeout;
+    }
   });
 });

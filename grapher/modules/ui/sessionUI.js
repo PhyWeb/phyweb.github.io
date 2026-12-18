@@ -1,5 +1,6 @@
 import { alertModal, showToast, NavigationManager, FileDropManager, isTypingElement, escapeHtml } from '../../../common/common.js';
 import { DEFAULT_SETTINGS, saveSettings, clearSavedSettings } from '../settingsManager.js';
+import { syncModelsForAngleUnit } from './calculationUI.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -690,13 +691,7 @@ export default class SessionUI {
       if (this.ui.data?.settings) {
         this.ui.data.settings.angleUnit = nextAngleUnit;
       }
-      if (Array.isArray(this.ui.data?.models)) {
-        this.ui.data.models.forEach(m => {
-          if (m?.type === 'custom' && typeof m.compileCustomExpression === 'function') {
-            m.compileCustomExpression();
-          }
-        });
-      }
+      syncModelsForAngleUnit(this.ui.data?.models);
       calcSettingsChanged = true;
       angleUnitChanged = true;
     }

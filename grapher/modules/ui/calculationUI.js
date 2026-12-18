@@ -5,6 +5,55 @@ import { FUNCTION_ALIASES, normalizeFunctionAliases } from '../calculation/expre
 
 const $ = (selector) => document.querySelector(selector);
 
+const PREDEFINED_TRIG_MODEL_TYPES = new Set(['sin', 'cos', 'dampedsin', 'dampedcos']);
+const CUSTOM_TRIG_FN_REGEX = /\b(sin|cos|tan|asin|acos|atan)\s*\(/i;
+
+/**
+ * Recompile les modèles personnalisés suite à un changement d'unité angulaire (rad/deg)
+ * et informe l'utilisateur via un toast si des modèles trigonométriques sont présents.
+ * @param {Array<object>} models
+ */
+export function syncModelsForAngleUnit(models) {
+  if (!Array.isArray(models) || models.length === 0) return;
+
+  let hasTrigCustomModel = false;
+  let hasPredefinedTrigModel = false;
+
+  models.forEach(m => {
+    if (!m) return;
+    if (m.type === 'custom') {
+      if (typeof m.compileCustomExpression === 'function') {
+        m.compileCustomExpression();
+      }
+      if (typeof m.customExpression === 'string' && CUSTOM_TRIG_FN_REGEX.test(m.customExpression)) {
+        hasTrigCustomModel = true;
+      }
+    } else if (PREDEFINED_TRIG_MODEL_TYPES.has(m.type)) {
+      hasPredefinedTrigModel = true;
+    }
+  });
+
+  if (hasTrigCustomModel && hasPredefinedTrigModel) {
+    showToast(
+      "Unité d'angle modifiée : cliquez sur « Recalculer les modèles » pour mettre à jour les modèles personnalisés. Les modèles prédéfinis (Sinus, Cosinus, amortis) restent en radians.",
+      'is-info',
+      6000
+    );
+  } else if (hasTrigCustomModel) {
+    showToast(
+      "Unité d'angle modifiée : cliquez sur « Recalculer les modèles » pour mettre à jour les modèles personnalisés trigonométriques.",
+      'is-info',
+      6000
+    );
+  } else if (hasPredefinedTrigModel) {
+    showToast(
+      "Unité d'angle modifiée : les modèles prédéfinis (Sinus, Cosinus, amortis) restent en radians.",
+      'is-info',
+      5000
+    );
+  }
+}
+
 const FUNCTION_CATEGORIES = [
   {
     title: 'Usuelles & Puissances',
@@ -716,13 +765,7 @@ export default class CalculationUI {
           if (this.ui.data?.settings) {
             this.ui.data.settings.angleUnit = nextUnit;
           }
-          if (Array.isArray(this.ui.data?.models)) {
-            this.ui.data.models.forEach(m => {
-              if (m?.type === 'custom' && typeof m.compileCustomExpression === 'function') {
-                m.compileCustomExpression();
-              }
-            });
-          }
+          syncModelsForAngleUnit(this.ui.data?.models);
           this.updateAngleUnitUI();
           if (this.ui.app && typeof this.ui.app.applyCalculation === 'function') {
             this.ui.app.applyCalculation(this.ui.editor.getValue());
