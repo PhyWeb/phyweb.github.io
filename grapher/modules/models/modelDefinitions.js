@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../common/common.js';
 import { CUSTOM_MODEL_TYPE, formatCustomEquationHTML } from './customModel.js';
 
 export const DEFAULT_MODEL_RESOLUTION = 400; // Nombre de points pour le tracé du modèle
@@ -104,7 +105,13 @@ export function getModelEquationString(type, xTitle, yTitle, parameters, customE
     return formatCustomEquationHTML(yTitle, customExpression);
   }
   const entry = MODEL_REGISTRY[type];
-  return entry ? entry.equation(xTitle, yTitle, parameters) : "Modèle non défini";
+  if (!entry) return "Modèle non défini";
+  const safeX = escapeHtml(xTitle ?? '');
+  const safeY = escapeHtml(yTitle ?? '');
+  const safeParams = Array.isArray(parameters)
+    ? parameters.map(p => ({ ...p, name: escapeHtml(p?.name ?? '') }))
+    : [];
+  return entry.equation(safeX, safeY, safeParams);
 }
 
 export function getModelFunction(type) {

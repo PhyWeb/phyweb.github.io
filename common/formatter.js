@@ -65,11 +65,26 @@ export function formatNumber(value, significantDigits = 4, options = {}) {
   if (typeof value !== 'number' || isNaN(value)) {
     return String(value);
   }
+  if (!Number.isFinite(value)) {
+    return value > 0 ? 'Infinity' : '-Infinity';
+  }
 
   // toPrecision() ne supporte pas les valeurs <= 0.
   if (significantDigits <= 0) {
     return value.toString().replace('.', ',');
   }
+
+  const formatScientific = (num) => {
+    const exponentialStr = num.toExponential(significantDigits - 1);
+    const [mantissa, exponentStr] = exponentialStr.split('e');
+    const formattedMantissa = mantissa.replace('.', ',');
+    const exponent = parseInt(exponentStr, 10);
+    if (html) {
+      return `${formattedMantissa}·10<sup>${exponent}</sup>`;
+    }
+    const superscriptExponent = toSuperscript(exponent);
+    return `${formattedMantissa}·10${superscriptExponent}`;
+  };
 
   // Seuils pour décider quand utiliser la notation scientifique.
   const lowerThreshold = 1e-4;
@@ -79,43 +94,36 @@ export function formatNumber(value, significantDigits = 4, options = {}) {
 
   // Utiliser la notation scientifique pour les nombres très grands ou très petits (sauf zéro).
   if (useScientificNotation && value !== 0 && (absValue < lowerThreshold || absValue >= upperThreshold)) {
-    // toExponential donne la notation 'e' avec un chiffre avant la virgule.
-    // Le nombre de chiffres après la virgule est significantDigits - 1.
-    const exponentialStr = value.toExponential(significantDigits - 1);
-    const [mantissa, exponentStr] = exponentialStr.split('e');
-
-    // Formate la mantisse avec une virgule.
-    const formattedMantissa = mantissa.replace('.', ',');
-
-    // Formate l'exposant
-    const exponent = parseInt(exponentStr, 10);
-
-    if (html) {
-      return `${formattedMantissa}·10<sup>${exponent}</sup>`;
-    }
-
-    // Formate l'exposant avec des caractères en exposant.
-    const superscriptExponent = toSuperscript(exponent);
-
-    return `${formattedMantissa}·10${superscriptExponent}`;
+    return formatScientific(value);
   }
 
   // Pour les nombres dans la plage "normale", on utilise la logique pour préserver les zéros de fin.
   let formattedValue = value.toPrecision(significantDigits);
 
-  // Si toPrecision retourne une notation scientifique (pour les petits nombres),
-  // on la déplie manuellement pour garder les zéros.
+  // Si toPrecision retourne une notation scientifique (ex: arrondi franchissant 10^significantDigits ou petits nombres)
   if (formattedValue.includes('e')) {
+    if (useScientificNotation) {
+      return formatScientific(value);
+    }
+
     const [mantissa, exponentStr] = formattedValue.split('e');
     const exponent = parseInt(exponentStr, 10);
+    const isNegative = mantissa.startsWith('-');
+    const absMantissa = isNegative ? mantissa.substring(1) : mantissa;
+    const digits = absMantissa.replace('.', '');
 
     if (exponent < 0) {
       // Déplie les petits nombres pour préserver les zéros (ex: 1.20e-5 -> 0.0000120)
-      const isNegative = mantissa.startsWith('-');
-      const absMantissa = isNegative ? mantissa.substring(1) : mantissa;
-      const digits = absMantissa.replace('.', '');
       const zeros = '0'.repeat(Math.abs(exponent) - 1);
       formattedValue = (isNegative ? '-' : '') + '0.' + zeros + digits;
+    } else {
+      // Déplie les grands nombres lorsque la notation scientifique est désactivée (ex: 1.235e+5 -> 123500)
+      const intLen = exponent + 1;
+      if (digits.length <= intLen) {
+        formattedValue = (isNegative ? '-' : '') + digits.padEnd(intLen, '0');
+      } else {
+        formattedValue = (isNegative ? '-' : '') + digits.slice(0, intLen) + '.' + digits.slice(intLen);
+      }
     }
   }
 

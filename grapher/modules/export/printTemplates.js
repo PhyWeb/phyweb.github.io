@@ -3,6 +3,7 @@ import { escapeHtml } from '../../../common/common.js';
 
 export const MAX_PRINT_TABLE_POINTS = 500;
 
+import { getModelEquationString } from '../models/modelDefinitions.js';
 export const escapeHTML = escapeHtml;
 
 /**
@@ -251,7 +252,9 @@ export function buildPrintHTML({
       const { title: yDisplay } = getExportCurveLabel(yRawTitle, model.y?.unit || '');
       const safeColor = escapeHTML(model.color || '#3273dc');
       const modelName = typeof model.getModelName === 'function' ? escapeHTML(model.getModelName()) : escapeHTML(model.type || '');
-      const equationHtml = typeof model.getEquationString === 'function' ? model.getEquationString() : '';
+      const equationHtml = (model.type && model.type !== 'custom')
+        ? getModelEquationString(model.type, xDisplay, yDisplay, model.parameters, model.customExpression)
+        : (typeof model.getEquationString === 'function' ? model.getEquationString() : '');
 
       html += `<div class="model-card" style="border-left-color: ${safeColor};">`;
       html += `<div class="model-card-header"><span class="model-card-title">${escapeHTML(yDisplay)} = f(${escapeHTML(xDisplay)})</span><span class="model-card-type">${modelName}</span></div>`;

@@ -1,4 +1,5 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
+import { escapeHtml } from '../../../common/common.js';
 import {
   computeAxisExponent,
   formatUnitWithExponent,
@@ -499,7 +500,7 @@ export function buildChartOptions(grapher) {
             if (!chart.renderer?.forExport) {
               const unitLabel = document.getElementById('xaxis-unit-label');
               if (unitLabel) {
-                unitLabel.innerHTML = unitText ? `(${unitText})` : '';
+                unitLabel.innerHTML = unitText ? `(${escapeHtml(unitText)})` : '';
               }
             }
 
@@ -522,9 +523,13 @@ export function buildChartOptions(grapher) {
 
           Highcharts.addEvent(chart, 'redraw', drawArrows);
           Highcharts.addEvent(chart, 'redraw', () => grapher.drawAnnotations(chart));
-          Highcharts.addEvent(chart, 'redraw', () => grapher.uiManager?.updateModelToolVisibility());
           Highcharts.addEvent(chart, 'redraw', () => {
-            if (grapher.crosshairMode === 'edit-bounds' && grapher.editingModel) {
+            if (!chart.renderer?.forExport) {
+              grapher.uiManager?.updateModelToolVisibility();
+            }
+          });
+          Highcharts.addEvent(chart, 'redraw', () => {
+            if (!chart.renderer?.forExport && grapher.crosshairMode === 'edit-bounds' && grapher.editingModel) {
               grapher.updateModelBoundsVisuals();
             }
           });
@@ -534,7 +539,7 @@ export function buildChartOptions(grapher) {
             }
           });
           Highcharts.addEvent(chart, 'redraw', () => {
-            if (grapher.orthonormal && !grapher._applyingOrthonormal) {
+            if (!chart.renderer?.forExport && grapher.orthonormal && !grapher._applyingOrthonormal) {
               grapher.applyOrthonormalBounds(true);
             }
           });
@@ -574,10 +579,10 @@ export function buildChartOptions(grapher) {
         const labelText = formatAxisLabelWithUnit(this.name, this.userOptions.unit || '', yExponent);
 
         if (this.chart.renderer && this.chart.renderer.forExport) {
-          return labelText;
+          return escapeHtml(labelText);
         }
 
-        return `<span style="position: relative; top: -2px;">${labelText}</span>`;
+        return `<span style="position: relative; top: -2px;">${escapeHtml(labelText)}</span>`;
       },
       layout: 'horizontal',
       align: 'left',
@@ -971,7 +976,12 @@ export function attachChartInteractionListeners(grapher) {
       const dataSeries = grapher.chart.series.filter(s => !s.options.id?.startsWith('model-'));
       const point = grapher.chart.pointer.findNearestKDPoint(dataSeries, true, grapher.mouseDownInfo);
       if (point) {
-        grapher.mouseDownInfo.snappedPoint = { x: point.x, y: point.y, unit: point.series?.userOptions?.unit || '' };
+        grapher.mouseDownInfo.snappedPoint = {
+          x: point.x,
+          y: point.y,
+          unit: point.series?.userOptions?.unit || '',
+          seriesName: point.series?.name || ''
+        };
       }
     } else if (grapher.crosshairMode === 'model') {
       const point = grapher._findNearestModelPoint(grapher.mouseDownInfo);

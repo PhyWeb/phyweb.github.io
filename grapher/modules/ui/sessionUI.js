@@ -1,4 +1,4 @@
-import { alertModal, showToast, NavigationManager, FileDropManager, isTypingElement } from '../../../common/common.js';
+import { alertModal, showToast, NavigationManager, FileDropManager, isTypingElement, escapeHtml } from '../../../common/common.js';
 import { DEFAULT_SETTINGS, saveSettings, clearSavedSettings } from '../settingsManager.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -290,7 +290,7 @@ export default class SessionUI {
         alertModal({
           type: 'warning',
           title: 'Erreur de chargement',
-          body: error.message,
+          body: escapeHtml(error?.message || 'Erreur inconnue.'),
           confirm: 'OK'
         });
       } finally {

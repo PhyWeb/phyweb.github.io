@@ -1,5 +1,5 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
-import { showToast } from '../../../common/common.js';
+import { showToast, escapeHtml } from '../../../common/common.js';
 import { getContrastingTextColor, populateColorSelect } from './colorPicker.js';
 import { parseCustomModelExpression, formatCustomEquationHTML } from '../models/customModel.js';
 import { replaceVariablesInExpression } from '../io/formulaUtils.js';
@@ -98,7 +98,7 @@ export default class ModelUI {
       const displayValue = formatNumber(param.value, significantDigits, { html: true });
       const unit = formatUnit(param.unit || this.ui.data?.parameters?.[param.name]?.unit || '');
       const unitText = unit ? ` ${unit}` : '';
-      li.innerHTML = `${param.name} = ${displayValue}${unitText}`;
+      li.innerHTML = `${escapeHtml(param.name)} = ${displayValue}${escapeHtml(unitText)}`;
       ul.appendChild(li);
     });
     const icon = panel.querySelector('.fa-eye, .fa-eye-slash');
@@ -536,7 +536,7 @@ export default class ModelUI {
         <div class="field-body">
           <div class="field">
             <div class="control">
-              <input class="input" type="text" value="${param.name}" data-old-name="${param.name}" />
+              <input class="input" type="text" value="${escapeHtml(param.name)}" data-old-name="${escapeHtml(param.name)}" />
             </div>
           </div>
           <div class="field-label is-normal has-text-right is-flex-grow-0" style="margin-right: 0.75rem;">
@@ -544,7 +544,7 @@ export default class ModelUI {
           </div>
           <div class="field">
             <div class="control">
-              <input class="input" type="text" placeholder="Ex: m/s" value="${currentUnit}" data-unit-for="${param.name}" />
+              <input class="input" type="text" placeholder="Ex: m/s" value="${escapeHtml(currentUnit)}" data-unit-for="${escapeHtml(param.name)}" />
             </div>
           </div>
           <div class="field-label is-normal has-text-right is-flex-grow-0" style="margin-right: 0.75rem;">
@@ -1286,7 +1286,7 @@ export default class ModelUI {
       titleEl.textContent = modelTitleText;
       titleEl.title = modelTitleText;
     }
-    panelClone.querySelector('.model-name').innerHTML = `<strong>${model.getModelName()}</strong>`;
+    panelClone.querySelector('.model-name').innerHTML = `<strong>${escapeHtml(model.getModelName())}</strong>`;
     panelClone.querySelector('.model-equation').innerHTML = model.getEquationString();
 
     // Remplir la liste des paramètres
@@ -1297,7 +1297,7 @@ export default class ModelUI {
       const li = document.createElement('li');
       const unit = formatUnit(param.unit || this.ui.data?.parameters?.[param.name]?.unit || '');
       const unitText = unit ? ` ${unit}` : '';
-      li.innerHTML = `${param.name} = ${formatNumber(param.value, significantDigits, { html: true })}${unitText}`;
+      li.innerHTML = `${escapeHtml(param.name)} = ${formatNumber(param.value, significantDigits, { html: true })}${escapeHtml(unitText)}`;
       parametersList.appendChild(li);
     });
 

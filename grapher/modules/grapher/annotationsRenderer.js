@@ -1,4 +1,5 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
+import { escapeHtml } from '../../../common/common.js';
 import { normalizeTextAnnotationStyle } from './annotationInteractionUI.js';
 
 const SELECTED_STROKE_COLOR = '#3273dc';
@@ -117,6 +118,14 @@ export default class AnnotationsRenderer {
       e.stopPropagation();
       e.preventDefault();
 
+      if (part === 'box' && e.detail === 2) {
+        const chart = g.chart;
+        const px = chart?.xAxis?.[0]?.toPixels?.(annotation.x);
+        const py = chart?.yAxis?.[0]?.toPixels?.(annotation.y);
+        g.openTextAnnotationEditor({ annotation, pixelX: px, pixelY: py });
+        return;
+      }
+
       const chart = g.chart;
       const pos = chart?.pointer?.getChartPosition?.();
       if (!pos || !chart?.xAxis?.[0] || !chart?.yAxis?.[0]) return;
@@ -185,18 +194,6 @@ export default class AnnotationsRenderer {
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
     });
-
-    if (part === 'box') {
-      domEl.addEventListener('dblclick', (e) => {
-        if (g.crosshairMode !== null && g.crosshairMode !== 'text') return;
-        e.stopPropagation();
-        e.preventDefault();
-        const chart = g.chart;
-        const px = chart?.xAxis?.[0]?.toPixels?.(annotation.x);
-        const py = chart?.yAxis?.[0]?.toPixels?.(annotation.y);
-        g.openTextAnnotationEditor({ annotation, pixelX: px, pixelY: py });
-      });
-    }
   }
 
   /**
@@ -553,7 +550,8 @@ export default class AnnotationsRenderer {
         const firstYSeries = chart.series.find(s => s.visible && s.yAxis?.index === 0);
         const exportLabels = targetChart.renderer?.forExport ? targetChart.options?.chart?.exportCurveLabels : null;
         const xOverride = exportLabels && g.currentXCurve ? exportLabels[g.currentXCurve] : null;
-        const yOverride = exportLabels && firstYSeries?.name ? exportLabels[firstYSeries.name] : null;
+        const segSeriesName = annotation.seriesName || null;
+        const yOverride = exportLabels && segSeriesName ? exportLabels[segSeriesName] : null;
 
         const resolvedXUnit = formatUnit((xOverride && typeof xOverride.unit === 'string') ? xOverride.unit : (xCurveObj?.unit || ''));
         const xUnit = resolvedXUnit ? ` ${resolvedXUnit}` : '';
@@ -804,15 +802,15 @@ export default class AnnotationsRenderer {
             const eqSub = isExport
               ? '<tspan style="font-size: 0.72em; baseline-shift: sub;">eq</tspan>'
               : '<sub>eq</sub>';
-            const xBaseName = (xOverride && xOverride.title) ? xOverride.title : (xKey || 'V');
-            const yBaseName = (yOverride && yOverride.title) ? yOverride.title : (yKey || 'pH');
+            const xBaseName = escapeHtml((xOverride && xOverride.title) ? xOverride.title : (xKey || 'V'));
+            const yBaseName = escapeHtml((yOverride && yOverride.title) ? yOverride.title : (yKey || 'pH'));
             const xLabelName = xBaseName + eqSub;
             const yLabelName = yBaseName + eqSub;
 
-            const resolvedXUnit = formatUnit((xOverride && typeof xOverride.unit === 'string') ? xOverride.unit : (xCurveObj?.unit || ''));
-            const resolvedYUnit = formatUnit((yOverride && typeof yOverride.unit === 'string')
+            const resolvedXUnit = escapeHtml(formatUnit((xOverride && typeof xOverride.unit === 'string') ? xOverride.unit : (xCurveObj?.unit || '')));
+            const resolvedYUnit = escapeHtml(formatUnit((yOverride && typeof yOverride.unit === 'string')
               ? yOverride.unit
-              : (yCurveObj?.unit || series?.userOptions?.unit || ''));
+              : (yCurveObj?.unit || series?.userOptions?.unit || '')));
             const xUnit = resolvedXUnit ? ` ${resolvedXUnit}` : '';
             const yUnit = resolvedYUnit ? ` ${resolvedYUnit}` : '';
 

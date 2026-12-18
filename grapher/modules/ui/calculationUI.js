@@ -1,5 +1,5 @@
 import { formatNumber, formatUnit } from '../../../common/formatter.js';
-import { showToast } from '../../../common/common.js';
+import { showToast, escapeHtml } from '../../../common/common.js';
 import { stripInlineComment } from '../calculation.js';
 import { FUNCTION_ALIASES, normalizeFunctionAliases } from '../calculation/expressionPreprocessor.js';
 
@@ -136,7 +136,7 @@ export default class CalculationUI {
           const displayValue = formatNumber(param.value, significantDigits, { html: true });
           const plainValue = formatNumber(param.value, significantDigits);
 
-          a.innerHTML = `<span style="color: ${colors.parameter}; font-weight: bold;">${key}</span> = ${displayValue}<span style="color: #7a7a7a;">${unitText}</span>`;
+          a.innerHTML = `<span style="color: ${colors.parameter}; font-weight: bold;">${escapeHtml(key)}</span> = ${displayValue}<span style="color: #7a7a7a;">${escapeHtml(unitText)}</span>`;
           a.title = `${key} = ${plainValue}${unitText}`;
           a.dataset.value = key;
           li.appendChild(a);
@@ -150,7 +150,7 @@ export default class CalculationUI {
           const formattedUnit = formatUnit(curve.unit);
           const unitText = formattedUnit ? ` (${formattedUnit})` : '';
 
-          a.innerHTML = `<span style="color: ${colors.variable}; font-weight: bold;">${curve.title}</span><span style="color: #7a7a7a;">${unitText}</span>`;
+          a.innerHTML = `<span style="color: ${colors.variable}; font-weight: bold;">${escapeHtml(curve.title)}</span><span style="color: #7a7a7a;">${escapeHtml(unitText)}</span>`;
           a.title = `${curve.title}${unitText}`;
           a.dataset.value = curve.title; // On insère toujours juste le nom
           li.appendChild(a);

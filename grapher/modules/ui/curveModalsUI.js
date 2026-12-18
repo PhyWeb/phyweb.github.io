@@ -1,5 +1,5 @@
 import { formatUnit } from '../../../common/formatter.js';
-import { alertModal, showToast } from '../../../common/common.js';
+import { alertModal, showToast, escapeHtml } from '../../../common/common.js';
 import { populateColorSelect } from './colorPicker.js';
 import { buildSeriesMarkerOptions } from '../grapher/highchartsSetup.js';
 
@@ -946,9 +946,9 @@ export default class CurveModalsUI {
         const span = document.createElement("span");
         span.classList.add("ml-2", "curve-menu-label");
         if (formattedUnit) {
-          span.innerHTML = `${curve.title} <span class="has-text-grey is-size-7">(${formattedUnit})</span>`;
+          span.innerHTML = `${escapeHtml(curve.title)} <span class="has-text-grey is-size-7">(${escapeHtml(formattedUnit)})</span>`;
         } else {
-          span.innerHTML = curve.title;
+          span.textContent = curve.title;
         }
 
         const colorSwatch = document.createElement("span");
@@ -1038,7 +1038,7 @@ export default class CurveModalsUI {
 
       this.ui.data.curves.forEach(element => {
         let option = document.createElement("option");
-        option.innerHTML = element.title;
+        option.textContent = element.title;
 
         // Sélection de la grandeur X active
         if (element.title === this.ui.grapher.currentXCurve) {
