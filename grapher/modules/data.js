@@ -39,6 +39,7 @@ export default class Data {
 
     this.settings = {
       significantDigits: initialSettings?.significantDigits ?? 4,
+      angleUnit: initialSettings?.angleUnit === 'deg' ? 'deg' : 'rad',
     };
 
     this.lastSortVariable = null; // Dernière variable utilisée pour le tri
@@ -118,10 +119,20 @@ export default class Data {
     if (index !== -1) {
       const model = this.models[index];
 
+      // Interrompt immédiatement tout ajustement en cours pour éviter la résurrection des paramètres
+      if (typeof model.cancelFit === 'function') {
+        model.cancelFit();
+      } else if (model.activeWorker) {
+        try { model.activeWorker.terminate(); } catch (_) {}
+        model.activeWorker = null;
+      }
+
       // Supprime les paramètres du modèle de l'objet parameters
-      model.parameters.forEach(param => {
-        delete this.parameters[param.name];
-      });
+      if (Array.isArray(model.parameters)) {
+        model.parameters.forEach(param => {
+          delete this.parameters[param.name];
+        });
+      }
 
       this.models.splice(index, 1);
     }

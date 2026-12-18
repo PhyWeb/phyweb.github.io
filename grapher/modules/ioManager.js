@@ -329,7 +329,11 @@ export default class IOManager {
 
       // Synchroniser l'unité angulaire (TRIGO : rad / deg)
       if (this.app.calculation && parsed.angleUnit) {
-        this.app.calculation.angleUnit = parsed.angleUnit === 'deg' ? 'deg' : 'rad';
+        const nextAngleUnit = parsed.angleUnit === 'deg' ? 'deg' : 'rad';
+        this.app.calculation.angleUnit = nextAngleUnit;
+        if (this.app.data?.settings) {
+          this.app.data.settings.angleUnit = nextAngleUnit;
+        }
         this.app.uiManager?.calculationUI?.updateAngleUnitUI?.();
       }
 

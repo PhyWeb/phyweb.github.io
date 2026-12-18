@@ -137,7 +137,7 @@ export function preprocessSpecialCharacters(expression) {
 export function preprocessDecimalCommas(expression) {
   if (!expression || typeof expression !== 'string') return expression;
 
-  let expr = expression.replace(/;\s*/g, ', ');
+  const expr = expression;
 
   const multiArgFunctions = new Set([
     'pow', 'diff', 'integrate', 'smooth', 'atan2', 'min', 'max', 'hypot', 'gcd', 'lcm', 'nthroot', 'mod'
@@ -155,8 +155,10 @@ export function preprocessDecimalCommas(expression) {
     return -1;
   };
 
-  const countTopLevelCommas = (str, start, end) => {
-    let count = 0;
+  const analyzeTopLevelSeparators = (str, start, end) => {
+    let topLevelCommas = 0;
+    let hasTopLevelSemicolon = false;
+    let hasTopLevelSpacedComma = false;
     let pDepth = 0;
     let bDepth = 0;
     for (let k = start; k < end; k++) {
@@ -165,11 +167,18 @@ export function preprocessDecimalCommas(expression) {
       else if (c === ')') pDepth--;
       else if (c === '[') bDepth++;
       else if (c === ']') bDepth--;
-      else if (c === ',' && pDepth === 0 && bDepth === 0) {
-        count++;
+      else if (pDepth === 0 && bDepth === 0) {
+        if (c === ';') {
+          hasTopLevelSemicolon = true;
+        } else if (c === ',') {
+          topLevelCommas++;
+          if (k + 1 < end && /\s/.test(str[k + 1])) {
+            hasTopLevelSpacedComma = true;
+          }
+        }
       }
     }
-    return count;
+    return { topLevelCommas, hasTopLevelSemicolon, hasTopLevelSpacedComma };
   };
 
   const stack = [];
@@ -188,14 +197,16 @@ export function preprocessDecimalCommas(expression) {
       const ident = result.slice(j + 1, identEnd).toLowerCase();
 
       const closeIndex = findMatchingCloseParen(expr, i);
-      const topLevelCommas = closeIndex !== -1 ? countTopLevelCommas(expr, i + 1, closeIndex) : 0;
+      const sepInfo = closeIndex !== -1
+        ? analyzeTopLevelSeparators(expr, i + 1, closeIndex)
+        : { topLevelCommas: 0, hasTopLevelSemicolon: false, hasTopLevelSpacedComma: false };
 
       if (ident && multiArgFunctions.has(ident)) {
-        stack.push({ type: 'multiArgCall', name: ident, topLevelCommas });
+        stack.push({ type: 'multiArgCall', name: ident, ...sepInfo });
       } else if (ident) {
-        stack.push({ type: 'singleArgCall', name: ident, topLevelCommas });
+        stack.push({ type: 'singleArgCall', name: ident, ...sepInfo });
       } else {
-        stack.push({ type: 'paren', topLevelCommas });
+        stack.push({ type: 'paren', ...sepInfo });
       }
 
       result += char;
@@ -225,6 +236,19 @@ export function preprocessDecimalCommas(expression) {
       }
       result += char;
       i++;
+      continue;
+    }
+
+    if (char === ';') {
+      const currentContext = stack.length > 0 ? stack[stack.length - 1] : null;
+      if (currentContext && currentContext.type === 'bracket') {
+        result += ';';
+        i++;
+        continue;
+      }
+      result += ', ';
+      i++;
+      while (i < len && /\s/.test(expr[i])) i++;
       continue;
     }
 
@@ -258,7 +282,13 @@ export function preprocessDecimalCommas(expression) {
           continue;
         }
 
-        if (currentContext && currentContext.type === 'multiArgCall' && currentContext.topLevelCommas === 1) {
+        if (
+          currentContext &&
+          currentContext.type === 'multiArgCall' &&
+          !currentContext.hasTopLevelSemicolon &&
+          !currentContext.hasTopLevelSpacedComma &&
+          currentContext.topLevelCommas >= 1
+        ) {
           result += ', ';
           i++;
           continue;

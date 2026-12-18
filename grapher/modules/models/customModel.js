@@ -40,6 +40,9 @@ export const CUSTOM_MODEL_SCALAR_FUNCTIONS = {
   pow: { js: 'Math.pow', minArgs: 2, maxArgs: 2 }
 };
 
+const TRIG_DIRECT_FUNCTIONS = new Set(['sin', 'cos', 'tan']);
+const TRIG_INVERSE_FUNCTIONS = new Set(['asin', 'acos', 'atan']);
+
 const KNOWN_SCALAR_FN_NAMES = Object.keys(CUSTOM_MODEL_SCALAR_FUNCTIONS);
 
 const UNSUPPORTED_KNOWN_FUNCTIONS = new Set([
@@ -216,6 +219,7 @@ export function parseCustomModelExpression(rawInput, {
   yTitle = '',
   symbolValidator = null,
   ignoreSymbols = [],
+  angleUnit = 'rad',
   mathLib = (typeof math !== 'undefined' ? math : null)
 } = {}) {
   const fail = (error, partial = {}) => ({
@@ -355,6 +359,12 @@ export function parseCustomModelExpression(rawInput, {
       }
 
       const compiledArgs = args.map(arg => compileNode(arg, node));
+      if (angleUnit === 'deg' && TRIG_DIRECT_FUNCTIONS.has(fnName)) {
+        return `${spec.js}((${compiledArgs[0]}) * Math.PI / 180)`;
+      }
+      if (angleUnit === 'deg' && TRIG_INVERSE_FUNCTIONS.has(fnName)) {
+        return `(${spec.js}(${compiledArgs[0]}) * 180 / Math.PI)`;
+      }
       return `${spec.js}(${compiledArgs.join(', ')})`;
     }
 
@@ -473,14 +483,21 @@ export function solveLinearLeastSquaresQR(matrixA, vecB) {
   const colScales = new Array(m).fill(1);
   const R = Array.from({ length: n }, (_, i) => new Float64Array(m));
   for (let j = 0; j < m; j++) {
-    let normSq = 0;
+    let maxAbs = 0;
     for (let i = 0; i < n; i++) {
       const v = matrixA[i][j];
       if (!Number.isFinite(v)) return null;
-      normSq += v * v;
+      const av = Math.abs(v);
+      if (av > maxAbs) maxAbs = av;
     }
-    const scale = Math.sqrt(normSq);
-    if (!Number.isFinite(scale) || scale < 1e-15) return null;
+    if (!Number.isFinite(maxAbs) || maxAbs === 0) return null;
+    let normSq = 0;
+    for (let i = 0; i < n; i++) {
+      const scaled = matrixA[i][j] / maxAbs;
+      normSq += scaled * scaled;
+    }
+    const scale = maxAbs * Math.sqrt(normSq);
+    if (!Number.isFinite(scale) || scale === 0) return null;
     colScales[j] = scale;
     for (let i = 0; i < n; i++) {
       R[i][j] = matrixA[i][j] / scale;

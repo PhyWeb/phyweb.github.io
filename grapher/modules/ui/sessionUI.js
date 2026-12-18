@@ -687,6 +687,16 @@ export default class SessionUI {
     let angleUnitChanged = false;
     if (currentAngleUnit !== nextAngleUnit) {
       this.ui.calculation.angleUnit = nextAngleUnit;
+      if (this.ui.data?.settings) {
+        this.ui.data.settings.angleUnit = nextAngleUnit;
+      }
+      if (Array.isArray(this.ui.data?.models)) {
+        this.ui.data.models.forEach(m => {
+          if (m?.type === 'custom' && typeof m.compileCustomExpression === 'function') {
+            m.compileCustomExpression();
+          }
+        });
+      }
       calcSettingsChanged = true;
       angleUnitChanged = true;
     }

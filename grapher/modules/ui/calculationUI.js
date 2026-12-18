@@ -716,6 +716,16 @@ export default class CalculationUI {
         const nextUnit = (btn.dataset?.angleUnit || btn.getAttribute?.('data-angle-unit')) === 'deg' ? 'deg' : 'rad';
         if (this.ui.calculation && this.ui.calculation.angleUnit !== nextUnit) {
           this.ui.calculation.angleUnit = nextUnit;
+          if (this.ui.data?.settings) {
+            this.ui.data.settings.angleUnit = nextUnit;
+          }
+          if (Array.isArray(this.ui.data?.models)) {
+            this.ui.data.models.forEach(m => {
+              if (m?.type === 'custom' && typeof m.compileCustomExpression === 'function') {
+                m.compileCustomExpression();
+              }
+            });
+          }
           this.updateAngleUnitUI();
           if (this.ui.app && typeof this.ui.app.applyCalculation === 'function') {
             this.ui.app.applyCalculation(this.ui.editor.getValue());

@@ -53,25 +53,38 @@ export class Model {
     this.minX = null; // Bornes pour le tracé du modèle
     this.maxX = null; // Bornes pour le tracé du modèle
 
+    this.activeWorker = null;
+    this.resolveFit = null;
+    this.lastPartialParams = null;
+
     if (this.type === CUSTOM_MODEL_TYPE && options && options.customExpression) {
       this.setCustomExpression(options.customExpression, {
         symbolValidator: options.symbolValidator || null,
-        ignoreSymbols: options.ignoreSymbols || []
+        ignoreSymbols: options.ignoreSymbols || [],
+        angleUnit: options.angleUnit
       });
     }
+  }
+
+  _getAngleUnit(explicitAngleUnit) {
+    if (explicitAngleUnit === 'deg' || explicitAngleUnit === 'rad') {
+      return explicitAngleUnit;
+    }
+    return this.data?.settings?.angleUnit === 'deg' ? 'deg' : 'rad';
   }
 
   /**
    * Définit, valide et compile l'expression d'un modèle personnalisé.
    * @param {string} rawExpression
-   * @param {{ symbolValidator?: object|null, ignoreSymbols?: string[] }} [options]
+   * @param {{ symbolValidator?: object|null, ignoreSymbols?: string[], angleUnit?: 'rad'|'deg' }} [options]
    */
-  setCustomExpression(rawExpression, { symbolValidator = null, ignoreSymbols = [] } = {}) {
+  setCustomExpression(rawExpression, { symbolValidator = null, ignoreSymbols = [], angleUnit } = {}) {
     const parsed = parseCustomModelExpression(rawExpression, {
       xTitle: this.x?.title,
       yTitle: this.y?.title,
       symbolValidator,
-      ignoreSymbols
+      ignoreSymbols,
+      angleUnit: this._getAngleUnit(angleUnit)
     });
 
     if (!parsed.isValid) {
@@ -83,6 +96,7 @@ export class Model {
     this._compiledCustomFn = parsed.fn;
     this._customParamNames = [...parsed.paramNames];
     this._customIsLinear = parsed.isLinear;
+    this.lastPartialParams = null;
 
     return parsed;
   }
@@ -98,7 +112,8 @@ export class Model {
 
     const parsed = parseCustomModelExpression(this.customExpression, {
       xTitle: this.x?.title,
-      yTitle: this.y?.title
+      yTitle: this.y?.title,
+      angleUnit: this._getAngleUnit()
     });
 
     if (!parsed.isValid) {
@@ -267,10 +282,6 @@ export class Model {
   // Ajustement du modèle par régression non linéaire via un Web Worker
   fit() {
     return new Promise((resolve, reject) => {
-      if (this.activeWorker) {
-        this.stopFit();
-      }
-
       const data = this._buildData();
       if (this.type === CUSTOM_MODEL_TYPE) {
         if (!this._compiledCustomBody && this.customExpression) {
@@ -286,52 +297,71 @@ export class Model {
         return reject(new Error("Pas assez de données valides."));
       }
 
+      if (this.activeWorker) {
+        this.cancelFit();
+      }
+
+      this.lastPartialParams = null;
+
       const worker = new Worker(new URL('../fitter.worker.js', import.meta.url));
       this.activeWorker = worker;
       this.resolveFit = resolve;
 
+      const finishWorker = () => {
+        try { worker.terminate(); } catch (_) {}
+        if (this.activeWorker === worker) {
+          this.activeWorker = null;
+          this.resolveFit = null;
+        }
+        this.lastPartialParams = null;
+        document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
+      };
+
       document.dispatchEvent(new CustomEvent('model-fit-start', { detail: { model: this } }));
 
       worker.onmessage = (e) => {
+        if (this.activeWorker !== worker) return;
         const message = e.data;
+        if (!message || typeof message !== 'object') return;
+
         if (message.type === 'partial_update') {
-          this.lastPartialParams = message.params;
+          if (Array.isArray(message.params)) {
+            this.lastPartialParams = message.params;
+          }
         } else if (message.type === 'final_result') {
           if (message.success) {
-            this._applyParams(message.params, data);
-            worker.terminate();
-            this.activeWorker = null;
-            this.resolveFit = null;
-            document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
-            resolve(this);
+            let applyError = null;
+            try {
+              this._applyParams(message.params, data);
+            } catch (err) {
+              applyError = err;
+            } finally {
+              finishWorker();
+            }
+            if (applyError) {
+              reject(applyError);
+            } else {
+              resolve(this);
+            }
           } else {
-            worker.terminate();
-            this.activeWorker = null;
-            this.resolveFit = null;
-            document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
+            finishWorker();
             reject(new Error(message.error));
           }
         } else if (message.type === 'error') {
-          worker.terminate();
-          this.activeWorker = null;
-          this.resolveFit = null;
-          document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
+          finishWorker();
           reject(new Error(message.error));
         }
       };
 
       worker.onerror = (error) => {
-        worker.terminate();
-        this.activeWorker = null;
-        this.resolveFit = null;
-        document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
+        if (this.activeWorker !== worker) return;
+        finishWorker();
         reject(error);
       };
 
       if (this.type === CUSTOM_MODEL_TYPE) {
         const guessSize = this._customParamNames.length;
         const initialGuess = Array(guessSize).fill(1);
-        this.lastPartialParams = [...initialGuess];
 
         worker.postMessage({
           data: data,
@@ -348,8 +378,6 @@ export class Model {
           initialGuess = Array(guessSize).fill(1);
         }
 
-        this.lastPartialParams = [...initialGuess];
-
         worker.postMessage({
           data: data,
           modelType: this.type,
@@ -359,15 +387,37 @@ export class Model {
     });
   }
 
-  // Interruption du calcul d'ajustement en cours
+  // Annulation propre sans appliquer de paramètres partiels (ex. suppression du modèle, redémarrage d'un fit)
+  cancelFit() {
+    if (this.activeWorker) {
+      const worker = this.activeWorker;
+      this.activeWorker = null;
+      this.lastPartialParams = null;
+      try { worker.terminate(); } catch (_) {}
+
+      document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));
+      if (this.resolveFit) {
+        const resolve = this.resolveFit;
+        this.resolveFit = null;
+        resolve(this);
+      }
+    } else {
+      this.lastPartialParams = null;
+    }
+  }
+
+  // Interruption volontaire du calcul d'ajustement en cours (conserve le dernier résultat intermédiaire s'il existe)
   stopFit() {
     if (this.activeWorker) {
-      this.activeWorker.terminate();
+      const worker = this.activeWorker;
+      const partialParams = this.lastPartialParams;
       this.activeWorker = null;
+      this.lastPartialParams = null;
+      try { worker.terminate(); } catch (_) {}
 
-      const data = this._buildData();
-      if (this.lastPartialParams) {
-        this._applyParams(this.lastPartialParams, data);
+      if (Array.isArray(partialParams)) {
+        const data = this._buildData();
+        this._applyParams(partialParams, data);
       }
 
       document.dispatchEvent(new CustomEvent('model-fit-end', { detail: { model: this } }));

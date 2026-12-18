@@ -268,12 +268,16 @@ export default class App {
           return { successful: [], failed: [] }; 
       }
 
-      const results = await Promise.allSettled(this.data.models.map(model => model.fit()));
+      const modelsSnapshot = [...this.data.models];
+      const results = await Promise.allSettled(modelsSnapshot.map(model => model.fit()));
       const successful = [];
       const failed = [];
 
       results.forEach((res, index) => {
-        const model = this.data.models[index];
+        const model = modelsSnapshot[index];
+        if (!model || !this.data.models.includes(model)) {
+          return;
+        }
         if (res.status === 'fulfilled') {
           successful.push(model);
         } else {

@@ -217,14 +217,21 @@ function solveLinearQR(matrixA, vecB) {
   for (let i = 0; i < n; i++) R[i] = new Array(m);
 
   for (let j = 0; j < m; j++) {
-    let normSq = 0;
+    let maxAbs = 0;
     for (let i = 0; i < n; i++) {
       const v = matrixA[i][j];
       if (!Number.isFinite(v)) return null;
-      normSq += v * v;
+      const av = Math.abs(v);
+      if (av > maxAbs) maxAbs = av;
     }
-    const scale = Math.sqrt(normSq);
-    if (!Number.isFinite(scale) || scale < 1e-15) return null;
+    if (!Number.isFinite(maxAbs) || maxAbs === 0) return null;
+    let normSq = 0;
+    for (let i = 0; i < n; i++) {
+      const scaled = matrixA[i][j] / maxAbs;
+      normSq += scaled * scaled;
+    }
+    const scale = maxAbs * Math.sqrt(normSq);
+    if (!Number.isFinite(scale) || scale === 0) return null;
     colScales[j] = scale;
     for (let i = 0; i < n; i++) {
       R[i][j] = matrixA[i][j] / scale;
@@ -617,7 +624,8 @@ function runLevenbergMarquardt(f, data, startParams, options) {
       }
       for (let j = 0; j < m; j++) {
         const orig = params[j];
-        const h = 6e-6 * Math.max(Math.abs(orig), 1);
+        const absOrig = Math.abs(orig);
+        const h = 6e-6 * (absOrig > 0 ? absOrig : 1);
         const inv2h = 0.5 / h;
         const invh = 1 / h;
         pPlus[j] = orig + h;
@@ -1207,9 +1215,9 @@ function fitNonlinearPredefined(modelType, f, rawData, initialGuess) {
     ? initialGuess.slice()
     : new Array(m).fill(1);
 
-  // Pour le modèle puissance : si un point x <= 0 empêche l'évaluation (ex. exposant négatif ou non entier),
-  // filtrer sur x > 0 s'il reste suffisamment de points valides.
-  if (modelType === 'power' && computeResidualNorm(f, data, startGuess) >= 1e29) {
+  // Pour le modèle puissance : si un point x <= 0 empêche l'évaluation (ex. exposant négatif ou non entier)
+  // ou rend la Jacobienne invalide (ln(x) indéfini pour x <= 0), filtrer sur x > 0 s'il reste suffisamment de points valides.
+  if (modelType === 'power' && (computeResidualNorm(f, data, startGuess) >= 1e29 || data.some(pt => pt[0] <= 0))) {
     const positiveData = data.filter(pt => pt[0] > 0);
     if (positiveData.length >= m) {
       data = positiveData;

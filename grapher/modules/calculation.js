@@ -12,6 +12,7 @@ import {
   preprocessDecimalCommas
 } from './calculation/expressionPreprocessor.js';
 import { translateMathError } from './calculation/mathErrorTranslator.js';
+import { parseCellValue } from './models/parseCellValue.js';
 
 /*----------------------------------------------------------------------------------------------
 --------------------------------------------Calculation-----------------------------------------
@@ -402,14 +403,14 @@ export default class Calculation {
               cleanedArray.push(null);
               continue;
             }
-            const num = Number(val);
-            cleanedArray.push(isNaN(num) ? null : num);
+            cleanedArray.push(parseCellValue(val));
           }
         }
         scope[key] = cleanedArray;
       }
     }
 
+    const definedInBlock = new Set(formulas.map(f => f.variableName));
     let pendingCalculations = [...formulas];
     const successfulResults = [];
 
@@ -431,16 +432,22 @@ export default class Calculation {
           expressionNode.traverse((node, path, parent) => {
             if (node.isSymbolNode) {
               const symbol = node.name;
-              if (!(symbol in scope) && !(symbol in this.mathInstance)) {
+              const hasOwnInScope = Object.prototype.hasOwnProperty.call(scope, symbol);
+              const isPendingInBlock = definedInBlock.has(symbol) && !hasOwnInScope;
+              if (isPendingInBlock) {
+                throw new Error(`La variable "${symbol}" n'est pas définie.`);
+              }
+              const isMathBuiltin = Object.prototype.hasOwnProperty.call(this.mathInstance, symbol);
+              if (!hasOwnInScope && !isMathBuiltin) {
                 if (parent && parent.isFunctionNode && parent.fn === node) {
                   throw new Error(`La fonction "${symbol}" n'est pas reconnue.`);
                 }
                 throw new Error(`La variable "${symbol}" n'est pas définie.`);
               }
-              if (symbol in scope && Array.isArray(scope[symbol]) && scope[symbol].length === 0) {
+              if (hasOwnInScope && Array.isArray(scope[symbol]) && scope[symbol].length === 0) {
                 throw new Error(`La grandeur "${symbol}" ne contient aucune donnée.`);
               }
-              if (symbol in scope && scope[symbol] === null) {
+              if (hasOwnInScope && scope[symbol] === null) {
                 throw new Error(`Le paramètre "${symbol}" n'a pas de valeur valide.`);
               }
             }
@@ -480,6 +487,14 @@ export default class Calculation {
             }
             if (resultAsArray.length > maxCurveLength) {
               maxCurveLength = resultAsArray.length;
+              for (const existingKey of Object.keys(scope)) {
+                const existingVal = scope[existingKey];
+                if (Array.isArray(existingVal) && existingVal.length > 0 && existingVal.length < maxCurveLength) {
+                  while (existingVal.length < maxCurveLength) {
+                    existingVal.push(null);
+                  }
+                }
+              }
             }
             scope[calc.variableName] = resultAsArray;
             successfulResults.push({

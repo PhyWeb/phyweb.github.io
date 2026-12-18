@@ -208,6 +208,15 @@ export async function restorePWState(app, state) {
     }
   }
 
+  // Restauration de l'unité angulaire avant les modèles personnalisés
+  const restoredAngleUnit = state.calculation?.angleUnit === 'deg' ? 'deg' : 'rad';
+  if (app.calculation) {
+    app.calculation.angleUnit = restoredAngleUnit;
+  }
+  if (app.data?.settings) {
+    app.data.settings.angleUnit = restoredAngleUnit;
+  }
+
   // Restauration des modèles sans recalcul
   if (Array.isArray(state.data.models)) {
     for (const savedModel of state.data.models) {
@@ -258,9 +267,6 @@ export async function restorePWState(app, state) {
   }
 
   // Restauration des calculs et annotations
-  if (app.calculation) {
-    app.calculation.angleUnit = state.calculation?.angleUnit === 'deg' ? 'deg' : 'rad';
-  }
   let calculationsText = state.calculations ?? "";
   calculationsText = updateFormulasReferences(calculationsText, nameMap);
   app.editor.setValue(calculationsText);
