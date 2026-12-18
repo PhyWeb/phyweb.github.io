@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Common } from '../../common/common.js';
+import { Common, Serie } from '../../common/common.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -299,6 +299,32 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
     assert.ok(
       main.includes('const hasAudioData = () => audioSaveState.hasUnsavedData(saves);'),
       'hasAudioData doit déléguer à audioSaveState.hasUnsavedData(saves)'
+    );
+  });
+
+  it('audio/main.js vérifie series[0].length (et non series[0].data) lors de la sauvegarde et de l\'envoi vers Grapher', () => {
+    const s = new Serie('Temps', 's');
+    s.setData([0, 0.001, 0.002]);
+    assert.equal(s.length, 3);
+    assert.equal(s.data, undefined, 'Serie étend Array et ne possède pas de propriété .data');
+
+    const mainPath = path.resolve(__dirname, '../../audio/main.js');
+    const main = fs.readFileSync(mainPath, 'utf8');
+
+    assert.ok(
+      !main.includes('series[0].data'),
+      'audio/main.js ne doit pas tester series[0].data sur une instance Serie'
+    );
+    const matches = main.match(/if \(!series \|\| !series\[0\] \|\| series\[0\]\.length === 0\)/g) || [];
+    assert.equal(
+      matches.length,
+      2,
+      'Les deux parcours (sauvegarde fichier et envoi vers Grapher) doivent tester series[0].length === 0'
+    );
+    assert.ok(
+      main.includes('let s = saves[tabManager.activeTab - 2];\r\n    if (!s) return null;') ||
+      main.includes('let s = saves[tabManager.activeTab - 2];\n    if (!s) return null;'),
+      'getActiveData() doit retourner null si aucun onglet sauvegardé ne correspond'
     );
   });
 });

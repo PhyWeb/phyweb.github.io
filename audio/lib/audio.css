@@ -78,7 +78,8 @@
   overflow: hidden;
 }
 
-.audio-sidebar-column {
+.column.is-narrow.audio-sidebar-column {
+  flex: 0 0 300px;
   width: 300px;
   min-height: 0;
   overflow-y: auto;

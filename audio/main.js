@@ -1066,6 +1066,7 @@ function getActiveData() {
     };
   } else {
     let s = saves[tabManager.activeTab - 2];
+    if (!s) return null;
     return {
       saveData: s,
       effectiveSampleRate: baseSampleRate / s.displaySampleRateLvl,
@@ -1272,7 +1273,7 @@ $("#download-file-button").addEventListener('click', () => {
   if ($("#pw-button").classList.contains("is-link")) format = 'pw';
   if ($("#rw3-button").classList.contains("is-link")) format = 'rw3';
   const series = prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, format);
-  if (!series || !series[0] || !series[0].data || series[0].data.length === 0) {
+  if (!series || !series[0] || series[0].length === 0) {
     showToast("Aucune donnée audio dans la plage sélectionnée.", "is-warning");
     return;
   }
@@ -1329,7 +1330,7 @@ $('#confirm-send-to-grapher-button').addEventListener('click', async () => {
   const { startTime, endTime } = stgRangeCtrl.getSelectedRange(active);
   
   const series = prepareSeriesForDownload(saveData, startTime, endTime, effectiveSampleRate, 'pw');
-  if (!series || !series[0] || !series[0].data || series[0].data.length === 0) {
+  if (!series || !series[0] || series[0].length === 0) {
     showToast("Aucune donnée audio dans la plage sélectionnée.", "is-warning");
     return;
   }
