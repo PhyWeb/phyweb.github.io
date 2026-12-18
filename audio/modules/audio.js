@@ -618,4 +618,48 @@ function formatAudioDuration(_t) {
   return `${pad(min)}:${pad(sec)}`;
 }
 
-export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData, clampSampleRange, formatAudioDuration };
+/**
+ * Gère l'état de sauvegarde des données audio (onglet Acquisition + onglets copiés).
+ * Évite de bloquer inutilement la navigation après un téléchargement tout en protégeant
+ * les enregistrements micro et extraits découpés non sauvegardés.
+ */
+function createAudioSaveState() {
+  let recHasData = false;
+  let recSaved = true;
+
+  return {
+    setRecRecorded() {
+      recHasData = true;
+      recSaved = false;
+    },
+    setRecImported({ trimmed = false } = {}) {
+      recHasData = true;
+      recSaved = !trimmed;
+    },
+    isRecSaved() {
+      return recSaved;
+    },
+    hasUnsavedRec() {
+      return recHasData && !recSaved;
+    },
+    markTabSaved(activeTab, saves = []) {
+      if (activeTab === 1 && recHasData) {
+        recSaved = true;
+      } else if (activeTab >= 2) {
+        const save = saves[activeTab - 2];
+        if (save) {
+          save.saved = true;
+        }
+      }
+    },
+    hasUnsavedData(saves = []) {
+      return (recHasData && !recSaved) || saves.some((s) => Boolean(s) && !s.saved);
+    },
+    reset() {
+      recHasData = false;
+      recSaved = true;
+    }
+  };
+}
+
+export { PhyAudio, convertFloat32ToInt16, convertInt16ToFloat32, resampleLinear, LinearData, clampSampleRange, formatAudioDuration, createAudioSaveState };

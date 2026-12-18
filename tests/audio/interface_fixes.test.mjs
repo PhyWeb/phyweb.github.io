@@ -292,13 +292,13 @@ describe('Audio - Correctifs d\'interface, de configuration et de typage', () =>
     }
   });
 
-  it('audio/main.js protège aussi recWaveData dans hasAudioData()', () => {
+  it('audio/main.js protège les enregistrements non sauvegardés (Acquisition + onglets) dans hasAudioData()', () => {
     const mainPath = path.resolve(__dirname, '../../audio/main.js');
     const main = fs.readFileSync(mainPath, 'utf8');
 
     assert.ok(
-      main.includes('const hasAudioData = () => tabManager.tabs.length > 2 || Boolean(recWaveData);'),
-      'hasAudioData doit inclure Boolean(recWaveData)'
+      main.includes('const hasAudioData = () => audioSaveState.hasUnsavedData(saves);'),
+      'hasAudioData doit déléguer à audioSaveState.hasUnsavedData(saves)'
     );
   });
 });

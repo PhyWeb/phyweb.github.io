@@ -1,5 +1,5 @@
 import FOURIER from "./modules/fourier.js"
-import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange, formatAudioDuration} from "./modules/audio.js"
+import {PhyAudio, convertFloat32ToInt16, resampleLinear, LinearData, clampSampleRange, formatAudioDuration, createAudioSaveState} from "./modules/audio.js"
 
 import {Common, setupGlobalShortcuts, isTypingElement, alertModal, shortcutsModal, showToast, TabManager, NavigationManager, downloadFile, exportToPW, exportToCSV, exportToRW3, Serie, FileDropManager} from "../common/common.js"
 
@@ -268,7 +268,8 @@ $("#temporal-fourier-button").addEventListener("click",()=>{
 /*----------------------------------------------------------------------------------------------
 -------------------------------------------NAVIGATION-------------------------------------------
 ----------------------------------------------------------------------------------------------*/
-const hasAudioData = () => tabManager.tabs.length > 2 || Boolean(recWaveData);
+const audioSaveState = createAudioSaveState();
+const hasAudioData = () => audioSaveState.hasUnsavedData(saves);
 const navManager = new NavigationManager(hasAudioData);
 
 navManager.addLink(document.querySelector('#navbar-brand-home-button'), '../index.html');
@@ -300,7 +301,7 @@ $("#menu-open-file-button").addEventListener("click", () => {
 /*----------------------------------------------------------------------------------------------
 -----------------------------------------DRAG AND DROP------------------------------------------
 ----------------------------------------------------------------------------------------------*/
-async function importAudioFile(file) {
+async function performImportAudioFile(file) {
   // Initialisation sécurisée sans micro si on est sur l'écran d'accueil
   if (!$("#empty-state-container").classList.contains("is-hidden")) {
     if (!await audioInit(false)) return;
@@ -332,6 +333,27 @@ async function importAudioFile(file) {
   $("#sample-panel").classList.add("is-hidden");
   $("#file-label").classList.add("is-hidden");
   $("#file-progress-bar").classList.remove("is-hidden");
+}
+
+async function importAudioFile(file) {
+  if (audioSaveState.hasUnsavedRec()) {
+    alertModal({
+      type: 'danger',
+      title: "Importer un fichier audio",
+      body: "<p>L'importation d'un fichier remplacera l'enregistrement actuel dans l'onglet Acquisition. Les données non sauvegardées seront perdues.</p>",
+      confirm: {
+        label: "Importer",
+        type: "danger",
+        cb: () => {
+          performImportAudioFile(file);
+        }
+      },
+      cancel: "Annuler",
+      width: "42rem"
+    });
+    return;
+  }
+  await performImportAudioFile(file);
 }
 
 const audioDropManager = new FileDropManager(document.body, async (file) => {
@@ -498,7 +520,8 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 			displaySampleRateLvl: 1,
 			range: {xRange: [0, rtLength], yRange: [undefined, undefined]},
 			fourierRange: {xRange: [undefined, undefined], yRange: [undefined, undefined]},
-			fourierType: 0
+			fourierType: 0,
+			saved: false
 		});
 	}
 	else{
@@ -516,7 +539,8 @@ $("#confirm-save-button").addEventListener("click", ()=>{
 			displaySampleRateLvl: baseSampleRate / recordedSampleRate,
 			range: {xRange: [undefined, undefined], yRange: [undefined, undefined]},
 			fourierRange: {xRange: [undefined, undefined], yRange: [undefined, undefined]},
-			fourierType: 0
+			fourierType: 0,
+			saved: audioSaveState.isRecSaved()
 		});
 	}
 	// Ajout de l'onglet
@@ -797,7 +821,7 @@ function onAudioDecodeEnd(_rawData){
     // Mémorisation des données dans un tampon
     onAudioDecodeEndedBuffer = _rawData;
   } else {
-    drawDecodedAudio(_rawData, length);
+    drawDecodedAudio(_rawData, length, 0, false);
   }
 }
 
@@ -819,7 +843,7 @@ $("#open-resized-file").addEventListener("click",()=>{
 
   stopPreviewIfPlaying();
 
-  drawDecodedAudio(onAudioDecodeEndedBuffer, length, startSample);
+  drawDecodedAudio(onAudioDecodeEndedBuffer, length, startSample, true);
 
   common.modalManager.closeModal($("#file-length-modal"));
 });
@@ -1008,12 +1032,16 @@ $('#file-preview-graph-container').addEventListener('mousemove', function(e) {
 });
 
 
-let drawDecodedAudio = (_rawData, _length, _start = 0)=>{
+let drawDecodedAudio = (_rawData, _length, _start = 0, _isTrimmed = false)=>{
   // Mémorisation de la fréquence d'échantillonnage DUMMY
   recordedSampleRate = baseSampleRate;
 
   // Tracé des données
-  recordGraphDraw(convertFloat32ToInt16(_rawData.getChannelData(0), _length, _start), pendingImportedFileName);
+  recordGraphDraw(
+    convertFloat32ToInt16(_rawData.getChannelData(0), _length, _start),
+    pendingImportedFileName,
+    { isImported: true, trimmed: _isTrimmed }
+  );
 }
 
 /*----------------------------------------------------------------------------------------------
@@ -1234,6 +1262,7 @@ $("#download-file-button").addEventListener('click', () => {
 
     const file = audio.generateWavFile(slicedWavData, effectiveSampleRate);
     downloadFile(file, 'wav', filename);
+    audioSaveState.markTabSaved(tabManager.activeTab, saves);
 
     common.modalManager.closeAllModals();
     return;
@@ -1265,7 +1294,8 @@ $("#download-file-button").addEventListener('click', () => {
     file = exportToRW3(series, false, "Enregistrement PhyWeb Audio");
     type="rw3";
   }
-  downloadFile(file, type, filename)
+  downloadFile(file, type, filename);
+  audioSaveState.markTabSaved(tabManager.activeTab, saves);
 
   common.modalManager.closeAllModals();
 });
@@ -1724,7 +1754,12 @@ function recordDraw() {
 	}
 }
 
-function recordGraphDraw(_data, _fileName = null){
+function recordGraphDraw(_data, _fileName = null, _sourceInfo = null){
+  if (_sourceInfo && _sourceInfo.isImported) {
+    audioSaveState.setRecImported({ trimmed: Boolean(_sourceInfo.trimmed) });
+  } else {
+    audioSaveState.setRecRecorded();
+  }
   // Mémorisation et affichage éventuel du nom de fichier importé
   currentRecFileName = _fileName || null;
   const fileNameLabel = $("#rec-file-name-label");
