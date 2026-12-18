@@ -1,8 +1,8 @@
 /* --- applets/tableau/style.css --- */
 :root {
-    --tp-accent: #0f766e;
-    --tp-accent-soft: #f0fdfa;
-    --tp-accent-border: #99f6e4;
+    --tp-accent: hsl(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), calc(var(--bulma-primary-l, 50%) - 12%));
+    --tp-accent-soft: hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.08);
+    --tp-accent-border: hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.32);
     --tp-blue: #2563eb;
     --tp-blue-soft: #eff6ff;
     --tp-success: #059669;
@@ -14,7 +14,6 @@
     --tp-prop-chi: #c2410c;
 
     /* Rétrocompatibilité locale */
-    --primary-color: var(--tp-accent);
     --bg-color: var(--phyweb-bg, #f5f7fa);
     --panel-bg: var(--phyweb-surface, #ffffff);
     --success-color: var(--tp-success);
@@ -26,28 +25,13 @@
     --prop-chi-color: var(--tp-prop-chi);
 }
 
-body {
-    color: var(--phyweb-text, #1e293b);
-    background-color: var(--phyweb-bg, #f5f7fa);
-    box-sizing: border-box;
-}
-
-/* Normalisation sup/sub pour préserver la hauteur de ligne */
-sup, sub {
-    line-height: 0;
-    vertical-align: baseline;
-    position: relative;
-}
-sup { top: -0.4em; }
-sub { bottom: -0.25em; }
-
 /* =========================================
    ACCUEIL DU TP (SOMMAIRE & INTRO)
    ========================================= */
 .tp-home-intro {
     padding: 1.75rem 2rem;
     border-radius: 14px;
-    background: linear-gradient(160deg, #ffffff 70%, #f0fdfa 100%);
+    background: linear-gradient(160deg, #ffffff 70%, var(--tp-accent-soft) 100%);
     height: 100%;
 }
 
@@ -85,7 +69,7 @@ sub { bottom: -0.25em; }
     gap: 0.55rem;
     font-weight: 600;
     font-size: 0.96rem;
-    color: #115e59;
+    color: hsl(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), 24%);
     margin: 0 !important;
 }
 
@@ -126,7 +110,7 @@ sub { bottom: -0.25em; }
 
 .tp-chapter-card:hover {
     border-color: var(--bulma-primary, #0fbda3);
-    box-shadow: 0 10px 22px -8px rgba(15, 189, 163, 0.25), 0 3px 8px -3px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 22px -8px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.25), 0 3px 8px -3px rgba(15, 23, 42, 0.06);
     transform: translateY(-2px);
 }
 
@@ -547,7 +531,7 @@ sub { bottom: -0.25em; }
 .test-zone.is-drag-over {
     border-color: var(--bulma-primary, #0fbda3) !important;
     background-color: var(--tp-accent-soft) !important;
-    box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.16);
+    box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.18);
 }
 
 /* --- RECHERCHE DES FAMILLES --- */
@@ -610,14 +594,6 @@ sub { bottom: -0.25em; }
 /* =========================================
    BOX DE CONSIGNE & OPTIONS QCM
    ========================================= */
-.consigne-box {
-    background-color: #f0f9ff !important;
-    border: 1px solid #bae6fd !important;
-    border-left: 4px solid #0284c7 !important;
-    border-radius: 10px !important;
-    box-shadow: none !important;
-}
-
 .consigne-box .control label.radio {
     display: flex !important;
     align-items: center;
@@ -647,7 +623,6 @@ sub { bottom: -0.25em; }
 }
 
 .consigne-box .control label.radio input[type="radio"] {
-    accent-color: #0284c7;
     margin: 0 !important;
     flex-shrink: 0;
 }
@@ -770,7 +745,7 @@ sub { bottom: -0.25em; }
     outline: none;
     border-color: var(--bulma-primary, #0fbda3);
     background-color: #ffffff;
-    box-shadow: 0 0 0 2px rgba(15, 189, 163, 0.2);
+    box-shadow: 0 0 0 2px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.22);
 }
 
 .element-card .symbol-text {
@@ -829,7 +804,7 @@ sub { bottom: -0.25em; }
 .card-input:focus {
     border-color: var(--bulma-primary, #0fbda3);
     background-color: #ffffff;
-    box-shadow: 0 0 0 2px rgba(15, 189, 163, 0.2);
+    box-shadow: 0 0 0 2px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.22);
     outline: none;
 }
 
@@ -840,59 +815,18 @@ sub { bottom: -0.25em; }
     transform: translateY(1px);
 }
 
-#global-controls {
-    position: fixed;
-    bottom: 16px;
-    left: 0;
-    right: 0;
-    margin: 0 auto !important;
-    width: calc(100% - 3rem);
-    max-width: 1344px;
-    z-index: 1000;
-    padding: 0.7rem 1.1rem;
-    border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.94) !important;
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--phyweb-border, #e2e8f0);
-    box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.18), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
-}
-
-/* Padding sur le conteneur défilant pour ne pas masquer le bas sous la barre flottante */
-.app-content {
-    padding-bottom: 100px;
-}
-
 /* =========================================
    COMPACTAGE VERTICAL (< 780px)
    ========================================= */
 @media screen and (max-height: 780px) {
-    .section { padding-top: 0.35rem !important; padding-bottom: 0.5rem !important; }
-    .box { padding: 0.7rem !important; margin-bottom: 0.65rem !important; }
     .content p, .content ul { margin-bottom: 0.45em !important; }
     .game-area { padding: 0.7rem !important; }
-    #global-controls { bottom: 10px; padding: 0.45rem 0.85rem !important; }
     .info-panel { padding: 0.75rem !important; top: 10px !important; min-height: 290px; }
     .info-header { margin-bottom: 0.5rem !important; padding-bottom: 0.45rem !important; }
     .info-item { margin-bottom: 0.3rem !important; padding-bottom: 0.3rem !important; }
     .card-pool { margin-bottom: 0.5rem !important; min-height: 70px; padding: 0.55rem; }
     .test-zone { min-height: 74px !important; padding: 0.55rem; }
     .consigne-box .control label.radio { padding: 0.38rem 0.7rem; margin-bottom: 0.3rem !important; }
-}
-
-@media screen and (min-width: 1364px) {
-    .container, #global-controls {
-        max-width: 1324px !important;
-    }
-}
-
-@keyframes feedback-pop {
-    0% { transform: scale(0.98); opacity: 0.5; }
-    50% { transform: scale(1.015); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-}
-
-.feedback-anim {
-    animation: feedback-pop 0.25s ease-out;
 }
 
 .grid-all-configs {

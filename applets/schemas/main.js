@@ -1,6 +1,7 @@
 // Contrôleur principal de l'applet Schémas de Chimie & Physique
+import { shortcutsModal } from '../../common/common.js';
 import { escHtml, rectsIntersect } from '../../common/diagram/utils.js';
-import { createViewportController, bindShortcutsModal } from '../../common/diagram/viewport.js';
+import { createViewportController } from '../../common/diagram/viewport.js';
 import {
     createDiagramNotify,
     injectDiagramSvgStyles,
@@ -619,7 +620,46 @@ const templatesModal = createTemplatesModalController(ctx);
 ctx.openTemplatesModal = templatesModal.openTemplatesModal;
 
 // Modale Raccourcis & astuces (F1 / ?)
-ctx.openShortcutsModal = bindShortcutsModal(ctx).openShortcutsModal;
+ctx.openShortcutsModal = () => {
+    ctx.closeOverlays?.();
+    shortcutsModal({
+        app: 'Schémas',
+        sections: [
+            {
+                title: 'Outils & Affichage',
+                items: [
+                    { label: 'Sélection', keys: 'V' },
+                    { label: 'Main (déplacer la vue)', keys: ['H', 'Espace'] },
+                    { label: 'Fil électrique / Tuyau', keys: ['W', 'T'] },
+                    { label: 'Légende', keys: 'L' },
+                    { label: 'Aimantation / Grille', keys: ['M', 'G'] },
+                    { label: 'Masquer banque / propriétés', keys: ['B', 'I'] },
+                    { label: 'Zoom + / − / Ajuster', keys: ['+', '−', '0'] },
+                    { label: 'Aide-mémoire', keys: ['F1', '?'] }
+                ]
+            },
+            {
+                title: 'Édition & Organisation',
+                items: [
+                    { label: 'Annuler / Rétablir', keys: ['Ctrl+Z', 'Ctrl+Y'] },
+                    { label: 'Copier / Couper / Coller', keys: ['Ctrl+C', 'Ctrl+X', 'Ctrl+V'] },
+                    { label: 'Dupliquer / Tout sélectionner', keys: ['Ctrl+D', 'Ctrl+A'] },
+                    { label: 'Grouper / Dégrouper', keys: ['Ctrl+G', 'Ctrl+Maj+G'] },
+                    { label: 'Verrouiller / Déverrouiller', keys: 'Ctrl+Maj+L' },
+                    { label: 'Déplacer finement (×10)', keys: ['↑↓←→', 'Maj+↑↓←→'] },
+                    { label: 'Pivoter ±90°', keys: ['R', 'Maj+R'] },
+                    { label: 'Sauver / Imprimer', keys: ['Ctrl+S', 'Ctrl+P'] }
+                ]
+            }
+        ],
+        tips: [
+            'Double-clic sur une légende pour modifier son texte directement sur le schéma ; glisser sa ligne de rappel déplace texte et flèche ensemble.',
+            'Maintenir Alt pendant un déplacement ignore temporairement l’aimantation ; Alt+clic sélectionne un élément isolé dans un groupe.',
+            'Clic droit court ouvre le menu contextuel ; clic droit + glisser (ou molette) déplace la vue.',
+            'Dans Exporter / Imprimer, cochez « Schéma à légender » pour produire une fiche élève à compléter.'
+        ]
+    });
+};
 
 const interactions = createInteractionsController(ctx);
 ctx.closeOverlays = () => {

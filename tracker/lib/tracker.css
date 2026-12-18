@@ -70,7 +70,7 @@
 
 .handler:hover::after,
 .handler.is-dragging::after {
-  background-color: var(--primary-color, #00d1b2);
+  background-color: var(--bulma-primary, #0fbda3);
   height: 52px;
 }
 
@@ -97,16 +97,8 @@ table{
   border-bottom-color: hsla(var(--h), var(--s), var(--l), 0.25);
 }
 
-.tracker-panel-tabs a {
-  font-weight: 500;
+.tracker-panel-tabs li a {
   padding: 0.65rem 0.75rem;
-  border-bottom-width: 2px;
-}
-
-.tracker-panel-tabs li.is-active a {
-  font-weight: 600;
-  color: hsla(var(--h), var(--s), calc(var(--l) - 8%), 1);
-  border-bottom-color: hsla(var(--h), var(--s), var(--l), 1);
 }
 
 .origin-axes-grid {
@@ -147,8 +139,8 @@ table{
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: var(--bulma-scheme-main, #ffffff);
-  box-shadow: inset 0 -1px 0 var(--bulma-border, #dbdbdb);
+  background-color: var(--phyweb-surface, #ffffff);
+  box-shadow: inset 0 -1px 0 var(--phyweb-border, #e2e8f0);
 }
 
 #table-body tr.is-before-origin {
@@ -163,19 +155,19 @@ table{
 #table.table tbody tr.is-selected,
 #table.table.is-striped tbody tr.is-selected:nth-child(even),
 #table.table.is-hoverable tbody tr.is-selected:hover {
-  background-color: rgba(15, 189, 163, 0.14);
-  color: #1e293b;
+  background-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.14);
+  color: var(--phyweb-text, #1e293b);
 }
 
 #table.table tbody tr.is-selected td,
 #table.table tbody tr.is-selected th {
-  color: #1e293b;
+  color: var(--phyweb-text, #1e293b);
   font-weight: 600;
-  border-color: rgba(15, 189, 163, 0.35);
+  border-color: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.35);
 }
 
 #table.table tbody tr.is-selected > :first-child {
-  box-shadow: inset 3px 0 0 var(--primary-color, #00d1b2);
+  box-shadow: inset 3px 0 0 var(--bulma-primary, #0fbda3);
 }
 
 /* Barre de défilement vidéo (scrubber) */
@@ -200,8 +192,8 @@ table{
     to right,
     #d8dee6 0%,
     #d8dee6 var(--scrubber-origin, 0%),
-    var(--primary-color, #00d1b2) var(--scrubber-origin, 0%),
-    var(--primary-color, #00d1b2) var(--scrubber-progress, 0%),
+    var(--bulma-primary, #0fbda3) var(--scrubber-origin, 0%),
+    var(--bulma-primary, #0fbda3) var(--scrubber-progress, 0%),
     #e5e7eb var(--scrubber-progress, 0%),
     #e5e7eb 100%
   );
@@ -218,7 +210,7 @@ table{
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--primary-color, #00d1b2);
+  background: var(--bulma-primary, #0fbda3);
   border: 2px solid #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   cursor: pointer;
@@ -227,14 +219,14 @@ table{
 
 #frame-scrubber::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.22);
+  box-shadow: 0 0 0 4px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.22);
 }
 
 #frame-scrubber::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--primary-color, #0fbda3);
+  background: var(--bulma-primary, #0fbda3);
   border: 2px solid #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   cursor: pointer;
@@ -243,7 +235,7 @@ table{
 
 #frame-scrubber::-moz-range-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 0 4px rgba(15, 189, 163, 0.22);
+  box-shadow: 0 0 0 4px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.22);
 }
 
 #frame-scrubber-origin-marker {

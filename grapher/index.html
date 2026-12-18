@@ -28,7 +28,6 @@
 
     <link rel="stylesheet" href="../common/bulma/bulma.min.css">
     <link rel="stylesheet" href="../common/bulma/bulma-switch.min.css">
-    <link rel="stylesheet" href="../common/bulma/bulma-checkbox.min.css">
 
     <link rel="stylesheet" href="../common/common.css">
 
@@ -61,13 +60,13 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
-  <div id="app" class="has-background-light is-flex is-flex-direction-column" style="overflow:hidden">
+  <div id="app" class="has-background-light">
   <!------------------------------------------------------------------------------------------------------------>
   <!---------------------------------------------------NAVBAR--------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
   <nav class="navbar has-box-shadow is-flex-shrink-0" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
-      <a class="navbar-item is-size-4 has-text-weight-bold" id="navbar-brand-home-button" href="../index.html" style="gap:0.3rem">
+      <a class="navbar-item is-size-4 has-text-weight-bold" id="navbar-brand-home-button" href="../index.html">
         <span class="is-flex has-text-primary">
           <svg width="28" height="28" viewBox="0 0 30 50" fill="currentColor" aria-hidden="true">
             <path d="M0 0v14.149746l3.6344035-5.011805H14.204818c3.314029-.0000968 6.000531 2.7278249 6.00015 6.0926599-.000475 3.364219-2.686727 6.091182-6.00015 6.091086H0V50l14.470951-19.53985c8.284355.000066 15.52935-6.818718 15.529285-15.230075C30.000301 6.818718 23.284473-.000066 15.000118 0Z"/>
@@ -667,16 +666,18 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!------------------------------------------------NEW FILE MODAL---------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="new-file-modal" class="modal">
+  <div id="new-file-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="new-file-modal-card">
       <header class="modal-card-head">
-        <span class="icon is-small has-text-primary mr-2"><i class="fa-solid fa-file-circle-plus"></i></span>
-        <p class="modal-card-title">Créer ou importer une session</p>
+        <p class="modal-card-title">
+          <span class="icon is-small has-text-primary"><i class="fa-solid fa-file-circle-plus"></i></span>
+          <span>Créer ou importer une session</span>
+        </p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
       <input type="file" accept=".pw, .csv, .txt, .tsv, .rw3, text/csv, text/plain" id="file-input" style="width:0px; display: none"/>
-      <section class="modal-card-body has-bottom-round-corner" style="background-color: var(--phyweb-bg, #f5f7fa);">
+      <section class="modal-card-body has-bottom-round-corner">
         <div id="new-file-buttons" class="empty-state-actions">
           <button type="button" class="empty-state-action-card" id="new-file-button">
             <span class="empty-state-action-icon" aria-hidden="true">
@@ -961,7 +962,7 @@
 
                     <!-- Borne inférieure : Borne du début (input nombre sans flèches sous l'intégrale) -->
                     <div style="grid-column: 1; grid-row: 3; justify-self: center; margin-top: 6px;">
-                      <input class="input is-small has-text-centered no-spinners" type="number" step="any" id="integrate-initial-value-input" value="0" placeholder="0" style="width: 65px;">
+                      <input class="input is-small has-text-centered no-spin" type="number" step="any" id="integrate-initial-value-input" value="0" placeholder="0" style="width: 65px;">
                     </div>
 
                   </div>
@@ -1123,17 +1124,17 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!--------------------------------------------CHOOSE CURVES MODAL--------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="choose-curves-modal" class="modal">
+  <div id="choose-curves-modal" class="modal pw-modal">
       <div class="modal-background"></div>
       <div class="modal-card" id="choose-curves-modal-card">
         <header class="modal-card-head">
-          <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+          <p class="modal-card-title">
             <span class="icon is-small has-text-primary"><i class="fa-solid fa-list-check"></i></span>
             <span>Courbes</span>
           </p>
           <button class="delete" aria-label="Fermer"></button>
         </header>
-        <section class="modal-card-body is-flex" style="background-color: var(--phyweb-bg, #f5f7fa);">
+        <section class="modal-card-body is-flex">
           <div class="columns is-flex-grow-1 is-marginless" style="width: 100%; gap: 0.85rem;">
             <div class="column is-narrow save-card p-3">
               <h3 class="save-section-title ml-0">Axe des abscisses (X)</h3>
@@ -1504,10 +1505,9 @@
         </div>
       </section>
       <footer class="modal-card-foot">
-        <label class="b-checkbox checkbox mr-auto">
+        <label class="checkbox mr-auto">
           <input type="checkbox" id="save-settings-permanently-switch">
-          <span class="check"></span>
-          <span class="control-label">Mémoriser ces réglages</span>
+          <span>Mémoriser ces réglages</span>
         </label>
 
         <div class="buttons ml-4">
@@ -2128,12 +2128,12 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!----------------------------------------------EXPORT MODAL-------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="export-modal" class="modal">
+  <div id="export-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card">
       
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+        <p class="modal-card-title">
           <span class="icon is-small has-text-primary"><i class="fa-solid fa-file-export"></i></span>
           <span>Exporter / Imprimer</span>
         </p>
@@ -2325,7 +2325,7 @@
 
           <!-- COLONNE DROITE : Aperçu -->
           <div id="export-preview-pane">
-            <h3 class="title is-6 mb-2" id="export-preview-title">Aperçu du document</h3>
+            <h3 class="panel-section-title" id="export-preview-title">Aperçu du document</h3>
             <div class="box is-flex-grow-1 p-0 has-background-grey-lighter is-flex is-flex-direction-column" style="overflow: hidden;">
               <iframe id="export-preview-iframe" style="width: 100%; flex-grow: 1; border: none; height: 100%;"></iframe>
             </div>
@@ -2334,8 +2334,7 @@
         </div>
       </section>
       
-      <!-- Padding vertical allégé -->
-      <footer class="modal-card-foot" style="padding-top: 12px; padding-bottom: 12px;">
+      <footer class="modal-card-foot">
         <div class="buttons">
           <button class="button modal-close-button" data-modal-cancel>Annuler</button>
           <button class="button is-info is-hidden" id="export-copy-button">

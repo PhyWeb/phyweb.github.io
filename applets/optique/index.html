@@ -84,9 +84,9 @@
                     <canvas id="opticsCanvas"></canvas>
                 </div>
 
-                <div class="box mt-3 p-2 is-flex is-align-items-center is-justify-content-center" style="gap: 1rem; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                <div class="box mt-3 p-2 canvas-export-bar">
                     <span class="has-text-grey-dark has-text-weight-bold is-size-7 ml-2"><i class="fas fa-camera"></i> Export HD</span>
-                    <div class="is-flex" style="gap: 6px;">
+                    <div class="canvas-export-group">
                         <button class="button is-small is-info is-light is-rounded" onclick="copyToClipboard()">
                             <span class="icon is-small"><i class="fas fa-copy"></i></span><span>Copier</span>
                         </button>
@@ -104,9 +104,9 @@
             <div class="column is-narrow">
                 <div class="controls-panel" style="width: 320px;">
                     
-                    <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                    <div class="controls-panel-header">
                         <h2 class="title is-6 mb-0"><i class="fas fa-eye mr-1"></i> Affichage</h2>
-                        <button type="button" class="button is-small is-light is-danger-hover" onclick="resetApplet()" style="height: 26px;">
+                        <button type="button" class="button is-small is-light is-danger-hover controls-reset-btn" onclick="resetApplet()">
                             <span class="icon is-small"><i class="fas fa-rotate-left"></i></span>
                             <span>Réinitialiser</span>
                         </button>

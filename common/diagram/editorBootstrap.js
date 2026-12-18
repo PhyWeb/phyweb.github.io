@@ -6,8 +6,8 @@ import { computeAlignmentDeltas, computeDistributionDeltas } from './utils.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function createDiagramNotify() {
-    return (msg) => {
-        if (typeof showToast === 'function') showToast(msg);
+    return (msg, type = 'is-info') => {
+        if (typeof showToast === 'function') showToast(msg, type);
         else console.log(msg);
     };
 }
@@ -83,7 +83,7 @@ export function initDiagramAppNavbar({ title, ctx, io }) {
 
     let commonApp = null;
     try {
-        commonApp = initApplets(title, '../..', () => io.hasUnsavedChanges(), { showAboutButton: false });
+        commonApp = initApplets(title, '../..', () => io.hasUnsavedChanges(), { showAboutButton: false, flush: true });
     } catch (e) {
         console.warn('initApplets ignoré:', e);
     }

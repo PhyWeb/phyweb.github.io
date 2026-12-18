@@ -225,65 +225,6 @@
     </div>
 </div>
 
-<!-- MODALE RACCOURCIS CLAVIER & ASTUCES -->
-<div id="shortcuts-modal" class="modal">
-    <div class="modal-background"></div>
-    <div class="modal-card" style="width: 90vw; max-width: 760px; max-height: 85vh;">
-        <header class="modal-card-head">
-            <p class="modal-card-title">
-                <span class="icon is-small has-text-primary mr-2"><i class="fas fa-keyboard"></i></span>Raccourcis clavier &amp; astuces
-            </p>
-            <button type="button" class="delete" id="shortcuts-close-x" aria-label="Fermer"></button>
-        </header>
-        <section class="modal-card-body">
-            <div class="shortcuts-grid">
-                <div class="shortcuts-col">
-                    <h4 class="shortcuts-heading">Outils &amp; Affichage</h4>
-                    <div class="shortcuts-card">
-                        <div class="shortcut-row"><span>Sélection / Main</span><span class="shortcut-keys"><kbd>V</kbd><span class="shortcut-sep">/</span><kbd>H</kbd><span class="shortcut-sep">ou</span><kbd>Espace</kbd></span></div>
-                        <div class="shortcut-row"><span>Fil électrique</span><span class="shortcut-keys"><kbd>W</kbd></span></div>
-                        <div class="shortcut-row"><span>Mode fil (90° / 45° / libre)</span><span class="shortcut-keys"><kbd>A</kbd></span></div>
-                        <div class="shortcut-row"><span>Inverser le coude du fil</span><span class="shortcut-keys"><kbd>Tab</kbd><span class="shortcut-sep">/</span><kbd>Espace</kbd></span></div>
-                        <div class="shortcut-row"><span>Tension / Intensité / Maille</span><span class="shortcut-keys"><kbd>U</kbd><span class="shortcut-sep">/</span><kbd>C</kbd><span class="shortcut-sep">/</span><kbd>O</kbd></span></div>
-                        <div class="shortcut-row"><span>Légende</span><span class="shortcut-keys"><kbd>L</kbd></span></div>
-                        <div class="shortcut-row"><span>Aimantation / Grille</span><span class="shortcut-keys"><kbd>M</kbd><span class="shortcut-sep">/</span><kbd>G</kbd></span></div>
-                        <div class="shortcut-row"><span>Masquer banque / propriétés</span><span class="shortcut-keys"><kbd>B</kbd><span class="shortcut-sep">/</span><kbd>I</kbd></span></div>
-                        <div class="shortcut-row"><span>Zoom + / − / Ajuster</span><span class="shortcut-keys"><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd></span></div>
-                        <div class="shortcut-row"><span>Aide-mémoire</span><span class="shortcut-keys"><kbd>F1</kbd><span class="shortcut-sep">/</span><kbd>?</kbd></span></div>
-                    </div>
-                </div>
-                <div class="shortcuts-col">
-                    <h4 class="shortcuts-heading">Composants &amp; Édition</h4>
-                    <div class="shortcuts-card">
-                        <div class="shortcut-row"><span>Pivoter ±90°</span><span class="shortcut-keys"><kbd>R</kbd><span class="shortcut-sep">/</span><kbd>Maj+R</kbd></span></div>
-                        <div class="shortcut-row"><span>Pivoter ±45° (pont diodes)</span><span class="shortcut-keys"><kbd>E</kbd><span class="shortcut-sep">/</span><kbd>Maj+E</kbd></span></div>
-                        <div class="shortcut-row"><span>Symétrie H / V</span><span class="shortcut-keys"><kbd>F</kbd><span class="shortcut-sep">/</span><kbd>Maj+F</kbd></span></div>
-                        <div class="shortcut-row"><span>Annuler / Rétablir</span><span class="shortcut-keys"><kbd>Ctrl+Z</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+Y</kbd></span></div>
-                        <div class="shortcut-row"><span>Copier / Couper / Coller</span><span class="shortcut-keys"><kbd>Ctrl+C</kbd><kbd>X</kbd><kbd>V</kbd></span></div>
-                        <div class="shortcut-row"><span>Dupliquer / Tout sélectionner</span><span class="shortcut-keys"><kbd>Ctrl+D</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+A</kbd></span></div>
-                        <div class="shortcut-row"><span>Grouper / Dégrouper</span><span class="shortcut-keys"><kbd>Ctrl+G</kbd><span class="shortcut-sep">/</span><kbd>Ctrl+Maj+G</kbd></span></div>
-                        <div class="shortcut-row"><span>Verrouiller / Déverrouiller</span><span class="shortcut-keys"><kbd>Ctrl+Maj+L</kbd></span></div>
-                        <div class="shortcut-row"><span>Déplacer (5 px / 20 px)</span><span class="shortcut-keys"><kbd>↑↓←→</kbd><span class="shortcut-sep">(+</span><kbd>Maj</kbd><span class="shortcut-sep">)</span></span></div>
-                        <div class="shortcut-row"><span>Nouveau / Sauver / Ouvrir / Impr.</span><span class="shortcut-keys"><kbd>Ctrl+N</kbd><kbd>S</kbd><kbd>O</kbd><kbd>P</kbd></span></div>
-                    </div>
-                </div>
-            </div>
-            <div class="shortcuts-tips">
-                <strong>Astuces rapides :</strong>
-                <ul>
-                    <li><strong>Insertion automatique</strong> : tracez un rectangle de fils puis posez un dipôle directement sur un fil : il se coupe proprement tout seul !</li>
-                    <li><strong>Pont de diodes à 45°</strong> : pivotez une diode avec <kbd>E</kbd> (±45°) ; ses bornes s'allongent automatiquement pour tomber exactement sur la grille.</li>
-                    <li><strong>Double-clic</strong> : bascule un interrupteur/inverseur, ajoute une flèche de courant sur un fil, ou édite directement le nom d'un composant ou d'une légende.</li>
-                    <li><strong>Indices &amp; exposants</strong> : tapez simplement <code>U_AB</code>, <code>R_1</code>, <code>u_C(t)</code> ou <code>10^-3</code> dans n'importe quel champ texte.</li>
-                </ul>
-            </div>
-        </section>
-        <footer class="modal-card-foot">
-            <button type="button" class="button" id="shortcuts-close-btn">Fermer</button>
-        </footer>
-    </div>
-</div>
-
 <script type="module" src="main.js"></script>
 </body>
 </html>

@@ -1,0 +1,84 @@
+/* Feuille de style partagée pour les activités interactives élèves PhyWeb (Force, Tableau, etc.) */
+
+body {
+    box-sizing: border-box;
+}
+
+/* Padding sur le conteneur défilant pour ne pas masquer le bas sous la barre flottante */
+.app-content {
+    padding-bottom: 100px;
+}
+
+/* Normalisation stricte de sup et sub (y compris dans les boutons Bulma) */
+sup, sub {
+    line-height: 0;
+    vertical-align: baseline;
+    position: relative;
+    font-size: 0.75em;
+}
+sup { top: -0.42em; }
+sub { bottom: -0.25em; }
+
+/* =========================================
+   BOÎTES DE CONSIGNE
+   ========================================= */
+.consigne-box {
+    background-color: #f0f9ff !important;
+    border: 1px solid #bae6fd !important;
+    border-left: 4px solid #0284c7 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+
+/* =========================================
+   BARRE DE CONTRÔLES FLOTTANTE EN BAS
+   ========================================= */
+#global-controls {
+    position: fixed;
+    bottom: 16px;
+    left: 0;
+    right: 0;
+    margin: 0 auto !important;
+    width: calc(100% - 3rem);
+    max-width: 1324px;
+    z-index: 1000;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--phyweb-border, #e2e8f0);
+    box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.18), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+    padding: 0.65rem 1.2rem !important;
+}
+
+/* Largeur fluide jusqu'à 1324px */
+.section > .container {
+    width: 100%;
+    max-width: 1324px !important;
+}
+
+@media screen and (max-width: 1300px) {
+    .section {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    #global-controls {
+        width: calc(100% - 1.5rem);
+    }
+}
+
+/* Compactage vertical doux pour écrans < 780px de haut */
+@media screen and (max-height: 780px) {
+    .section { padding-top: 0.35rem !important; padding-bottom: 0.45rem !important; }
+    .box { padding: 0.7rem !important; margin-bottom: 0.65rem !important; }
+    #global-controls { bottom: 10px; padding: 0.45rem 0.9rem !important; }
+}
+
+@keyframes feedback-pop {
+    0% { transform: scale(0.98); opacity: 0.5; }
+    50% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.feedback-anim {
+    animation: feedback-pop 0.25s ease-out;
+}

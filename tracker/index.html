@@ -22,7 +22,6 @@
     <link rel="manifest" href="../manifest.webmanifest" />
     <link rel="stylesheet" href="../common/bulma/bulma.min.css">
     <link rel="stylesheet" href="../common/bulma/bulma-switch.min.css">
-    <link rel="stylesheet" href="../common/bulma/bulma-checkbox.min.css">
 
     <link rel="stylesheet" href="../common/common.css">
     <link rel="stylesheet" href="lib/tracker.css">
@@ -48,7 +47,7 @@
   <!------------------------------------------------------------------------------------------------------------>
   <nav class="navbar has-box-shadow is-flex-shrink-0" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
-      <a class="navbar-item is-size-4 has-text-weight-bold" id="navbar-brand-home-button" href="../index.html" style="gap:0.3rem">
+      <a class="navbar-item is-size-4 has-text-weight-bold" id="navbar-brand-home-button" href="../index.html">
         <span class="is-flex has-text-primary">
           <svg width="28" height="28" viewBox="0 0 30 50" fill="currentColor" aria-hidden="true">
             <path d="M0 0v14.149746l3.6344035-5.011805H14.204818c3.314029-.0000968 6.000531 2.7278249 6.00015 6.0926599-.000475 3.364219-2.686727 6.091182-6.00015 6.091086H0V50l14.470951-19.53985c8.284355.000066 15.52935-6.818718 15.529285-15.230075C30.000301 6.818718 23.284473-.000066 15.000118 0Z"/>
@@ -81,7 +80,7 @@
               <span>Audio</span>
             </a>
             <a class="navbar-item  is-size-5 has-text-weight-bold" id="navbar-grapher-button" href="../grapher/index.html">
-              <span class="is-flex has-text-primary">
+              <span class="icon has-text-primary">
                 <i class="fa-solid fa-chart-line"></i>
               </span>
               <span>Grapher</span>
@@ -436,17 +435,17 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-------------------------------------------------NEW MODAL------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="new-modal" class="modal">
+  <div id="new-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="new-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+        <p class="modal-card-title">
           <span class="icon is-small has-text-primary"><i class="fa-solid fa-folder-open"></i></span>
           <span>Ouvrir une vidéo</span>
         </p>
         <button class="delete modal-close-button" id="new-file-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body" style="background-color: var(--phyweb-bg, #f5f7fa);">
+      <section class="modal-card-body">
         <div class="empty-state-actions is-two-cols">
           <button type="button" class="empty-state-action-card" id="open-phyweb-video-button">
             <span class="empty-state-action-icon" aria-hidden="true">
@@ -466,10 +465,9 @@
         </div>
       </section>
       <footer class="modal-card-foot is-justify-content-flex-start">
-        <label class="b-checkbox checkbox">
+        <label class="checkbox">
           <input type="checkbox" id="force-filesize-modal-input">
-          <span class="check"></span>
-          <span class="ml-2">Options avancées</span>
+          <span>Options avancées</span>
         </label>
       </footer>
     </div>
@@ -477,17 +475,17 @@
   <!------------------------------------------------------------------------------------------------------------>
   <!-------------------------------------------------OPEN MODAL------------------------------------------------->
   <!------------------------------------------------------------------------------------------------------------>
-  <div id="open-modal" class="modal">
+  <div id="open-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card" id="open-modal-card">
       <header class="modal-card-head">
-        <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+        <p class="modal-card-title">
           <span class="icon is-small has-text-primary"><i class="fa-solid fa-photo-film"></i></span>
           <span>Ouvrir une vidéo</span>
         </p>
         <button class="delete modal-close-button" aria-label="Fermer" data-modal-cancel></button>
       </header>
-      <section class="modal-card-body is-flex" style="min-height: 400px; background-color: var(--phyweb-bg, #f5f7fa);">
+      <section class="modal-card-body is-flex" style="min-height: 400px;">
         <div class="columns is-flex-grow-1 is-marginless" style="width: 100%; gap: 0.85rem;">
           <div class="column save-card p-3" style="overflow-y: auto; min-height: 0;">
             <aside class="menu" id="video-list"></aside>

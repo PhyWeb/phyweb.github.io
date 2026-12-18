@@ -43,11 +43,11 @@
 }
 
 #choose-config-modal-card{
-  width:45rem;
+  width: min(45rem, 92vw);
 }
 
 #file-length-modal-card {
-  width: 41rem;
+  width: min(41rem, 92vw);
 }
 
 #app > .has-background-white {
@@ -79,6 +79,7 @@
 }
 
 .audio-sidebar-column {
+  width: 300px;
   min-height: 0;
   overflow-y: auto;
 }
@@ -100,13 +101,6 @@
 
 .audio-card-header .audio-card-header-icon {
   color: hsla(var(--h), var(--s), var(--l), 1);
-}
-
-.audio-card-header .audio-card-header-title {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--bulma-text-strong, #363636);
-  margin: 0;
 }
 
 #amplification-label,
@@ -155,31 +149,9 @@
   font-weight: 600;
 }
 
-/* Onglets soulignés Micro / Fichier (alignés sur .tracker-panel-tabs) */
+/* Onglets soulignés Micro / Fichier (styles communs dans common.css) */
 .audio-card-tabs ul {
   border-bottom: 1px solid var(--phyweb-border, #e2e8f0);
-}
-
-.audio-card-tabs a {
-  gap: 0.35rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--phyweb-muted, #64748b);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color 0.14s ease, border-color 0.14s ease;
-}
-
-.audio-card-tabs li:not(.is-active) a:hover {
-  color: var(--phyweb-text, #1e293b);
-  border-bottom-color: var(--phyweb-border-strong, #cbd5e1);
-}
-
-.audio-card-tabs li.is-active a {
-  font-weight: 600;
-  color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), calc(var(--bulma-primary-l, 40%) - 6%));
-  border-bottom-color: hsl(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%));
 }
 
 /* Compaction douce de la sidebar sur écrans portables peu hauts */

@@ -98,6 +98,7 @@ const CORE_ASSETS = [
   './audio/modules/audio.js',
   './audio/modules/fourier.js',
   './audio/modules/processor-node.js',
+  './common/activityApplet.css',
   './common/assets/fonts/InterVariable-Italic.woff2',
   './common/assets/fonts/InterVariable.woff2',
   './common/assets/row.svg',

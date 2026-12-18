@@ -19,8 +19,12 @@
     cursor: pointer;
 }
 
-.is-locked {
-    cursor: default !important;
+.scene-comp.is-locked,
+.scene-wire.is-locked,
+.scene-voltage.is-locked,
+.scene-loop.is-locked,
+.scene-label.is-locked {
+    cursor: default;
 }
 
 .pin-dot {
@@ -37,7 +41,7 @@
 }
 
 .snap-cursor-halo {
-    fill: rgba(0, 184, 156, 0.18);
+    fill: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.18);
     stroke: var(--schemas-accent);
     stroke-width: 1.5;
     pointer-events: none;
@@ -68,8 +72,4 @@
     border-radius: 3px;
     font-size: 0.7rem;
     color: #0f172a;
-}
-
-.drawer-drag-ghost.is-valid {
-    border-color: var(--schemas-accent);
 }

@@ -1,5 +1,4 @@
 :root {
-    --primary-color: var(--phyweb-text, #1e293b);
     --canvas-bg: #ffffff;
 }
 
@@ -72,7 +71,7 @@ input[type="range"] {
 .controls-panel input[type="range"]:hover::-webkit-slider-thumb,
 .controls-panel input[type="range"]:hover::-moz-range-thumb {
     transform: scale(1.12);
-    box-shadow: 0 0 0 3px rgba(15, 189, 163, 0.22);
+    box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.22);
 }
 
 .canvas-container {
@@ -106,7 +105,7 @@ canvas {
 }
 
 h1.title {
-    color: var(--primary-color);
+    color: var(--phyweb-text, #1e293b);
 }
 
 .control-row {
@@ -122,4 +121,43 @@ h1.title {
     font-weight: 600;
     color: var(--phyweb-text, #1e293b);
     flex-shrink: 0;
+}
+
+/* Barre d'export HD en pilule (Optique, Chromatographie, Spectres) */
+.canvas-export-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    border-radius: 20px;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+}
+
+.canvas-export-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.canvas-export-group.has-divider {
+    padding-right: 0.75rem;
+    border-right: 1px solid var(--phyweb-border, #e2e8f0);
+}
+
+.controls-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.controls-reset-btn {
+    height: 26px;
+}
+
+.applet-control-card {
+    border-left: 3px solid var(--bulma-primary, #0fbda3);
+    padding-left: 10px;
+    margin-bottom: 12px;
 }

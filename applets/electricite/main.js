@@ -1,6 +1,7 @@
 // Contrôleur principal de l'applet Schémas électriques (PhyWeb)
+import { shortcutsModal } from '../../common/common.js';
 import { escHtml, rectsIntersect } from '../../common/diagram/utils.js';
-import { createViewportController, bindShortcutsModal } from '../../common/diagram/viewport.js';
+import { createViewportController } from '../../common/diagram/viewport.js';
 import {
     createDiagramNotify,
     injectDiagramSvgStyles,
@@ -481,7 +482,50 @@ const templatesModal = createTemplatesModalController(ctx);
 ctx.openTemplatesModal = templatesModal.openTemplatesModal;
 
 // Modale Raccourcis & astuces (F1 / ?)
-ctx.openShortcutsModal = bindShortcutsModal(ctx).openShortcutsModal;
+ctx.openShortcutsModal = () => {
+    ctx.closeOverlays?.();
+    shortcutsModal({
+        app: 'Électricité',
+        sections: [
+            {
+                title: 'Outils & Affichage',
+                items: [
+                    { label: 'Sélection / Main', keys: ['V', 'H', 'Espace'] },
+                    { label: 'Fil électrique', keys: 'W' },
+                    { label: 'Mode fil (90° / 45° / libre)', keys: 'A' },
+                    { label: 'Inverser le coude du fil', keys: ['Tab', 'Espace'] },
+                    { label: 'Tension / Intensité / Maille', keys: ['U', 'C', 'O'] },
+                    { label: 'Légende', keys: 'L' },
+                    { label: 'Aimantation / Grille', keys: ['M', 'G'] },
+                    { label: 'Masquer banque / propriétés', keys: ['B', 'I'] },
+                    { label: 'Zoom + / − / Ajuster', keys: ['+', '−', '0'] },
+                    { label: 'Aide-mémoire', keys: ['F1', '?'] }
+                ]
+            },
+            {
+                title: 'Composants & Édition',
+                items: [
+                    { label: 'Pivoter ±90°', keys: ['R', 'Maj+R'] },
+                    { label: 'Pivoter ±45° (pont diodes)', keys: ['E', 'Maj+E'] },
+                    { label: 'Symétrie H / V', keys: ['F', 'Maj+F'] },
+                    { label: 'Annuler / Rétablir', keys: ['Ctrl+Z', 'Ctrl+Y'] },
+                    { label: 'Copier / Couper / Coller', keys: ['Ctrl+C', 'Ctrl+X', 'Ctrl+V'] },
+                    { label: 'Dupliquer / Tout sélectionner', keys: ['Ctrl+D', 'Ctrl+A'] },
+                    { label: 'Grouper / Dégrouper', keys: ['Ctrl+G', 'Ctrl+Maj+G'] },
+                    { label: 'Verrouiller / Déverrouiller', keys: 'Ctrl+Maj+L' },
+                    { label: 'Déplacer (5 px / 20 px)', keys: ['↑↓←→', 'Maj+↑↓←→'] },
+                    { label: 'Nouveau / Sauver / Ouvrir / Impr.', keys: ['Ctrl+N', 'Ctrl+S', 'Ctrl+O', 'Ctrl+P'] }
+                ]
+            }
+        ],
+        tips: [
+            'Insertion automatique : tracez un rectangle de fils puis posez un dipôle directement sur un fil, il se coupe proprement tout seul.',
+            'Pont de diodes à 45° : pivotez une diode avec E (±45°), ses bornes s’allongent automatiquement pour tomber sur la grille.',
+            'Double-clic : bascule un interrupteur/inverseur, ajoute une flèche de courant sur un fil, ou édite directement le nom d’un composant ou d’une légende.',
+            'Indices & exposants : tapez simplement U_AB, R_1, u_C(t) ou 10^-3 dans n’importe quel champ texte.'
+        ]
+    });
+};
 
 const interactions = createInteractionsController(ctx);
 ctx.closeOverlays = () => {

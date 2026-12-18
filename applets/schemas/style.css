@@ -103,7 +103,7 @@
 }
 
 .port-indicator {
-    fill: rgba(0, 184, 156, 0.25);
+    fill: hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.25);
     stroke: var(--schemas-accent);
     stroke-width: 1.8;
     pointer-events: none;
@@ -262,7 +262,7 @@
     border: 2px solid var(--schemas-accent);
     border-radius: 5px;
     background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 4px 14px rgba(0, 184, 156, 0.2);
+    box-shadow: 0 4px 14px hsla(var(--bulma-primary-h, 171deg), var(--bulma-primary-s, 85%), var(--bulma-primary-l, 40%), 0.2);
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     line-height: 1.25;
     outline: none;

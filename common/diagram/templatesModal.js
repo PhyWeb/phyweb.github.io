@@ -11,17 +11,17 @@ function ensureTemplatesModalDOM({
     if (modalEl || !document.body?.insertAdjacentHTML) return modalEl;
 
     document.body.insertAdjacentHTML('beforeend', `
-<div id="templates-modal" class="modal">
+<div id="templates-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card" style="${escHtml(cardStyle)}">
         <header class="modal-card-head">
-            <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+            <p class="modal-card-title">
                 <span class="icon is-small has-text-primary"><i class="fas fa-wand-magic-sparkles"></i></span>
                 <span>${escHtml(heading)}</span>
             </p>
             <button type="button" class="delete" id="templates-close-x" aria-label="Fermer"></button>
         </header>
-        <section class="modal-card-body" style="background-color: var(--phyweb-bg, #f5f7fa);">
+        <section class="modal-card-body">
             <p class="is-size-7 has-text-grey mb-3">${escHtml(subtitle)}</p>
             <div class="templates-grid" id="templatesGrid"></div>
         </section>

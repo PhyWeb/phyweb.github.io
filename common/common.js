@@ -2089,7 +2089,7 @@ export class FileDropManager {
       height: '100vh',
       zIndex: '9999',
       opacity: '0.95',
-      border: '4px dashed hsl(171, 100%, 41%)',
+      border: '4px dashed var(--bulma-primary, #0fbda3)',
       pointerEvents: 'none',
       display: 'none' // L'overlay est caché par défaut ici
     });
@@ -2210,6 +2210,7 @@ if (typeof window !== 'undefined') {
 function initApplets(title, basePath = "..", hasDataCallback = () => false, options = {}) {  // Créer le conteneur de la navbar s'il n'existe pas déjà et l'injecter tout en haut du body
   const isActivitiesTheme = options?.theme === 'activities';
   const showAboutButton = options?.showAboutButton !== false;
+  const isFlush = options?.flush === true;
   if (isActivitiesTheme && typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.classList.add('is-activities-theme');
   }
@@ -2223,7 +2224,9 @@ function initApplets(title, basePath = "..", hasDataCallback = () => false, opti
   }
 
   const nav = document.createElement('nav');
-  nav.className = 'navbar has-box-shadow is-flex-shrink-0 mb-3';
+  nav.className = isFlush
+    ? 'navbar has-box-shadow is-flex-shrink-0'
+    : 'navbar has-box-shadow is-flex-shrink-0 mb-3';
   nav.setAttribute('role', 'navigation');
   nav.setAttribute('aria-label', 'main navigation');
 

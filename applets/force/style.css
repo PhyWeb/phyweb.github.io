@@ -1,6 +1,5 @@
 /* --- style.css --- */
 :root {
-    --primary-color: #0f766e;
     --bg-color: var(--phyweb-bg, #f5f7fa);
     --panel-bg: var(--phyweb-surface-muted, #f8fafc);
     --success-color: #059669;
@@ -15,26 +14,6 @@
     --c-orange: #ea580c;
     --c-rouge: #dc2626;
 }
-
-body {
-    color: var(--text-color);
-    background-color: var(--bg-color);
-    box-sizing: border-box;
-}
-
-.app-content {
-    padding-bottom: 95px;
-}
-
-/* Normalisation stricte de sup et sub (y compris dans les boutons Bulma) */
-sup, sub {
-    line-height: 0;
-    vertical-align: baseline;
-    position: relative;
-    font-size: 0.75em;
-}
-sup { top: -0.45em; }
-sub { bottom: -0.25em; }
 
 /* =========================================
    BARRE DES CEINTURES (UNE LIGNE CONFORTABLE)
@@ -81,7 +60,7 @@ sub { bottom: -0.25em; }
 
 .belt-step.active {
     opacity: 1;
-    background-color: #f0fdfa;
+    background-color: hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.1);
     box-shadow: inset 0 0 0 1.5px var(--primary-color);
 }
 
@@ -138,11 +117,6 @@ sub { bottom: -0.25em; }
    BOÎTES DE CONSIGNE
    ========================================= */
 .consigne-box {
-    background-color: #f0f9ff !important;
-    border: 1px solid #bae6fd !important;
-    border-left: 4px solid #0284c7 !important;
-    border-radius: 10px !important;
-    box-shadow: none !important;
     padding: 0.75rem 1.1rem !important;
     margin-bottom: 0.85rem !important;
 }
@@ -233,7 +207,7 @@ sub { bottom: -0.25em; }
     background-color: var(--primary-color);
     color: white;
     border-color: var(--primary-color);
-    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    box-shadow: 0 2px 6px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.28);
 }
 
 .actor-chip.trap-shake {
@@ -350,7 +324,7 @@ sub { bottom: -0.25em; }
     padding-bottom: 6px !important;
 }
 .force-tab-btn.is-active-tab {
-    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.28);
+    box-shadow: 0 0 0 3px hsla(var(--bulma-primary-h, 198deg), var(--bulma-primary-s, 100%), var(--bulma-primary-l, 50%), 0.3);
     transform: translateY(-1px);
 }
 .force-btn-label {
@@ -384,23 +358,6 @@ sub { bottom: -0.25em; }
 /* =========================================
    BARRE DE CONTRÔLE FIXE & RESPONSIVE
    ========================================= */
-#global-controls {
-    position: fixed;
-    bottom: 16px;
-    left: 0;
-    right: 0;
-    margin: 0 auto !important;
-    width: calc(100% - 3rem);
-    max-width: 1324px;
-    z-index: 1000;
-    border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.94) !important;
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--phyweb-border, #e2e8f0);
-    box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.18), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
-    padding: 0.65rem 1.25rem !important;
-}
-
 #global-controls .level {
     gap: 0.5rem 0.75rem;
 }
@@ -408,23 +365,6 @@ sub { bottom: -0.25em; }
 #global-controls .global-controls-message {
     flex: 1 1 200px;
     min-width: 0;
-}
-
-/* Largeur fluide jusqu'à 1324px (évite les sauts de palier Bulma à 1152px et 960px) */
-.section > .container {
-    width: 100%;
-    max-width: 1324px !important;
-}
-
-/* Réduction des marges latérales sur petits écrans portables */
-@media screen and (max-width: 1300px) {
-    .section {
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
-    }
-    #global-controls {
-        width: calc(100% - 1.5rem);
-    }
 }
 
 /* Compaction de la barre des ceintures quand la largeur diminue */
@@ -447,21 +387,9 @@ sub { bottom: -0.25em; }
 
 /* Ajustement doux pour les écrans < 780px de haut */
 @media screen and (max-height: 780px) {
-    .section { padding-top: 0.4rem !important; padding-bottom: 0.4rem !important; }
-    .box { padding: 0.75rem !important; margin-bottom: 0.65rem !important; }
-    #global-controls { padding: 0.5rem 1rem !important; bottom: 10px; }
     .scene-svg-container { height: 205px; }
     .doi-svg { height: 280px; }
     .vector-svg { height: 270px; }
-}
-
-@keyframes feedback-pop {
-    0% { transform: scale(0.98); opacity: 0.5; }
-    50% { transform: scale(1.02); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-}
-.feedback-anim {
-    animation: feedback-pop 0.25s ease-out;
 }
 
 @keyframes shake {

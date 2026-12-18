@@ -106,37 +106,3 @@ export function createViewportController(options) {
         bindZoomButtons
     };
 }
-
-/**
- * Câble la modale d'aide-mémoire des raccourcis clavier (#shortcuts-modal) en s'appuyant sur ModalManager.
- */
-export function bindShortcutsModal(ctx, modalEl = document.getElementById('shortcuts-modal')) {
-    const closeShortcutsModal = () => {
-        if (!modalEl) return;
-        if (ctx.modalManager) ctx.modalManager.closeModal(modalEl);
-        else modalEl.classList.remove('is-active');
-    };
-
-    const openShortcutsModal = () => {
-        if (!modalEl) return;
-        ctx.closeOverlays?.();
-        if (ctx.modalManager) ctx.modalManager.openModal(modalEl);
-        else modalEl.classList.add('is-active');
-    };
-
-    if (modalEl) {
-        document.getElementById('shortcuts-close-btn')?.addEventListener('click', closeShortcutsModal);
-        if (!ctx.modalManager) {
-            modalEl.querySelector('.modal-background')?.addEventListener('click', closeShortcutsModal);
-            document.getElementById('shortcuts-close-x')?.addEventListener('click', closeShortcutsModal);
-            window.addEventListener('keydown', (ev) => {
-                if (ev.key === 'Escape' && modalEl.classList.contains('is-active')) {
-                    ev.preventDefault();
-                    closeShortcutsModal();
-                }
-            });
-        }
-    }
-
-    return { openShortcutsModal, closeShortcutsModal };
-}

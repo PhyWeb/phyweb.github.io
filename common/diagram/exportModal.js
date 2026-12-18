@@ -11,11 +11,11 @@ function ensureExportModalDOM({
     if (modalEl || !document.body?.insertAdjacentHTML) return modalEl;
 
     document.body.insertAdjacentHTML('beforeend', `
-<div id="export-modal" class="modal">
+<div id="export-modal" class="modal pw-modal">
     <div class="modal-background"></div>
     <div class="modal-card" style="width: 82vw; max-width: 1180px; height: 82vh; min-height: 580px;">
         <header class="modal-card-head">
-            <p class="modal-card-title is-flex is-align-items-center" style="gap: 0.5rem;">
+            <p class="modal-card-title">
                 <span class="icon is-small has-text-primary"><i class="fas fa-print"></i></span>
                 <span>Exporter / Imprimer</span>
             </p>
@@ -126,7 +126,7 @@ function ensureExportModalDOM({
                 </div>
 
                 <div class="column is-8 is-flex is-flex-direction-column" style="overflow: hidden; min-height: 0;">
-                    <h3 class="title is-6 mb-2" id="export-preview-heading">Aperçu du document</h3>
+                    <h3 class="panel-section-title" id="export-preview-heading">Aperçu du document</h3>
                     <div class="box is-flex-grow-1 p-0 is-flex is-flex-direction-column" style="overflow: hidden; min-height: 0;">
                         <iframe id="export-preview-iframe" title="Aperçu de l'export" style="width: 100%; flex-grow: 1; border: none; height: 100%;"></iframe>
                     </div>
@@ -134,7 +134,7 @@ function ensureExportModalDOM({
             </div>
         </section>
 
-        <footer class="modal-card-foot" style="padding: 12px 20px;">
+        <footer class="modal-card-foot">
             <div class="buttons">
                 <button type="button" class="button" id="export-cancel-button">Annuler</button>
                 <button type="button" class="button is-info is-hidden" id="export-copy-button">
