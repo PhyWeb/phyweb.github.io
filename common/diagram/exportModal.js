@@ -137,7 +137,7 @@ function ensureExportModalDOM({
         <footer class="modal-card-foot">
             <div class="buttons">
                 <button type="button" class="button" id="export-cancel-button">Annuler</button>
-                <button type="button" class="button is-info is-hidden" id="export-copy-button">
+                <button type="button" class="button is-primary is-light is-hidden" id="export-copy-button">
                     <span class="icon is-small"><i class="fas fa-copy"></i></span>
                     <span>Copier l'image</span>
                 </button>

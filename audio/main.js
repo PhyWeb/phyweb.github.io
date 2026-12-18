@@ -460,14 +460,14 @@ function onRtAmplificationSliderDblClick() {
 $("#pause-button").addEventListener("click", ()=>{
   if(paused == true){
 		paused = false;
-		$("#pause-button").classList.remove("is-warning");
+		$("#pause-button").classList.remove("is-primary");
 		$("#pause-button").innerHTML = '<span class="icon"><i class="fas fa-pause fa-lg"></i></span><span>Pause</span>';
 		// Masquage du bouton d'enregistrement
 		$("#rt-save-to-tab-button").parentNode.classList.add("is-hidden");
 	}
 	else{
 		paused = true;
-		$("#pause-button").classList.add("is-warning");
+		$("#pause-button").classList.add("is-primary");
 		$("#pause-button").innerHTML = '<span class="icon"><i class="fas fa-play fa-lg"></i></span><span>Reprendre</span>';
 		// Affichage du bouton d'enregistrement
 		$("#rt-save-to-tab-button").parentNode.classList.remove("is-hidden");
@@ -570,9 +570,9 @@ function updateSampleLengthPresetButtons() {
   document.querySelectorAll(".sample-length-preset").forEach((btn) => {
     const presetVal = parseFloat(btn.dataset.duration);
     if (Number.isFinite(currentVal) && Math.abs(currentVal - presetVal) < 1e-6) {
-      btn.classList.add("is-link");
+      btn.classList.add("is-primary");
     } else {
-      btn.classList.remove("is-link");
+      btn.classList.remove("is-primary");
     }
   });
 }

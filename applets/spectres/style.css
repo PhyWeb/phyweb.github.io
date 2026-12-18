@@ -134,7 +134,7 @@ canvas {
 .spec-tab.t4.is-selected { border-top: 2.5px solid #9333ea; }
 
 .spec-tab input[type="checkbox"] {
-    cursor: pointer;
+    top: 0;
     margin: 0;
     flex-shrink: 0;
 }

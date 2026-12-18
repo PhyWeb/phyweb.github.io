@@ -803,7 +803,7 @@ export function buildTracksUI() {
         tabEl.className = `spec-tab t${n} ${isSelected ? 'is-selected' : ''}`;
         tabEl.dataset.tab = idx;
         tabEl.innerHTML = `
-            <input type="checkbox" class="toggle-track-tab" data-track="${idx}" ${t.active ? 'checked' : ''} title="Activer/Désactiver le Spectre ${n}">
+            <input type="checkbox" class="toggle-track-tab pw-checkbox" data-track="${idx}" ${t.active ? 'checked' : ''} title="Activer/Désactiver le Spectre ${n}">
             <span>Spectre ${n}</span>
         `;
         tabsContainer.appendChild(tabEl);
