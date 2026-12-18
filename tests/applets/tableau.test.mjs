@@ -112,5 +112,85 @@ describe('Activité élève : Classification périodique (applets/tableau)', () 
       assert.doesNotMatch(gameSrc, /c'est à dire/);
       assert.doesNotMatch(gameSrc, /REFLECHISSEZ/);
     });
+
+    it('propose le mode tactile/clic « sélectionner puis placer » (moveCardToZone, selectCard, click sur showInfo et zones)', () => {
+      const cssSrc = fs.readFileSync(path.join(TABLEAU_DIR, 'style.css'), 'utf8');
+      assert.match(gameSrc, /function selectCard\(card\)/);
+      assert.match(gameSrc, /function moveCardToZone\(draggedCard, targetZone\)/);
+      assert.match(gameSrc, /zone\.addEventListener\('click'/);
+      assert.match(gameSrc, /div\.addEventListener\('click',\s*\(ev\) => \{\s*showInfo\(elementData\.id\)/);
+      assert.match(cssSrc, /\.element-card\.is-selected/);
+    });
+
+    it('persiste la progression dans sessionStorage (save/load/reset) avec badges de chapitres terminés', () => {
+      const cssSrc = fs.readFileSync(path.join(TABLEAU_DIR, 'style.css'), 'utf8');
+      assert.match(gameSrc, /const TABLEAU_SESSION_KEY = 'phyweb_tableau_progress'/);
+      assert.match(gameSrc, /function saveTableauProgress\(\)/);
+      assert.match(gameSrc, /function loadTableauProgress\(\)/);
+      assert.match(gameSrc, /window\.resetTableauProgress = function\(\)/);
+      assert.match(gameSrc, /if \(loadTableauProgress\(\)\) \{\s*renderStep\(\);/);
+      assert.match(cssSrc, /\.tp-chapter-card\.is-completed/);
+
+      // Exécuter moveCardToZone & save/loadTableauProgress dans un contexte isolé
+      const helpersMatch = gameSrc.match(
+        /const TABLEAU_SESSION_KEY =[\s\S]*?function moveCardToZone\(draggedCard, targetZone\) \{[\s\S]*?\n\}/
+      );
+      assert.ok(helpersMatch, 'Les helpers de persistance et de placement doivent être présents');
+
+      const store = {};
+      const ctx = {
+        currentPart: '',
+        currentStepIndex: 0,
+        STRUCTURE_TP: { partie1: [{}, {}, {}], partie2: [{}, {}], partie3: [{}] },
+        window: {},
+        renderHome: () => {},
+        document: {
+          querySelectorAll: () => [],
+          getElementById: () => null
+        },
+        sessionStorage: {
+          getItem: (k) => (k in store ? store[k] : null),
+          setItem: (k, v) => { store[k] = String(v); },
+          removeItem: (k) => { delete store[k]; }
+        }
+      };
+      vm.createContext(ctx);
+      vm.runInContext(
+        `${helpersMatch[0]}\nthis.saveTableauProgress = saveTableauProgress;\nthis.loadTableauProgress = loadTableauProgress;\nthis.completedParts = completedParts;\nthis.moveCardToZone = moveCardToZone;`,
+        ctx
+      );
+
+      // Test sauvegarde et restauration valide
+      ctx.currentPart = 'partie2';
+      ctx.currentStepIndex = 1;
+      ctx.completedParts.add('partie1');
+      ctx.saveTableauProgress();
+
+      ctx.currentPart = '';
+      ctx.currentStepIndex = 0;
+      ctx.completedParts.clear();
+      assert.equal(ctx.loadTableauProgress(), true);
+      assert.equal(ctx.currentPart, 'partie2');
+      assert.equal(ctx.currentStepIndex, 1);
+      assert.equal(vm.runInContext('completedParts.has("partie1")', ctx), true);
+
+      // Test résilience face à un JSON corrompu
+      store['phyweb_tableau_progress'] = '{corrompu';
+      assert.equal(ctx.loadTableauProgress(), false);
+
+      // Test moveCardToZone (déplacement + renvoi vers pool si slot occupé + protection carte verrouillée)
+      const pool = { id: 'pool', classList: { contains: () => false }, children: [], appendChild(c) { this.children.push(c); } };
+      const slot = { id: 'slot-1', classList: { contains: () => false }, children: [], appendChild(c) { this.children.push(c); } };
+      const cardA = { id: 'Li', draggable: true, className: 'element-card is-selected', classList: { contains: () => false } };
+      const cardB = { id: 'Na', draggable: true, className: 'element-card', classList: { contains: () => false } };
+      const lockedCard = { id: 'F', draggable: false, className: 'element-card locked', classList: { contains: (c) => c === 'locked' } };
+
+      ctx.document.getElementById = (id) => (id === 'pool' ? pool : null);
+      assert.equal(ctx.moveCardToZone(cardA, slot), true);
+      assert.deepEqual(slot.children, [cardA]);
+      assert.equal(ctx.moveCardToZone(cardB, slot), true);
+      assert.deepEqual(pool.children, [cardA], 'La carte précédente doit être renvoyée dans le pool');
+      assert.equal(ctx.moveCardToZone(lockedCard, slot), false, 'Une carte verrouillée ne doit pas bouger');
+    });
   });
 });

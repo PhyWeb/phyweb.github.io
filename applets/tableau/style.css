@@ -135,6 +135,17 @@ sub { bottom: -0.25em; }
     outline-offset: 2px;
 }
 
+.tp-chapter-card.is-completed {
+    border-color: #6ee7b7;
+    background: #f0fdf9;
+}
+
+.tp-chapter-card.is-completed .tp-chapter-num {
+    background: var(--tp-success);
+    color: #ffffff;
+    border-color: var(--tp-success);
+}
+
 .tp-chapter-num {
     width: 2.3rem;
     height: 2.3rem;
@@ -352,6 +363,14 @@ sub { bottom: -0.25em; }
 .element-card.is-dragging {
     opacity: 0.45;
     transform: scale(0.95);
+}
+
+.element-card.is-selected {
+    border-color: var(--tp-blue);
+    border-top-color: var(--tp-blue);
+    background-color: var(--tp-blue-soft);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    transform: translateY(-2px);
 }
 
 .element-mass {

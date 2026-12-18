@@ -50,7 +50,96 @@ function commonDragLeave(ev) {
     }
 }
 
+const TABLEAU_SESSION_KEY = 'phyweb_tableau_progress';
+let completedParts = new Set();
+let selectedCardId = null;
+
+function saveTableauProgress() {
+    try {
+        sessionStorage.setItem(TABLEAU_SESSION_KEY, JSON.stringify({
+            currentPart,
+            currentStepIndex,
+            completedParts: Array.from(completedParts)
+        }));
+    } catch (_) {
+        // Ignore si sessionStorage est indisponible
+    }
+}
+
+function loadTableauProgress() {
+    try {
+        const raw = sessionStorage.getItem(TABLEAU_SESSION_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.completedParts)) {
+            completedParts = new Set(parsed.completedParts.filter(p => Boolean(STRUCTURE_TP[p])));
+        }
+        if (parsed.currentPart && STRUCTURE_TP[parsed.currentPart]) {
+            const idx = Number(parsed.currentStepIndex);
+            if (Number.isInteger(idx) && idx >= 0 && idx < STRUCTURE_TP[parsed.currentPart].length) {
+                currentPart = parsed.currentPart;
+                currentStepIndex = idx;
+                return true;
+            }
+        }
+    } catch (_) {
+        // Ignore si données corrompues ou sessionStorage indisponible
+    }
+    return false;
+}
+
+window.resetTableauProgress = function() {
+    completedParts.clear();
+    currentPart = "";
+    currentStepIndex = 0;
+    try {
+        sessionStorage.removeItem(TABLEAU_SESSION_KEY);
+    } catch (_) {}
+    renderHome();
+};
+
+function clearSelectedCard() {
+    selectedCardId = null;
+    document.querySelectorAll('.element-card.is-selected').forEach(el => el.classList.remove('is-selected'));
+}
+
+function selectCard(card) {
+    if (!card || card.draggable === false || card.classList.contains('locked')) return;
+    if (selectedCardId === card.id) {
+        clearSelectedCard();
+        return;
+    }
+    clearSelectedCard();
+    selectedCardId = card.id;
+    card.classList.add('is-selected');
+}
+
+function moveCardToZone(draggedCard, targetZone) {
+    if (!draggedCard || draggedCard.classList.contains('locked') || draggedCard.draggable === false || !targetZone) return false;
+    draggedCard.className = "element-card";
+
+    if (targetZone.id === 'pool' || targetZone.classList.contains('card-pool') || targetZone.id === 'test-box') {
+        targetZone.appendChild(draggedCard);
+        clearSelectedCard();
+        return true;
+    }
+    if (targetZone.children.length > 0) {
+        const existingCard = targetZone.children[0];
+        if (existingCard === draggedCard) {
+            clearSelectedCard();
+            return true;
+        }
+        if (existingCard.draggable === false || existingCard.classList.contains('locked')) return false;
+        const pool = document.getElementById('pool') || document.getElementById('card-pool');
+        if (pool) pool.appendChild(existingCard);
+    }
+    targetZone.appendChild(draggedCard);
+    clearSelectedCard();
+    return true;
+}
+
 function commonDragStart(ev) {
+    clearSelectedCard();
     ev.dataTransfer.setData("text", ev.target.id);
     ev.target.classList.add('is-dragging');
 }
@@ -65,6 +154,15 @@ function bindDropZone(zone) {
     zone.addEventListener('dragover', commonAllowDrop);
     zone.addEventListener('dragleave', commonDragLeave);
     zone.addEventListener('drop', handleCardDrop);
+    zone.addEventListener('click', (ev) => {
+        if (!selectedCardId) return;
+        const selectedCard = document.getElementById(selectedCardId);
+        if (!selectedCard) {
+            clearSelectedCard();
+            return;
+        }
+        moveCardToZone(selectedCard, ev.currentTarget);
+    });
 }
 
 function createCard(elementData, isDraggable = true, options = {}) {
@@ -99,6 +197,25 @@ function createCard(elementData, isDraggable = true, options = {}) {
         div.addEventListener('dragend', commonDragEnd);
     }
     div.addEventListener('mouseover', () => showInfo(elementData.id));
+    div.addEventListener('click', (ev) => {
+        showInfo(elementData.id);
+        if (mode.startsWith('input')) return;
+        if (selectedCardId && selectedCardId !== div.id) {
+            const parentSlot = div.closest('.placeholder, .slot');
+            if (parentSlot && div.draggable !== false && !div.classList.contains('locked')) {
+                const selectedCard = document.getElementById(selectedCardId);
+                if (selectedCard) {
+                    ev.stopPropagation();
+                    moveCardToZone(selectedCard, parentSlot);
+                    return;
+                }
+            }
+        }
+        if (div.draggable && !div.classList.contains('locked')) {
+            ev.stopPropagation();
+            selectCard(div);
+        }
+    });
     return div;
 }
 
@@ -144,19 +261,8 @@ function handleCardDrop(ev) {
     document.querySelectorAll('.is-drag-over').forEach(el => el.classList.remove('is-drag-over'));
     const dataId = ev.dataTransfer.getData("text");
     const draggedCard = document.getElementById(dataId);
-    if (!draggedCard || draggedCard.classList.contains('locked')) return;
-    draggedCard.className = "element-card";
     const targetZone = ev.target.closest('.placeholder, .slot, .cards-pool, .card-pool, #pool, .test-zone');
-    if (!targetZone) return;
-
-    if (targetZone.id === 'pool' || targetZone.classList.contains('card-pool') || targetZone.id === 'test-box') { targetZone.appendChild(draggedCard); return; }
-    if (targetZone.children.length > 0) {
-        const existingCard = targetZone.children[0]; if (existingCard === draggedCard) return;
-        if (existingCard.draggable === false || existingCard.classList.contains('locked')) return;
-        const pool = document.getElementById('pool') || document.getElementById('card-pool');
-        if (pool) pool.appendChild(existingCard);
-    }
-    targetZone.appendChild(draggedCard);
+    moveCardToZone(draggedCard, targetZone);
 }
 
 const infoPanelTemplate = `
@@ -1010,9 +1116,14 @@ function updateNavbarProgress(stepInfo) {
 }
 
 function renderHome() {
+    clearSelectedCard();
     currentPart = "";
+    saveTableauProgress();
     document.getElementById('global-controls').style.display = 'none';
     updateNavbarProgress(null);
+    const p1Done = completedParts.has('partie1');
+    const p2Done = completedParts.has('partie2');
+    const p3Done = completedParts.has('partie3');
     document.getElementById('spa-container').innerHTML = `
         <div class="columns is-desktop is-variable is-5">
             <div class="column is-7">
@@ -1035,8 +1146,8 @@ function renderHome() {
             <div class="column is-5">
                 <div class="tp-section-label"><i class="fas fa-compass"></i><span>Sommaire du TP</span></div>
                 <div class="tp-chapter-list">
-                    <button type="button" class="tp-chapter-card" onclick="startPart('partie1')">
-                        <span class="tp-chapter-num">1</span>
+                    <button type="button" class="tp-chapter-card ${p1Done ? 'is-completed' : ''}" onclick="startPart('partie1')">
+                        <span class="tp-chapter-num">${p1Done ? '<i class="fas fa-check"></i>' : '1'}</span>
                         <div class="tp-chapter-body">
                             <div class="tp-chapter-title">
                                 <span>La démarche historique</span>
@@ -1047,8 +1158,8 @@ function renderHome() {
                         <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
 
-                    <button type="button" class="tp-chapter-card" onclick="startPart('partie2')">
-                        <span class="tp-chapter-num">2</span>
+                    <button type="button" class="tp-chapter-card ${p2Done ? 'is-completed' : ''}" onclick="startPart('partie2')">
+                        <span class="tp-chapter-num">${p2Done ? '<i class="fas fa-check"></i>' : '2'}</span>
                         <div class="tp-chapter-body">
                             <div class="tp-chapter-title">
                                 <span>Les critères actuels</span>
@@ -1059,8 +1170,8 @@ function renderHome() {
                         <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
 
-                    <button type="button" class="tp-chapter-card" onclick="startPart('partie3')">
-                        <span class="tp-chapter-num">3</span>
+                    <button type="button" class="tp-chapter-card ${p3Done ? 'is-completed' : ''}" onclick="startPart('partie3')">
+                        <span class="tp-chapter-num">${p3Done ? '<i class="fas fa-check"></i>' : '3'}</span>
                         <div class="tp-chapter-body">
                             <div class="tp-chapter-title">
                                 <span>Comparaison</span>
@@ -1071,6 +1182,14 @@ function renderHome() {
                         <i class="fas fa-arrow-right tp-chapter-arrow" aria-hidden="true"></i>
                     </button>
                 </div>
+
+                ${completedParts.size > 0 ? `
+                <div class="has-text-right mt-2">
+                    <button type="button" class="button is-small is-light is-rounded" onclick="resetTableauProgress()">
+                        <span class="icon is-small"><i class="fas fa-rotate-left"></i></span>
+                        <span>Réinitialiser la progression</span>
+                    </button>
+                </div>` : ''}
 
                 <div class="tp-resources-card">
                     <div class="tp-section-label mb-2"><i class="fas fa-file-pdf"></i><span>Documents PDF</span></div>
@@ -1086,6 +1205,8 @@ function renderHome() {
 function startPart(partKey) { currentPart = partKey; currentStepIndex = 0; renderStep(); }
 
 function renderStep() {
+    clearSelectedCard();
+    saveTableauProgress();
     const steps = STRUCTURE_TP[currentPart];
     const step = steps[currentStepIndex];
 
@@ -1154,9 +1275,23 @@ function executeValidation() {
 }
 
 document.getElementById('global-btn-prev').onclick = () => { if (currentStepIndex > 0) { currentStepIndex--; renderStep(); } else { renderHome(); } };
-document.getElementById('global-btn-next').onclick = () => { if (currentStepIndex < STRUCTURE_TP[currentPart].length - 1) { currentStepIndex++; renderStep(); } else { renderHome(); } };
+document.getElementById('global-btn-next').onclick = () => {
+    if (currentStepIndex < STRUCTURE_TP[currentPart].length - 1) {
+        currentStepIndex++;
+        renderStep();
+    } else {
+        if (currentPart) completedParts.add(currentPart);
+        renderHome();
+    }
+};
 document.getElementById('global-btn-home').onclick = () => { renderHome(); };
-window.onload = () => { renderHome(); };
+window.onload = () => {
+    if (loadTableauProgress()) {
+        renderStep();
+    } else {
+        renderHome();
+    }
+};
 
 // ==========================================
 // ECOUTEURS GLOBAUX (RACCOURCIS CLAVIER)
