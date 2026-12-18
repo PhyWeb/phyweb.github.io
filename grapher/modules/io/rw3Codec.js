@@ -6,7 +6,7 @@ import {
   updateFormulasReferences
 } from './formulaUtils.js';
 
-const FORMULA_UNIT_CHARS = "a-zA-ZÀ-ÖØ-öø-ÿ0-9µ°Ω%\\/\\-\\.·\\^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻";
+const FORMULA_UNIT_CHARS = "a-zA-ZÀ-ÖØ-öø-ÿ0-9µμ°Ω%\\/\\-\\.·\\^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻";
 
 /**
  * Formate une unité pour le membre de gauche d'une formule PhyWeb (variable_unité = ...).
@@ -42,8 +42,8 @@ export function moveUnitSuffixToLHS(line, knownSymbols = null) {
   if (!lhs || !rhs) return t;
 
   const unitRegexStr = `[${FORMULA_UNIT_CHARS}]+`;
-  const varRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿ][a-zA-Z0-9À-ÖØ-öø-ÿ]*";
-  const boundLeft = "(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])";
+  const varRegexStr = "[a-zA-ZÀ-ÖØ-öø-ÿα-ωΑ-Ω][a-zA-Z0-9À-ÖØ-öø-ÿα-ωΑ-Ω]*";
+  const boundLeft = "(?<![a-zA-Z0-9À-ÖØ-öø-ÿα-ωΑ-Ω_])";
   const boundRight = `(?![${FORMULA_UNIT_CHARS}_])`;
 
   // Si le membre de gauche porte déjà une unité explicite (et n'est pas juste une variable indicée connue comme v_x)

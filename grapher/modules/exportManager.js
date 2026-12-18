@@ -301,7 +301,7 @@ export default class ExportManager {
         const modelsCheckbox = $('#export-check-models');
         const modelsLabel = $('#export-models-label');
         const visibleModelsCount = Array.isArray(this.data?.models)
-          ? this.data.models.filter(m => m && m.visible !== false).length
+          ? this.data.models.filter(m => m && m.visible !== false && (!this.grapher?.currentXCurve || m.x?.title === this.grapher.currentXCurve)).length
           : 0;
         if (modelsCheckbox) {
           modelsCheckbox.disabled = visibleModelsCount === 0;
@@ -471,7 +471,7 @@ export default class ExportManager {
       } else {
         const includeGraph = $('#export-check-graph').checked;
         const visibleModelsCount = Array.isArray(this.data?.models)
-          ? this.data.models.filter(m => m && m.visible !== false).length
+          ? this.data.models.filter(m => m && m.visible !== false && (!this.grapher?.currentXCurve || m.x?.title === this.grapher.currentXCurve)).length
           : 0;
         const includeModels = Boolean($('#export-check-models')?.checked && visibleModelsCount > 0);
         const includeTable = $('#export-check-table').checked;
@@ -496,7 +496,7 @@ export default class ExportManager {
       const textScale = getTextScale();
       const scale = parseInt(scaleSelect?.value, 10) || 1;
       const title = titleInput.value.trim();
-      const transparentBg = Boolean(transparentBgCheckbox && transparentBgCheckbox.checked);
+      const transparentBg = this.isTransparentBgActive();
 
       if (this.grapher && this.grapher.chart) {
         // 1. Récupère le SVG brut
@@ -812,7 +812,7 @@ export default class ExportManager {
     }
 
     const visibleModels = (includeModels && Array.isArray(this.data?.models))
-      ? this.data.models.filter(m => m && m.visible !== false)
+      ? this.data.models.filter(m => m && m.visible !== false && (!this.grapher?.currentXCurve || m.x?.title === this.grapher.currentXCurve))
       : [];
 
     let tableHeaders = [];

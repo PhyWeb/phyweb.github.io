@@ -197,9 +197,17 @@ setVisibilityFromList(titles) {
     }
 
     if (Array.isArray(this.data?.annotations)) {
-      this.data.annotations = this.data.annotations.filter(
-        ann => ann.xCurve !== title && !(ann.type === 'tangent-method' && ann.seriesName === title)
-      );
+      const removedIds = new Set();
+      this.data.annotations = this.data.annotations.filter(ann => {
+        const shouldRemove = ann.xCurve === title || (ann.type === 'tangent-method' && ann.seriesName === title);
+        if (shouldRemove && ann.id) removedIds.add(ann.id);
+        return !shouldRemove;
+      });
+      if ((this.selectedAnnotationId && removedIds.has(this.selectedAnnotationId)) || this.data.curves.length === 0) {
+        this.selectedAnnotationId = null;
+        this._getAnnotationUI?.().hideActionBar?.();
+        this.closeTextAnnotationEditor?.(false);
+      }
     }
 
     if(this.currentXCurve === title){
@@ -285,7 +293,9 @@ showLoading(text = 'Chargement...', delay = 500, showStopButton = false) {
       clearTimeout(this.loadingTimeout);
       this.loadingTimeout = null;
     }
-    this.chart.hideLoading();
+    if (this.chart) {
+      this.chart.hideLoading();
+    }
   }
 
 updateChart(yCurveTitles, redraw = true) {
@@ -474,11 +484,24 @@ updateChart(yCurveTitles, redraw = true) {
     const extremeX = this.chart.xAxis[0].getExtremes();
     const extremeY = this.chart.yAxis[0].getExtremes();
 
+    if (
+      !Number.isFinite(extremeX.min) || !Number.isFinite(extremeX.max) ||
+      !Number.isFinite(extremeY.min) || !Number.isFinite(extremeY.max)
+    ) {
+      return;
+    }
+
     const rangeX = extremeX.max - extremeX.min;
     const rangeY = extremeY.max - extremeY.min;
+    if (rangeX <= 0 || rangeY <= 0) {
+      return;
+    }
 
     const newRangeX = rangeX * factor;
     const newRangeY = rangeY * factor;
+    if (!Number.isFinite(newRangeX) || !Number.isFinite(newRangeY) || newRangeX <= 1e-12 || newRangeY <= 1e-12) {
+      return;
+    }
 
     const centerX = (extremeX.max + extremeX.min) / 2;
     const centerY = (extremeY.max + extremeY.min) / 2;

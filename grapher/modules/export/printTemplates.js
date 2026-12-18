@@ -4,6 +4,7 @@ import { escapeHtml } from '../../../common/common.js';
 export const MAX_PRINT_TABLE_POINTS = 500;
 
 import { getModelEquationString } from '../models/modelDefinitions.js';
+import { parseCellValue } from '../models/parseCellValue.js';
 export const escapeHTML = escapeHtml;
 
 /**
@@ -277,15 +278,19 @@ export function buildPrintHTML({
       }
 
       if (model.minX != null || model.maxX != null) {
-        const minStr = model.minX != null ? formatNumber(model.minX, significantDigits, { html: true }) : '-∞';
-        const maxStr = model.maxX != null ? formatNumber(model.maxX, significantDigits, { html: true }) : '+∞';
+        const minVal = parseCellValue(model.minX);
+        const maxVal = parseCellValue(model.maxX);
+        const minStr = minVal !== null ? formatNumber(minVal, significantDigits, { html: true }) : '-∞';
+        const maxStr = maxVal !== null ? formatNumber(maxVal, significantDigits, { html: true }) : '+∞';
         const formattedXUnit = formatUnit(xUnit);
         const xUnitSuffix = formattedXUnit ? ` ${escapeHTML(formattedXUnit)}` : '';
         html += `<div class="model-card-quality">Domaine : [${minStr} ; ${maxStr}]${xUnitSuffix}</div>`;
       }
 
-      const rmseStr = model.rmse != null ? formatNumber(model.rmse, significantDigits, { html: true }) : 'Indéfini';
-      const r2Str = model.rSquared != null ? formatNumber(model.rSquared, 5, { html: true }) : 'Indéfini';
+      const rmseVal = parseCellValue(model.rmse);
+      const r2Val = parseCellValue(model.rSquared);
+      const rmseStr = rmseVal !== null ? formatNumber(rmseVal, significantDigits, { html: true }) : 'Indéfini';
+      const r2Str = r2Val !== null ? formatNumber(r2Val, 5, { html: true }) : 'Indéfini';
       html += `<div class="model-card-quality">Écart-type = ${rmseStr} &nbsp;|&nbsp; R² = ${r2Str}</div>`;
       html += `</div>`;
     });
@@ -310,9 +315,9 @@ export function buildPrintHTML({
       for (let j = 0; j < numPoints; j++) {
         html += `<tr><td class="point-idx">${j + 1}</td>`;
         tableHeaders.forEach((h, colIndex) => {
-          const val = tableData[j] ? tableData[j][colIndex] : undefined;
-          const displayVal = (val !== null && val !== undefined && !isNaN(val) && val !== '')
-            ? formatNumber(val, significantDigits, { html: true })
+          const parsedVal = parseCellValue(tableData[j] ? tableData[j][colIndex] : undefined);
+          const displayVal = parsedVal !== null
+            ? formatNumber(parsedVal, significantDigits, { html: true })
             : '';
           html += `<td>${displayVal}</td>`;
         });
@@ -327,9 +332,9 @@ export function buildPrintHTML({
       for (let j = 0; j < numPoints; j++) {
         html += `<div class="flex-col"><div class="flex-cell" style="background-color:#f9f9f9; font-weight:bold;">${j + 1}</div>`;
         tableHeaders.forEach((h, colIndex) => {
-          const val = tableData[j] ? tableData[j][colIndex] : undefined;
-          const displayVal = (val !== null && val !== undefined && !isNaN(val) && val !== '')
-            ? formatNumber(val, significantDigits, { html: true }) : '';
+          const parsedVal = parseCellValue(tableData[j] ? tableData[j][colIndex] : undefined);
+          const displayVal = parsedVal !== null
+            ? formatNumber(parsedVal, significantDigits, { html: true }) : '';
           html += `<div class="flex-cell">${displayVal}</div>`;
         });
         html += `</div>`;

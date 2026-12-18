@@ -667,13 +667,8 @@ export default class ModelUI {
         newBorneFin = newBorneFinStr === '' ? null : parseFloat(newBorneFinStr.replace(',', '.'));
       }
 
-      // Validation : s'il y a des bornes, on vérifie qu'il y a assez de points dans l'intervalle
-      const pointsDansIntervalle = model.x.filter(val => {
-        if (val === null || !isFinite(val)) return false;
-        const estApresDebut = (newBorneDebut === null) || (val >= newBorneDebut);
-        const estAvantFin = (newBorneFin === null) || (val <= newBorneFin);
-        return estApresDebut && estAvantFin;
-      }).length;
+      // Validation : s'il y a des bornes, on vérifie qu'il y a assez de points valides (x ET y) dans l'intervalle
+      const pointsDansIntervalle = this._countValidPoints(model.x, model.y, newBorneDebut, newBorneFin);
 
       const ignoreList = model.parameters.map(p => p.name);
       const editedCustomExprRaw = (isCustomModel && customExprInput)
@@ -778,6 +773,23 @@ export default class ModelUI {
       // 2. Affiche l'indicateur de chargement global sur le graphique
       this.ui.grapher.showLoading('Mise à jour du modèle...', 500, true);
 
+      const rollbackSnapshot = {
+        color: model.color,
+        lineWidth: model.lineWidth,
+        lineStyle: model.lineStyle,
+        minX: model.minX,
+        maxX: model.maxX,
+        customExpression: model.customExpression,
+        _compiledCustomBody: model._compiledCustomBody,
+        _compiledCustomFn: model._compiledCustomFn,
+        _customParamNames: Array.isArray(model._customParamNames) ? [...model._customParamNames] : [],
+        _customIsLinear: model._customIsLinear,
+        parameters: Array.isArray(model.parameters) ? model.parameters.map(p => ({ ...p })) : [],
+        dataParameters: this.ui.data?.parameters ? Object.fromEntries(
+          Object.entries(this.ui.data.parameters).map(([k, v]) => [k, v ? { ...v } : v])
+        ) : null
+      };
+
       try {
         model.color = newColor;
         model.lineWidth = newLineWidth;
@@ -861,6 +873,21 @@ export default class ModelUI {
           this.ui.grapher?.chart?.redraw?.();
         }
       } catch (error) {
+        // Restauration de l'état précédent du modèle en cas d'échec de l'ajustement
+        model.color = rollbackSnapshot.color;
+        model.lineWidth = rollbackSnapshot.lineWidth;
+        model.lineStyle = rollbackSnapshot.lineStyle;
+        model.minX = rollbackSnapshot.minX;
+        model.maxX = rollbackSnapshot.maxX;
+        model.customExpression = rollbackSnapshot.customExpression;
+        model._compiledCustomBody = rollbackSnapshot._compiledCustomBody;
+        model._compiledCustomFn = rollbackSnapshot._compiledCustomFn;
+        model._customParamNames = rollbackSnapshot._customParamNames;
+        model._customIsLinear = rollbackSnapshot._customIsLinear;
+        model.parameters = rollbackSnapshot.parameters;
+        if (rollbackSnapshot.dataParameters && this.ui.data) {
+          this.ui.data.parameters = rollbackSnapshot.dataParameters;
+        }
         console.error("Erreur lors de la mise à jour du modèle :", error);
         showToast(`La mise à jour du modèle a échoué : ${error.message}`, "is-warning");
       } finally {

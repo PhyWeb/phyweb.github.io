@@ -222,8 +222,8 @@ export default class Data {
       const valA = sortColumn[indexA];
       const valB = sortColumn[indexB];
 
-      const aIsNull = valA === null || valA === undefined || valA === '';
-      const bIsNull = valB === null || valB === undefined || valB === '';
+      const aIsNull = valA === null || valA === undefined || (typeof valA === 'string' && valA.trim() === '');
+      const bIsNull = valB === null || valB === undefined || (typeof valB === 'string' && valB.trim() === '');
 
       if (aIsNull && bIsNull) return 0;
       if (aIsNull) return 1;
@@ -249,7 +249,9 @@ export default class Data {
       while (curve.length < rowCount) {
         curve.push(null);
       }
-      const originalValues = [...curve];
+      const originalValues = Array.from({ length: rowCount }, (_, i) => (
+        curve[i] === undefined ? null : curve[i]
+      ));
       for (let i = 0; i < rowCount; i++) {
         curve[i] = originalValues[indices[i]];
       }

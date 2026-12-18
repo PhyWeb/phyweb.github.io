@@ -59,6 +59,9 @@ export default class App {
     // Suppression de la grandeur dans les données puis dans le grapheur
     this.data.deleteCurve(curveTitle);
     this.grapher.deleteCurve(curveTitle);
+    if (this.uiManager?.exportCurveLabels && Object.prototype.hasOwnProperty.call(this.uiManager.exportCurveLabels, curveTitle)) {
+      delete this.uiManager.exportCurveLabels[curveTitle];
+    }
   }
 
   deleteCurve(curveTitle){
@@ -78,7 +81,7 @@ export default class App {
     const validationResult = this.symbolValidator.validate(newTitle, { ignoreList: [oldTitle] });
     if (!validationResult.isValid) {
       showToast(validationResult.message, "is-danger");
-      return;
+      return false;
     }
 
     const isXCurve = this.grapher.currentXCurve === oldTitle;
@@ -87,7 +90,7 @@ export default class App {
     const curve = this.data.getCurveByTitle(oldTitle);
     if (!curve) {
         console.error(`renameCurve: La courbe "${oldTitle}" n'a pas été trouvée.`);
-        return;
+        return false;
     }
 
     const isCalculatedCurve = curve.type === 'calculation';
@@ -123,6 +126,12 @@ export default class App {
                 ann.xCurve = newTitle;
             }
         });
+    }
+
+    // Migration des labels personnalisés d'export si la courbe est renommée
+    if (oldTitle !== newTitle && this.uiManager?.exportCurveLabels && Object.prototype.hasOwnProperty.call(this.uiManager.exportCurveLabels, oldTitle)) {
+      this.uiManager.exportCurveLabels[newTitle] = this.uiManager.exportCurveLabels[oldTitle];
+      delete this.uiManager.exportCurveLabels[oldTitle];
     }
 
     // Mettre à jour la variable de tri si elle correspond à la courbe renommée
@@ -184,6 +193,7 @@ export default class App {
         }
       }
     }
+    return true;
   }
 
   resetSession() {

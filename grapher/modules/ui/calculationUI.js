@@ -534,11 +534,8 @@ export default class CalculationUI {
           const currentCursor = this.ui.editor.getCursor();
           if (currentCursor.line === 0 && currentCursor.ch === 0) {
             const lastLineIndex = this.ui.editor.lastLine();
-            const lastLineContent = this.ui.editor.getLine(lastLineIndex);
-            if (lastLineContent !== "") {
-              this.ui.editor.replaceRange('\n', { line: lastLineIndex, ch: lastLineContent.length });
-            }
-            this.ui.editor.setCursor(this.ui.editor.lastLine(), 0);
+            const lastLineContent = this.ui.editor.getLine(lastLineIndex) || "";
+            this.ui.editor.setCursor(lastLineIndex, lastLineContent.length);
           }
 
           this.ui.editor.focus();

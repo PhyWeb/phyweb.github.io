@@ -463,12 +463,51 @@ export class Model {
     const params = this.parameters.map(p => p.value);
 
     try {
+      const finiteAbsYs = [];
       for (let i = 0; i < points; i++) {
         const x = minX + i * step;
         const y = f(params, x);
+        const isValid = Number.isFinite(y);
+        if (isValid) finiteAbsYs.push(Math.abs(y));
         // Highcharts attend null pour les points hors domaine (NaN / ±Infinity)
-        data.push([x, Number.isFinite(y) ? y : null]);
+        data.push([x, isValid ? y : null]);
       }
+
+      // Coupe les asymptotes verticales (ex. 1/x, tan) entre deux échantillons finis de signes opposés
+      if (finiteAbsYs.length >= 6) {
+        const sortedAbs = finiteAbsYs.slice().sort((a, b) => a - b);
+        const medianAbsY = sortedAbs[Math.floor(sortedAbs.length / 2)];
+        const absDiffs = [];
+        for (let i = 1; i < data.length; i++) {
+          const yPrev = data[i - 1][1];
+          const yCurr = data[i][1];
+          if (yPrev !== null && yCurr !== null) {
+            absDiffs.push(Math.abs(yCurr - yPrev));
+          }
+        }
+        if (absDiffs.length >= 5) {
+          absDiffs.sort((a, b) => a - b);
+          const medianDy = absDiffs[Math.floor(absDiffs.length / 2)];
+          const jumpThreshold = Math.max(50 * medianDy, 1e-6);
+          const poleFloor = Math.max(5 * medianAbsY, 1e-6);
+          for (let i = 1; i < data.length; i++) {
+            const yPrev = data[i - 1][1];
+            const yCurr = data[i][1];
+            if (
+              yPrev !== null &&
+              yCurr !== null &&
+              yPrev * yCurr < 0 &&
+              Math.abs(yPrev) > poleFloor &&
+              Math.abs(yCurr) > poleFloor &&
+              Math.abs(yCurr - yPrev) > jumpThreshold
+            ) {
+              data.splice(i, 0, [(data[i - 1][0] + data[i][0]) / 2, null]);
+              i++;
+            }
+          }
+        }
+      }
+
       return data;
     } catch {
       return [];

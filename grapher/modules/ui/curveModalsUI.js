@@ -168,7 +168,11 @@ export default class CurveModalsUI {
 
         // Sécurisation des bornes
         if (isNaN(targetPage) || targetPage < 0) targetPage = 0;
-        if (targetPage >= totalPages) targetPage = totalPages - 1;
+        if (totalPages === 0) {
+          targetPage = 0;
+        } else if (targetPage >= totalPages) {
+          targetPage = totalPages - 1;
+        }
 
         if (targetPage !== this.ui.spreadsheet.currentPage) {
           this.ui.spreadsheet.currentPage = targetPage;
@@ -712,7 +716,10 @@ export default class CurveModalsUI {
         const newContent = currentText.trimEnd() + separator + newEntry.formulaLine;
 
         this.ui.editor.setValue(newContent);
-        this.ui.app.applyCalculation(this.ui.editor.getValue());
+        const applied = this.ui.app.applyCalculation(this.ui.editor.getValue());
+        if (applied === false || applied === undefined) {
+          return;
+        }
       }
 
       // Fermer la modale
@@ -771,8 +778,13 @@ export default class CurveModalsUI {
         return;
       }
 
-      const startRow = Math.min(selectedRange.from.row, selectedRange.to.row);
+      const rawStartRow = Math.min(selectedRange.from.row, selectedRange.to.row);
       const endRow = Math.max(selectedRange.from.row, selectedRange.to.row);
+      if (endRow < 0) {
+        showToast("Veuillez sélectionner une ou plusieurs lignes à supprimer.", "is-warning");
+        return;
+      }
+      const startRow = Math.max(0, rawStartRow);
       const amount = (endRow - startRow) + 1;
       const rowLabel = amount > 1 ? 'lignes' : 'ligne';
 
@@ -867,7 +879,10 @@ export default class CurveModalsUI {
         }
 
         if (currentCurveOriginalTitle) {
-          this.ui.app.renameCurve(currentCurveOriginalTitle, newSymbol, newUnit);
+          const renamed = this.ui.app.renameCurve(currentCurveOriginalTitle, newSymbol, newUnit);
+          if (renamed === false) {
+            return;
+          }
         }
 
         closeModal();

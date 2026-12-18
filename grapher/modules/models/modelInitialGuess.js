@@ -12,7 +12,7 @@ function fitLinearOLS(data, mapPoint) {
   }
   if (count < 2) return null;
   const denom = count * sumUU - sumU * sumU;
-  if (Math.abs(denom) < 1e-9) return null;
+  if (!Number.isFinite(denom) || denom <= 0 || denom <= 1e-24 * count * sumUU) return null;
   const slope = (count * sumUV - sumU * sumV) / denom;
   const intercept = (sumV - slope * sumU) / count;
   return { slope, intercept };
@@ -48,7 +48,7 @@ export function estimateInitialGuess(type, data) {
   // Régression linéaire (y = mx + p)
   const denominator = (n * sumXX - sumX * sumX);
   let slope = 1, intercept = 0;
-  if (Math.abs(denominator) > 1e-9) {
+  if (Number.isFinite(denominator) && denominator > 0 && denominator > 1e-24 * n * sumXX) {
     slope = (n * sumXY - sumX * sumY) / denominator;
     intercept = (sumY - slope * sumX) / n;
   }
@@ -68,7 +68,9 @@ export function estimateInitialGuess(type, data) {
         const x2 = data[mid][0], y2 = data[mid][1];
 
         const denom = (x1 - x2) * (x1 - x3) * (x2 - x3);
-        if (Math.abs(denom) < 1e-9) return [0, slope, intercept];
+        const spanX = maxX - minX;
+        const minDenom = spanX > 0 ? 1e-18 * spanX * spanX * spanX : 0;
+        if (!Number.isFinite(denom) || Math.abs(denom) <= minDenom) return [0, slope, intercept];
 
         const a = (x3 * (y2 - y1) + x2 * (y1 - y3) + x1 * (y3 - y2)) / denom;
         const b = (x3 * x3 * (y1 - y2) + x2 * x2 * (y3 - y1) + x1 * x1 * (y2 - y3)) / denom;

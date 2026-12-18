@@ -494,15 +494,21 @@ class Spreadsheet {
   }
 
   clear() {
+    this.currentPage = 0;
+    this._currentMinSpareRows = 1;
     // Vide les données et réinitialise les en-têtes/colonnes
     this.hot?.updateSettings({
       data: [],
+      minSpareRows: 1,
       colHeaders: true,
       columnHeaderHeight: undefined,
       columns: null
     });
 
     this.formatCache.clear();
+    if (typeof this.updatePaginationUI === 'function') {
+      this.updatePaginationUI(0, 0, 0);
+    }
     this.updateRowCountUI(0);
   }
 

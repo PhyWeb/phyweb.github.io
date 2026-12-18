@@ -270,6 +270,13 @@ export async function restorePWState(app, state) {
       const generatedId = model.id;
 
       Object.assign(model, savedModel);
+      // Préserve les références live et invariants de l'instance Model
+      model.x = xCurve;
+      model.y = yCurve;
+      model.data = app.data;
+      if (!Array.isArray(model.parameters)) {
+        model.parameters = [];
+      }
       if (!savedModel.id || usedModelIds.has(savedModel.id)) {
         model.id = generatedId;
       } else {
@@ -436,7 +443,7 @@ export async function restorePWState(app, state) {
     app.grapher.chart.xAxis[0].setExtremes(z.xUserMin ?? null, z.xUserMax ?? null, false);
     app.grapher.chart.yAxis[0].setExtremes(z.yUserMin ?? null, z.yUserMax ?? null, false);
 
-    const hasManualZoom = z.xUserMin !== null || z.xUserMax !== null || z.yUserMin !== null || z.yUserMax !== null;
+    const hasManualZoom = z.xUserMin != null || z.xUserMax != null || z.yUserMin != null || z.yUserMax != null;
     if (hasManualZoom) {
       app.grapher.hasUserZoom = true;
       syncAutoZoomButton(true);

@@ -365,9 +365,13 @@ export default class ToolsController {
     if (g.crosshairMode === 'edit-bounds') {
       if (g.editingModel && g.draggingBound) {
         const pos = g.chart.pointer.getChartPosition();
-        const chartX = e.pageX - pos.left;
+        const rawChartX = e.pageX - pos.left;
+        const clampedChartX = Math.max(g.chart.plotLeft, Math.min(g.chart.plotLeft + g.chart.plotWidth, rawChartX));
         const xAxis = g.chart.xAxis[0];
-        const xValue = xAxis.toValue(chartX);
+        const xValue = xAxis.toValue(clampedChartX);
+        if (!Number.isFinite(xValue)) {
+          return;
+        }
 
         if (g.draggingBound === 'min') {
           const currentMax = g._getSafeBound(g.editingModel.maxX, xAxis.dataMax, xAxis.max, 1);
@@ -489,8 +493,16 @@ export default class ToolsController {
         targetModel.fit().then(() => {
           if (g.data?.models && !g.data.models.includes(targetModel)) {
             if (g.data.parameters && Array.isArray(targetModel.parameters)) {
+              const activeParamNames = new Set();
+              g.data.models.forEach(m => {
+                if (Array.isArray(m?.parameters)) {
+                  m.parameters.forEach(p => activeParamNames.add(p.name));
+                }
+              });
               targetModel.parameters.forEach(param => {
-                delete g.data.parameters[param.name];
+                if (!activeParamNames.has(param.name) && g.data.parameters[param.name]?.type === 'model') {
+                  delete g.data.parameters[param.name];
+                }
               });
             }
             return;
