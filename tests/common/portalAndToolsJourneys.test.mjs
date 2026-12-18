@@ -64,7 +64,7 @@ describe('Non-régression des parcours Outils Enseignant & Audio/Tracker', () =>
   it('audio/main.js protège les exports PW/CSV/RW3 et Envoyer vers Grapher contre une plage vide ou absente', () => {
     const audioSrc = fs.readFileSync(path.join(ROOT, 'audio', 'main.js'), 'utf8');
     assert.match(audioSrc, /if \(!active \|\| !active\.saveData\)/);
-    const emptyRangeGuards = audioSrc.match(/if \(!series \|\| !series\[0\] \|\| !series\[0\]\.data \|\| series\[0\]\.data\.length === 0\)/g) || [];
+    const emptyRangeGuards = audioSrc.match(/if \(!series \|\| !series\[0\] \|\| series\[0\]\.length === 0\)/g) || [];
     assert.equal(emptyRangeGuards.length, 2, 'Les deux flux (Sauvegarder et Envoyer vers Grapher) doivent bloquer les plages vides');
   });
 
