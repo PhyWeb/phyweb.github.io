@@ -279,13 +279,32 @@ export function createSharedIOController(ctx, adapters) {
 
     function setupElectronStartupImport() {
         ExchangeManager.checkDiagramStartupData(({ data, fileName, markAsSaved: isSaved }) => {
-            try {
-                loadFromContent(data, fileName, { markSaved: Boolean(isSaved) });
-                notify('Schéma chargé avec succès !');
-            } catch (err) {
-                console.error('Erreur import .pws au démarrage :', err);
-                notifyLoadError(err, typeof data === 'string' ? data : '', fileName);
+            const applyLoad = () => {
+                try {
+                    loadFromContent(data, fileName, { markSaved: Boolean(isSaved) });
+                    notify('Schéma chargé avec succès !');
+                } catch (err) {
+                    console.error('Erreur import .pws au démarrage :', err);
+                    notifyLoadError(err, typeof data === 'string' ? data : '', fileName);
+                }
+            };
+
+            if (!hasUnsavedChanges()) {
+                applyLoad();
+                return;
             }
+
+            const label = fileName ? `<strong>${escHtml(fileName)}</strong>` : 'ce schéma';
+            alertModal({
+                id: 'startup-scene-modal',
+                type: 'warning',
+                title: loadModalTitle,
+                delete: true,
+                body: `<p>Ouvrir ${label} remplacera le schéma actuel.</p><p class="has-text-grey is-size-7 mt-2">Les modifications non sauvegardées seront perdues (annulable avec Ctrl+Z).</p>`,
+                confirm: { label: 'Ouvrir', type: 'warning', cb: applyLoad },
+                cancel: 'Annuler',
+                width: '32rem'
+            });
         });
     }
 

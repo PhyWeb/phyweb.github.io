@@ -393,6 +393,51 @@ describe('UIManager.loadStartupPW + initNavbar - état sauvegardé au démarrage
     assert.equal(loadFileCalled, true, 'ioManager.loadFile doit avoir été exécuté');
     assert.equal(ui.hasUnsavedData(), false, 'Après remplacement par le fichier, la session doit être marquée enregistrée');
   });
+
+  it('demande confirmation via navManager.confirmAction si loadStartupPW arrive alors que des données non sauvegardées sont ouvertes (ex. PWA launchQueue)', async () => {
+    // 1. Session déjà ouverte avec modifications non sauvegardées
+    await ui.loadStartupPW('{"version":"3.0","curves":[{"title":"t"}]}', { markAsSaved: false });
+    assert.equal(ui.hasUnsavedData(), true);
+
+    let loadPWCalls = 0;
+    const origLoadPW = ui.app.ioManager.loadPWFromString;
+    ui.app.ioManager.loadPWFromString = async (str) => {
+      loadPWCalls++;
+      return origLoadPW(str);
+    };
+
+    let alertModalConfig = null;
+    ui.navManager.alertModal = (cfg) => {
+      alertModalConfig = cfg;
+    };
+
+    // 2. Ouverture d'un .pw depuis l'OS via launchQueue
+    await ui.loadStartupPW('{"version":"3.0","curves":[{"title":"x"}]}', { markAsSaved: true, fileName: 'tp_chute.pw' });
+
+    assert.ok(alertModalConfig, 'Une confirmation doit être demandée avant d’écraser la session non sauvegardée');
+    assert.match(alertModalConfig.title, /tp_chute\.pw/);
+    assert.equal(loadPWCalls, 0, 'Le nouveau fichier ne doit pas écraser la session tant que l’utilisateur n’a pas confirmé');
+
+    // 3. L'utilisateur confirme
+    alertModalConfig.confirm.cb();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(loadPWCalls, 1, 'Le fichier doit être chargé après confirmation');
+    assert.equal(ui.hasUnsavedData(), false, 'Le fichier disque confirmé doit être marqué sauvegardé');
+  });
+
+  it('charge directement sans confirmation si loadStartupPW arrive sur une session déjà sauvegardée', async () => {
+    await ui.loadStartupPW('{"version":"3.0","curves":[{"title":"t"}]}', { markAsSaved: true });
+    assert.equal(ui.hasUnsavedData(), false);
+
+    let alertModalConfig = null;
+    ui.navManager.alertModal = (cfg) => {
+      alertModalConfig = cfg;
+    };
+
+    await ui.loadStartupPW('{"version":"3.0","curves":[{"title":"u"}]}', { markAsSaved: true, fileName: 'tp2.pw' });
+    assert.equal(alertModalConfig, null, 'Aucune confirmation ne doit bloquer l’ouverture si la session actuelle est déjà sauvegardée');
+    assert.equal(ui.hasUnsavedData(), false);
+  });
 });
 
 describe('ExchangeManager.checkStartupData - propagation du drapeau markAsSaved', () => {

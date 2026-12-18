@@ -303,45 +303,66 @@ export default class SessionUI {
 
   /**
    * Importe des données .pw transmises au démarrage (transfert inter-applications ou ouverture de fichier).
+   * Si la fenêtre Grapher contient déjà des données non sauvegardées (ex. ouverture .pw via PWA launchQueue),
+   * demande confirmation via navManager.confirmAction avant d'écraser la session.
    * @param {string} importedPW
-   * @param {{ markAsSaved?: boolean }} [options]
+   * @param {{ markAsSaved?: boolean, fileName?: string }} [options]
    * @returns {Promise<void>}
    */
-  async loadStartupPW(importedPW, { markAsSaved = false } = {}) {
-    const newFileModal = $('#new-file-modal');
-    const emptyStateContainer = $('#empty-state-container');
-    const wasNewFileModalOpen = Boolean(newFileModal?.classList?.contains?.('is-active'));
-    const wasEmptyStateHidden = Boolean(emptyStateContainer?.classList?.contains?.('is-hidden'));
+  async loadStartupPW(importedPW, { markAsSaved = false, fileName = '' } = {}) {
+    const runLoad = async () => {
+      const newFileModal = $('#new-file-modal');
+      const emptyStateContainer = $('#empty-state-container');
+      const wasNewFileModalOpen = Boolean(newFileModal?.classList?.contains?.('is-active'));
+      const wasEmptyStateHidden = Boolean(emptyStateContainer?.classList?.contains?.('is-hidden'));
 
-    emptyStateContainer?.classList?.add('is-hidden');
-    newFileModal?.classList?.add('is-active');
-    this.ui.setModalLoading(true);
+      emptyStateContainer?.classList?.add('is-hidden');
+      newFileModal?.classList?.add('is-active');
+      this.ui.setModalLoading(true);
 
-    console.log("Données importées depuis une autre application.");
+      console.log("Données importées depuis une autre application.");
 
-    await waitForNextPaint();
+      await waitForNextPaint();
 
-    try {
-      await this.ui.app.ioManager.loadPWFromString(importedPW);
+      try {
+        await this.ui.app.ioManager.loadPWFromString(importedPW);
 
-      this.ui.showTabsAndPanels();
-      this.ui.common.modalManager.closeAllModals();
-      if (markAsSaved) {
-        this.ui.markAsSaved();
-      } else {
-        this.ui.resetSavedState?.();
+        this.ui.showTabsAndPanels();
+        this.ui.common.modalManager.closeAllModals();
+        if (markAsSaved) {
+          this.ui.markAsSaved();
+        } else {
+          this.ui.resetSavedState?.();
+        }
+        showToast("Données importées avec succès !", "is-success");
+      } catch (e) {
+        console.error("Échec du chargement des données inter-applications:", e);
+        this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
+        if (!wasEmptyStateHidden && emptyStateContainer) {
+          emptyStateContainer.classList.remove('is-hidden');
+        }
+        showToast(`Erreur lors du chargement des données : ${e.message}`, "is-danger");
+      } finally {
+        this.ui.setModalLoading(false);
       }
-      showToast("Données importées avec succès !", "is-success");
-    } catch (e) {
-      console.error("Échec du chargement des données inter-applications:", e);
-      this.ui._closeNewFileModalIfOpened(newFileModal, wasNewFileModalOpen);
-      if (!wasEmptyStateHidden && emptyStateContainer) {
-        emptyStateContainer.classList.remove('is-hidden');
-      }
-      showToast(`Erreur lors du chargement des données : ${e.message}`, "is-danger");
-    } finally {
-      this.ui.setModalLoading(false);
+    };
+
+    const navManager = this.ui.navManager;
+    if (navManager && typeof navManager.confirmAction === 'function' && navManager.hasDataCallback?.()) {
+      const safeFileName = String(fileName || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+      navManager.confirmAction(() => runLoad(), {
+        title: safeFileName ? `Ouvrir « ${safeFileName} »` : "Ouvrir des données",
+        body: "L'ouverture de ces données remplacera la session actuelle. Les données non sauvegardées seront perdues.",
+        confirmLabel: "Ouvrir"
+      });
+      return;
     }
+
+    return runLoad();
   }
 
   /**

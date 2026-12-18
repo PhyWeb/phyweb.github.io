@@ -1,3 +1,4 @@
+import '../helpers/setup.mjs';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -173,5 +174,118 @@ describe('common/diagram — Utilitaires partagés, Viewport, UI & BaseDiagramSt
         assert.equal(Boolean(store.scene.nodes[0].locked), false);
         assert.equal(store.redo(), true);
         assert.equal(store.scene.nodes[0].locked, true);
+    });
+
+    it('setupElectronStartupImport demande confirmation avant d’écraser un schéma .pws non sauvegardé (PWA launchQueue / Electron)', async () => {
+        const { createSharedIOController } = await import('../../common/diagram/io.js');
+        const ExchangeManager = (await import('../../common/modules/ExchangeManager.js')).default;
+
+        const origCheck = ExchangeManager.checkDiagramStartupData;
+        let capturedCallback = null;
+        ExchangeManager.checkDiagramStartupData = (cb) => { capturedCallback = cb; };
+
+        let importedPayload = null;
+        const notifications = [];
+        let scene = { title: '', items: [] };
+        const store = {
+            get scene() { return scene; },
+            snapshot() { return JSON.stringify(scene); },
+            importJSON(text, fallbackTitle) {
+                importedPayload = { text, fallbackTitle };
+                scene = { title: fallbackTitle || 'Importé', items: [{ id: 'imported' }] };
+            }
+        };
+
+        const ctx = {
+            store,
+            editor: {},
+            notify: (msg) => notifications.push(msg),
+            renderScene() {},
+            renderInspector() {},
+            fitViewToScene() {}
+        };
+
+        // Intercepter la modale créée par alertModal() dans document.body
+        const origAppend = document.body.appendChild;
+        const origWinAddEvent = window.addEventListener;
+        const origCreateEl = global.__createElementOverride;
+        const modals = [];
+        const createdButtons = [];
+        global.__createElementOverride = (tag) => {
+            const listeners = {};
+            const el = {
+                tagName: String(tag || 'div').toUpperCase(),
+                value: '',
+                textContent: '',
+                innerHTML: '',
+                style: {},
+                children: [],
+                parentElement: null,
+                classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+                removeEventListener() {},
+                dispatch(type) { (listeners[type] || []).forEach((fn) => fn()); },
+                setAttribute() {},
+                removeAttribute() {},
+                appendChild(child) {
+                    if (child && typeof child === 'object') {
+                        child.parentElement = el;
+                        el.children.push(child);
+                    }
+                    return child;
+                },
+                remove() { el.parentElement = null; }
+            };
+            if (el.tagName === 'BUTTON') createdButtons.push(el);
+            return el;
+        };
+        document.body.appendChild = (el) => {
+            modals.push(el);
+            return origAppend ? origAppend.call(document.body, el) : el;
+        };
+        if (typeof window.addEventListener !== 'function') {
+            window.addEventListener = () => {};
+        }
+
+        try {
+            const io = createSharedIOController(ctx, {
+                sessionStorageKey: 'test-pws-session',
+                hasSceneData: (s) => s.items.length > 0
+            });
+            io.setupElectronStartupImport();
+            modals.length = 0;
+            createdButtons.length = 0;
+            assert.equal(typeof capturedCallback, 'function');
+
+            // 1. Scène vide (aucune modification non sauvegardée) -> chargement direct sans modale
+            capturedCallback({ data: '{"items":[]}', fileName: 'circuit1.pws', markAsSaved: true });
+            assert.equal(importedPayload?.fallbackTitle, 'circuit1');
+            assert.equal(modals.length, 0);
+
+            // 2. L'utilisateur modifie la scène (non sauvegardée) puis double-clique un autre .pws
+            importedPayload = null;
+            scene.items.push({ id: 'modif-non-sauvee' });
+            capturedCallback({ data: '{"items":[{"id":"new"}]}', fileName: 'montage_2.pws', markAsSaved: true });
+
+            assert.equal(importedPayload, null, 'Le schéma en cours ne doit pas être écrasé sans confirmation');
+            assert.equal(modals.length, 1, 'Une modale de confirmation doit être affichée');
+
+            const collectHtml = (node) => {
+                if (!node) return '';
+                return [node.innerHTML || '', node.textContent || '', ...(node.children || []).map(collectHtml)].join(' ');
+            };
+            assert.match(collectHtml(modals[0]), /montage_2\.pws/);
+
+            // 3. L'utilisateur clique sur "Ouvrir" dans la modale
+            const confirmBtn = createdButtons.find((b) => (b.textContent || b.innerHTML || '').includes('Ouvrir'));
+            assert.ok(confirmBtn, 'Le bouton de confirmation Ouvrir doit être présent');
+            confirmBtn.dispatch('click');
+            assert.equal(importedPayload?.fallbackTitle, 'montage_2');
+        } finally {
+            ExchangeManager.checkDiagramStartupData = origCheck;
+            document.body.appendChild = origAppend;
+            window.addEventListener = origWinAddEvent;
+            global.__createElementOverride = origCreateEl;
+        }
     });
 });
