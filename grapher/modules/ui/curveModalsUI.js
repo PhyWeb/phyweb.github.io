@@ -739,12 +739,17 @@ export default class CurveModalsUI {
         return;
       }
 
+      const deletableCurves = this.ui.data.curves.filter(curve => curve.type !== "calculation");
+      if (deletableCurves.length === 0) {
+        showToast("Aucune grandeur supprimable : les grandeurs calculées se suppriment depuis l'onglet Calculs.", "is-info");
+        return;
+      }
+
       const selectElement = $("#delete-curve-select");
       selectElement.innerHTML = ""; // Vide les anciennes options
 
       // Peuple le menu déroulant avec les grandeurs disponibles
-      this.ui.data.curves.forEach(curve => {
-        if (curve.type === "calculation") return; // On ne peut pas supprimer les grandeurs calculées ici
+      deletableCurves.forEach(curve => {
         const option = document.createElement("option");
         option.value = curve.title;
         const formattedUnit = formatUnit(curve.unit);

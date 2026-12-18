@@ -146,6 +146,45 @@ describe('UIManager - Modales de gestion des courbes (tests de caractérisation)
     assert.equal(common.modalManager.closedAll, 1);
   });
 
+  it('initDeleteCurveModal n\'ouvre pas la modale et affiche un toast si seules des grandeurs calculées existent', () => {
+    data.curves = data.curves.filter(c => c.type === 'calculation');
+    const deleteBtn = createEl('button');
+    const confirmBtn = createEl('button');
+    const selectEl = createEl('select');
+    const modalEl = createEl('div');
+    const toastContainer = createEl('div');
+    const toasts = [];
+    const prevSetTimeout = global.setTimeout;
+    global.setTimeout = () => 0;
+
+    const map = {
+      '#delete-curve-button': deleteBtn,
+      '#delete-curve-confirm-button': confirmBtn,
+      '#delete-curve-select': selectEl,
+      '#delete-curve-modal': modalEl
+    };
+    global.__querySelectorOverride = (sel) => map[sel] || createEl();
+    global.__getElementByIdOverride = (id) => id === 'toast-container' ? toastContainer : createEl();
+    global.__createElementOverride = (tag) => {
+      const el = createEl(tag);
+      el.remove = () => {};
+      Object.defineProperty(el, 'textContent', {
+        set(val) { toasts.push(val); this._textContent = val; },
+        get() { return this._textContent || ''; }
+      });
+      return el;
+    };
+
+    try {
+      ui.initDeleteCurveModal();
+      deleteBtn.dispatch('click');
+      assert.equal(common.modalManager.opened.length, 0);
+      assert.ok(toasts.some(t => /Aucune grandeur supprimable/.test(t)));
+    } finally {
+      global.setTimeout = prevSetTimeout;
+    }
+  });
+
   it('initAddCurveModal gère les modes empty-curve, calc-curve et parameter', () => {
     const radios = ['empty-curve', 'calc-curve', 'derivate-curve', 'integrate-curve', 'smooth-curve', 'parameter'].map(val => {
       const r = createEl('input');
