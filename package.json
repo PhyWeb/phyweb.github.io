@@ -1,6 +1,6 @@
 {
   "name": "phyweb",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "PhyWeb apps",
   "main": "main.js",
   "scripts": {
