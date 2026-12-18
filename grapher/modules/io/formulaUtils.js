@@ -135,17 +135,20 @@ export function stripInlineComment(str) {
  * Remplace les identifiants de variables dans une expression mathématique.
  */
 export function replaceVariablesInExpression(expr, nameMap) {
-  if (!expr) return expr;
+  if (!expr || !nameMap) return expr;
   const keys = Object.keys(nameMap).filter(k => k && k.length > 0).sort((a, b) => b.length - a.length);
   if (keys.length === 0) return expr;
 
-  let result = expr;
-  for (const oldName of keys) {
-    const escapedOld = oldName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-    const regex = new RegExp(`(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])${escapedOld}(?![a-zA-Z0-9À-ÖØ-öø-ÿ_])`, 'g');
-    result = result.replace(regex, nameMap[oldName]);
-  }
-  return result;
+  const escapedAlternation = keys
+    .map(k => k.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'))
+    .join('|');
+  const regex = new RegExp(
+    `(?<![a-zA-Z0-9À-ÖØ-öø-ÿ_])(?:${escapedAlternation})(?![a-zA-Z0-9À-ÖØ-öø-ÿ_])`,
+    'g'
+  );
+  return expr.replace(regex, (match) => (
+    Object.prototype.hasOwnProperty.call(nameMap, match) ? nameMap[match] : match
+  ));
 }
 
 /**

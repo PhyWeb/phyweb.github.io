@@ -220,10 +220,6 @@ function normalizeRW3MemoLine(rawLine, knownOrigSymbols) {
     }
   }
 
-  if (commentPart && !codePart.endsWith(' ') && commentPart.startsWith("'")) {
-    commentPart = ' ' + commentPart;
-  }
-
   // Normalisation de l'affectation Pascal ':=' -> '='
   let normalizedCode = codePart.replace(/:=/g, '=');
 
@@ -260,7 +256,11 @@ function normalizeRW3MemoLine(rawLine, knownOrigSymbols) {
     normalizedCode = moveUnitSuffixToLHS(normalizedCode, knownOrigSymbols);
   }
 
-  return `${normalizedCode.trimEnd()}${commentPart}`;
+  const trimmedCode = normalizedCode.trimEnd();
+  if (trimmedCode && commentPart && commentPart.startsWith("'")) {
+    return `${trimmedCode} ${commentPart}`;
+  }
+  return `${trimmedCode}${commentPart}`;
 }
 
 /**
@@ -539,14 +539,16 @@ export function parseRW3Buffer(buf) {
     throw new Error('Aucune variable mesurée trouvée dans le fichier. Fichier invalide.');
   }
 
-  // Sanitisation unique des symboles (variables + constantes)
+  // Sanitisation unique des symboles (espaces de noms séparés pour courbes et constantes)
   const existingSymbols = new Set();
-  const nameMap = {};
+  const curveNameMap = {};
+  const constNameMap = {};
   const knownOrigSymbols = new Set([...names, ...constNames].filter(Boolean));
+  const origCurveNamesSet = new Set(names.filter(Boolean));
 
   const cleanNames = names.map(origName => {
     const clean = sanitizeSymbol(origName, existingSymbols);
-    if (origName !== clean) nameMap[origName] = clean;
+    if (origName !== clean) curveNameMap[origName] = clean;
     return clean;
   });
 
@@ -558,10 +560,17 @@ export function parseRW3Buffer(buf) {
   const cleanConstNames = expConstIdx.map(idx => {
     const origName = constNames[idx];
     const clean = sanitizeSymbol(origName, existingSymbols);
-    if (origName !== clean) nameMap[origName] = clean;
+    if (origName !== clean) constNameMap[origName] = clean;
     return clean;
   });
   const expConstUnits = expConstIdx.map(idx => sanitizeUnit(constUnits[idx]));
+
+  const formulaNameMap = { ...curveNameMap };
+  for (const [origConst, cleanConst] of Object.entries(constNameMap)) {
+    if (!origCurveNamesSet.has(origConst)) {
+      formulaNameMap[origConst] = cleanConst;
+    }
+  }
 
   // Table des unités pour TOUTES les variables (y compris calculées GENRE !== 0) et constantes
   const unitByCleanName = new Map();
@@ -580,7 +589,7 @@ export function parseRW3Buffer(buf) {
   const normalizedMemoRaw = memoLines
     .map(l => normalizeRW3MemoLine(l, knownOrigSymbols))
     .join('\n');
-  const remappedMemo = updateFormulasReferences(normalizedMemoRaw, nameMap);
+  const remappedMemo = updateFormulasReferences(normalizedMemoRaw, formulaNameMap);
 
   const memoDefinedVars = new Set();
   const finalMemoLines = remappedMemo
@@ -677,8 +686,8 @@ export function parseRW3Buffer(buf) {
   }
 
   const firstPage = pages[0];
-  const graphX = rawGraphX.map(t => nameMap[t] || t);
-  const graphY = rawGraphY.map(t => nameMap[t] || t);
+  const graphX = rawGraphX.map(t => curveNameMap[t] || t);
+  const graphY = rawGraphY.map(t => curveNameMap[t] || t);
 
   // Conserve tsvOutput pour compatibilité avec les appels existants
   let tsv = `${headerNames.join('\t')}\n${headerUnits.join('\t')}\n`;
@@ -693,7 +702,7 @@ export function parseRW3Buffer(buf) {
     graphY,
     rawGraphX,
     rawGraphY,
-    nameMap,
+    nameMap: formulaNameMap,
     angleUnit,
     pages,
     warnings,

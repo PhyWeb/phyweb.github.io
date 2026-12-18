@@ -783,7 +783,9 @@ export default class SessionUI {
         : {};
 
       this.ui.app.ioManager.saveFile(fileName, selectedFormat, csvOptions);
-      this.ui.markAsSaved();
+      if (selectedFormat === 'pw') {
+        this.ui.markAsSaved();
+      }
       this.ui.common.modalManager.closeAllModals();
     });
   }

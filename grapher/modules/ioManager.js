@@ -174,6 +174,77 @@ export default class IOManager {
   }
 
   /**
+   * Capture un instantané léger des références de session pour pouvoir restaurer en cas d'échec après resetSession().
+   * @private
+   */
+  _captureSessionSnapshot() {
+    const data = this.app?.data;
+    if (!data) return null;
+    const hasContent = (Array.isArray(data.curves) && data.curves.length > 0)
+      || (Array.isArray(data.models) && data.models.length > 0)
+      || (Array.isArray(data.annotations) && data.annotations.length > 0)
+      || Boolean(this.app?.editor?.getValue?.());
+    if (!hasContent) return null;
+    return {
+      curves: Array.isArray(data.curves) ? [...data.curves] : [],
+      parameters: data.parameters ? { ...data.parameters } : {},
+      models: Array.isArray(data.models) ? [...data.models] : [],
+      annotations: Array.isArray(data.annotations) ? [...data.annotations] : [],
+      lastSortVariable: data.lastSortVariable ?? null,
+      lastSortDirection: data.lastSortDirection ?? 'asc',
+      calculations: this.app?.editor?.getValue?.() ?? '',
+      angleUnit: this.app?.calculation?.angleUnit === 'deg' ? 'deg' : 'rad',
+      xCurve: this.app?.grapher?.currentXCurve ?? null,
+      pendingRW3: this.app?.pendingRW3 ?? null
+    };
+  }
+
+  /**
+   * Restaure l'instantané léger de la session précédente si un import échoue après resetSession().
+   * @private
+   */
+  _restoreSessionSnapshot(snapshot) {
+    if (!snapshot || !this.app?.data) return;
+    try {
+      this.app.resetSession?.();
+      const data = this.app.data;
+      data.curves = snapshot.curves;
+      data.parameters = snapshot.parameters;
+      data.models = snapshot.models;
+      data.annotations = snapshot.annotations;
+      data.lastSortVariable = snapshot.lastSortVariable;
+      data.lastSortDirection = snapshot.lastSortDirection;
+      if (this.app.calculation) {
+        this.app.calculation.angleUnit = snapshot.angleUnit;
+      }
+      if (data.settings) {
+        data.settings.angleUnit = snapshot.angleUnit;
+      }
+      this.app.editor?.setValue?.(snapshot.calculations);
+      this.app.pendingRW3 = snapshot.pendingRW3;
+      if (snapshot.xCurve) {
+        this.app.grapher?.setXCurve?.(snapshot.xCurve, false);
+      }
+      this.app.grapher?.updateChart?.();
+      data.models.forEach(model => {
+        this.app.grapher?.addModelSeries?.(model);
+        this.app.uiManager?.createModelPanel?.(model.id);
+      });
+      this.app.grapher?.updateModelVisibility?.();
+      this.app.grapher?.drawAnnotations?.();
+      this.app.spreadsheet?.update?.();
+      this.app.uiManager?.updateCalculationUI?.();
+      this.app.uiManager?.updateSortUI?.();
+      this.app.uiManager?.updateXAxisSelector?.();
+      this.app.uiManager?.updateRecalculateButtonVisibility?.();
+      this.app.uiManager?.updateModelToolVisibility?.();
+      this.app.uiManager?.updateClearAnnotationsButtonVisibility?.();
+    } catch (rollbackErr) {
+      console.error("Impossible de restaurer la session précédente après l'échec d'import :", rollbackErr);
+    }
+  }
+
+  /**
    * Charge des données tabulaires depuis le presse-papiers.
    * @param {string} data - Les données copiées (texte brut).
    */
@@ -183,8 +254,14 @@ export default class IOManager {
     }
 
     const parsed = parseTabularText(data);
-    this.app.resetSession?.();
-    this.loadTabularRows(parsed.rows);
+    const snapshot = this._captureSessionSnapshot();
+    try {
+      this.app.resetSession?.();
+      this.loadTabularRows(parsed.rows);
+    } catch (e) {
+      this._restoreSessionSnapshot(snapshot);
+      throw e;
+    }
   }
 
   /**
@@ -207,8 +284,14 @@ export default class IOManager {
    */
   async _applyValidatedPWState(state) {
     this._validatePWState(state);
-    this.app.resetSession?.();
-    await this._processPWState(state);
+    const snapshot = this._captureSessionSnapshot();
+    try {
+      this.app.resetSession?.();
+      await this._processPWState(state);
+    } catch (e) {
+      this._restoreSessionSnapshot(snapshot);
+      throw e;
+    }
   }
 
   /**
@@ -273,6 +356,7 @@ export default class IOManager {
       throw new Error("Le fichier texte ne contient pas de données tabulaires numériques exploitables.");
     }
 
+    const snapshot = this._captureSessionSnapshot();
     try {
       this.app.resetSession?.();
       this.loadTabularRows(parsed.rows);
@@ -285,6 +369,7 @@ export default class IOManager {
         showToast(`Note : ${label}`, 'is-info', 4500);
       }
     } catch (e) {
+      this._restoreSessionSnapshot(snapshot);
       console.error(e);
       throw new Error("Erreur lors de l'injection des données CSV.");
     }
@@ -323,6 +408,7 @@ export default class IOManager {
 
     const selectedPage = parsed.pages[selectedPageIndex] || parsed.pages[0];
 
+    const snapshot = this._captureSessionSnapshot();
     try {
       // Réinitialiser la session uniquement après validation et sélection de page
       this.app.resetSession?.();
@@ -408,6 +494,7 @@ export default class IOManager {
         showToast("Note : ce fichier utilisait la conversion automatique des préfixes SI dans Regressi. PhyWeb calcule sur les valeurs affichées dans le tableur.", "is-info", 7000);
       }
     } catch (error) {
+      this._restoreSessionSnapshot(snapshot);
       if (error?.isCancelled) throw error;
       throw new Error(`Le fichier RW3 ne peut pas être lu : ${error?.message || error}`);
     }

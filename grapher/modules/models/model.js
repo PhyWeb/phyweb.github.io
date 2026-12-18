@@ -15,12 +15,27 @@ import { estimateInitialGuess } from './modelInitialGuess.js';
 
 let fallbackModelIdCounter = 0;
 
-function generateModelId() {
+function generateModelId(data = null) {
+  const existingIds = new Set(
+    Array.isArray(data?.models) ? data.models.map(m => m?.id).filter(Boolean) : []
+  );
   if (typeof Highcharts !== 'undefined' && typeof Highcharts.uniqueKey === 'function') {
-    return Highcharts.uniqueKey();
+    let candidate = Highcharts.uniqueKey();
+    let guard = 0;
+    while (existingIds.has(candidate) && guard < 10000) {
+      candidate = Highcharts.uniqueKey();
+      guard++;
+    }
+    if (!existingIds.has(candidate)) {
+      return candidate;
+    }
   }
-  fallbackModelIdCounter += 1;
-  return `model-${fallbackModelIdCounter}`;
+  let candidate;
+  do {
+    fallbackModelIdCounter += 1;
+    candidate = `model-${fallbackModelIdCounter}`;
+  } while (existingIds.has(candidate));
+  return candidate;
 }
 
 export class Model {
@@ -28,7 +43,7 @@ export class Model {
     this.x = x; // Courbe pour les valeurs x
     this.y = y; // Courbe pour les valeurs y
 
-    this.id = generateModelId();
+    this.id = generateModelId(data);
 
     this.data = data; // On stocke l'instance complète de Data
 

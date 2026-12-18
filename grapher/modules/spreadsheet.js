@@ -185,14 +185,27 @@ class Spreadsheet {
     const startIdx = this.currentPage * this.pageSize;
     const endIdx = Math.min(startIdx + this.pageSize, totalRows);
     const displayData = fullTableData.slice(startIdx, endIdx);
+    const isLastPage = totalRows === 0 || endIdx >= totalRows;
+    const nextMinSpareRows = isLastPage ? 1 : 0;
+    const minSpareRowsChanged = this._currentMinSpareRows !== nextMinSpareRows;
+    this._currentMinSpareRows = nextMinSpareRows;
 
     // Mise à jour de l'UI de pagination et du compteur de lignes
     this.updatePaginationUI(totalRows, startIdx, endIdx);
     this.updateRowCountUI();
 
     if (this.hot) {
-      if (!needsSettingsUpdate) {
+      if (!needsSettingsUpdate && !minSpareRowsChanged) {
         this.hot.loadData(displayData);
+      } else if (!needsSettingsUpdate && minSpareRowsChanged) {
+        if (typeof this.hot.updateSettings === 'function') {
+          this.hot.updateSettings({
+            data: displayData,
+            minSpareRows: nextMinSpareRows
+          });
+        } else {
+          this.hot.loadData(displayData);
+        }
       } else {
         const columnsConfig = this.data.curves.map((curve) => ({ 
           type: 'numeric',
@@ -204,6 +217,7 @@ class Spreadsheet {
 
         this.hot?.updateSettings({
           data: displayData,
+          minSpareRows: nextMinSpareRows,
           colHeaders: headers,
           columnHeaderHeight: this.getColumnHeaderHeight(),
           columns: columnsConfig,
@@ -361,6 +375,10 @@ class Spreadsheet {
         return; // Les grandeurs calculées ne sont pas modifiables dans le tableur
       }
 
+      if (visualRow < 0 || visualRow >= this.pageSize) {
+        return; // Empêche une ligne vierge ou d'en-tête de modifier une autre page
+      }
+
       const actualRow = pageOffset + visualRow;
       const prevLength = curve.length;
       const prevVal = actualRow < prevLength ? (curve[actualRow] ?? null) : null;
@@ -424,6 +442,8 @@ class Spreadsheet {
     const startIdx = this.currentPage * this.pageSize;
     const endIdx = Math.min(startIdx + this.pageSize, fullTableData.length);
     const displayData = fullTableData.slice(startIdx, endIdx);
+    const isLastPage = fullTableData.length === 0 || endIdx >= fullTableData.length;
+    this._currentMinSpareRows = isLastPage ? 1 : 0;
 
     // Création du tableau Handsontable
     const columnsConfig = this.data.curves.map((curve) => ({ 
@@ -437,7 +457,7 @@ class Spreadsheet {
     this.hot = new Handsontable(container, {
       data: displayData, // On ne charge que la première page
       type: 'numeric',
-      minSpareRows: 1,
+      minSpareRows: this._currentMinSpareRows,
       // On calcule le bon numéro de ligne
       rowHeaders: (index) => {
         return (this.currentPage * this.pageSize) + index + 1;

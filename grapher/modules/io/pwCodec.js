@@ -144,17 +144,51 @@ export function validatePWState(state) {
  * @param {object} app
  * @param {object} state
  */
+function advanceUniqueKeyPast(id) {
+  if (typeof Highcharts === 'undefined' || typeof Highcharts.uniqueKey !== 'function') return;
+  if (typeof id !== 'string') return;
+  const match = /^highcharts-(\d+)$/.exec(id);
+  if (!match) return;
+  const target = parseInt(match[1], 10);
+  if (!Number.isFinite(target) || target < 0 || target > 100000) return;
+  let safety = 0;
+  while (safety < target + 2) {
+    safety++;
+    const next = Highcharts.uniqueKey();
+    const nextMatch = /^highcharts-(\d+)$/.exec(next);
+    if (!nextMatch || parseInt(nextMatch[1], 10) > target) {
+      break;
+    }
+  }
+}
+
+function generateUniqueAnnotationId(usedIds) {
+  if (typeof Highcharts !== 'undefined' && typeof Highcharts.uniqueKey === 'function') {
+    let candidate = Highcharts.uniqueKey();
+    let guard = 0;
+    while (usedIds.has(candidate) && guard < 10000) {
+      candidate = Highcharts.uniqueKey();
+      guard++;
+    }
+    if (!usedIds.has(candidate)) return candidate;
+  }
+  let counter = usedIds.size + 1;
+  while (usedIds.has(`ann-${counter}`)) counter++;
+  return `ann-${counter}`;
+}
+
 export async function restorePWState(app, state) {
   validatePWState(state);
 
   const existingSymbols = new Set();
-  const nameMap = {};
+  const curveNameMap = {};
+  const paramNameMap = {};
 
   app.data.curves = [];
   state.data.curves.forEach((savedCurve, index) => {
     const oldTitle = savedCurve.title || `Courbe ${index + 1}`;
     const newTitle = sanitizeSymbol(oldTitle, existingSymbols);
-    if (oldTitle !== newTitle) nameMap[oldTitle] = newTitle;
+    if (oldTitle !== newTitle) curveNameMap[oldTitle] = newTitle;
 
     let curveColor = savedCurve.color;
     if (!curveColor || typeof curveColor !== 'string') {
@@ -198,12 +232,12 @@ export async function restorePWState(app, state) {
     app.data.curves.push(newCurve);
   });
 
-  // Restauration des paramètres
+  // Restauration des paramètres (espace de noms séparé des courbes)
   app.data.parameters = {};
   if (state.data.parameters) {
     for (const [oldName, paramObj] of Object.entries(state.data.parameters)) {
       const newName = sanitizeSymbol(oldName, existingSymbols);
-      if (oldName !== newName) nameMap[oldName] = newName;
+      if (oldName !== newName) paramNameMap[oldName] = newName;
       app.data.parameters[newName] = paramObj;
     }
   }
@@ -218,10 +252,11 @@ export async function restorePWState(app, state) {
   }
 
   // Restauration des modèles sans recalcul
+  const usedModelIds = new Set();
   if (Array.isArray(state.data.models)) {
     for (const savedModel of state.data.models) {
-      const updatedXTitle = nameMap[savedModel.xTitle] || savedModel.xTitle;
-      const updatedYTitle = nameMap[savedModel.yTitle] || savedModel.yTitle;
+      const updatedXTitle = curveNameMap[savedModel.xTitle] || savedModel.xTitle;
+      const updatedYTitle = curveNameMap[savedModel.yTitle] || savedModel.yTitle;
 
       const xCurve = app.data.getCurveByTitle(updatedXTitle);
       const yCurve = app.data.getCurveByTitle(updatedYTitle);
@@ -232,14 +267,30 @@ export async function restorePWState(app, state) {
       }
 
       const model = new Model(xCurve, yCurve, savedModel.type, app.data);
+      const generatedId = model.id;
 
       Object.assign(model, savedModel);
+      if (!savedModel.id || usedModelIds.has(savedModel.id)) {
+        model.id = generatedId;
+      } else {
+        advanceUniqueKeyPast(savedModel.id);
+      }
+      usedModelIds.add(model.id);
+
       model.minX = savedModel.minX ?? savedModel.bornedebut ?? null;
       model.maxX = savedModel.maxX ?? savedModel.bornefin ?? null;
 
+      const modelExprNameMap = {};
+      if (savedModel.xTitle && updatedXTitle !== savedModel.xTitle) {
+        modelExprNameMap[savedModel.xTitle] = updatedXTitle;
+      }
+
       if (Array.isArray(savedModel.parameters)) {
         model.parameters = savedModel.parameters.map(p => {
-          const pName = nameMap[p.name] || p.name;
+          const pName = paramNameMap[p.name] || p.name;
+          if (p.name && pName !== p.name) {
+            modelExprNameMap[p.name] = pName;
+          }
           if (!app.data.parameters[pName]) {
             const pUnit = p.unit || '';
             app.data.parameters[pName] = { value: p.value, unit: pUnit, type: 'model' };
@@ -254,7 +305,7 @@ export async function restorePWState(app, state) {
       }
 
       if (model.type === 'custom' && typeof savedModel.customExpression === 'string') {
-        model.customExpression = replaceVariablesInExpression(savedModel.customExpression, nameMap);
+        model.customExpression = replaceVariablesInExpression(savedModel.customExpression, modelExprNameMap);
         if (typeof model.compileCustomExpression === 'function') {
           model.compileCustomExpression();
         }
@@ -267,17 +318,32 @@ export async function restorePWState(app, state) {
   }
 
   // Restauration des calculs et annotations
+  const formulaNameMap = { ...curveNameMap };
+  for (const [oldParam, newParam] of Object.entries(paramNameMap)) {
+    if (!Object.prototype.hasOwnProperty.call(formulaNameMap, oldParam) && !app.data.getCurveByTitle(oldParam)) {
+      formulaNameMap[oldParam] = newParam;
+    }
+  }
+
   let calculationsText = state.calculations ?? "";
-  calculationsText = updateFormulasReferences(calculationsText, nameMap);
+  calculationsText = updateFormulasReferences(calculationsText, formulaNameMap);
   app.editor.setValue(calculationsText);
+  const usedAnnotationIds = new Set();
   app.data.annotations = (state.data.annotations ?? []).reduce((acc, ann) => {
     if (!ann || typeof ann !== 'object') return acc;
     const updated = { ...ann };
-    if (updated.type === 'tangent-method' && updated.seriesName && nameMap[updated.seriesName]) {
-      updated.seriesName = nameMap[updated.seriesName];
+    if (updated.id && !usedAnnotationIds.has(updated.id)) {
+      advanceUniqueKeyPast(updated.id);
+      usedAnnotationIds.add(updated.id);
+    } else if (updated.id && usedAnnotationIds.has(updated.id)) {
+      updated.id = generateUniqueAnnotationId(usedAnnotationIds);
+      usedAnnotationIds.add(updated.id);
     }
-    if (updated.xCurve && nameMap[updated.xCurve]) {
-      updated.xCurve = nameMap[updated.xCurve];
+    if (updated.type === 'tangent-method' && updated.seriesName && curveNameMap[updated.seriesName]) {
+      updated.seriesName = curveNameMap[updated.seriesName];
+    }
+    if (updated.xCurve && curveNameMap[updated.xCurve]) {
+      updated.xCurve = curveNameMap[updated.xCurve];
     }
     if (updated.type === 'text') {
       const x = Number(updated.x);
@@ -306,7 +372,7 @@ export async function restorePWState(app, state) {
   // Restauration du graphique (abscisse, courbes affichées et visibilité)
   const existingTitles = app.data.curves.map(c => c.title);
   const rawXCurve = state.grapher?.xCurve;
-  const mappedXCurve = rawXCurve ? (nameMap[rawXCurve] || rawXCurve) : null;
+  const mappedXCurve = rawXCurve ? (curveNameMap[rawXCurve] || rawXCurve) : null;
 
   const chosenX = (mappedXCurve && existingTitles.includes(mappedXCurve))
     ? mappedXCurve
@@ -319,7 +385,7 @@ export async function restorePWState(app, state) {
   app.grapher.updateChart();
 
   if (Array.isArray(state.grapher?.yCurves)) {
-    const mappedYCurves = state.grapher.yCurves.map(y => nameMap[y] || y);
+    const mappedYCurves = state.grapher.yCurves.map(y => curveNameMap[y] || y);
     const validYCurves = mappedYCurves.filter(y => existingTitles.includes(y));
     if (mappedYCurves.length === 0 || validYCurves.length > 0) {
       app.grapher.setVisibilityFromList(mappedYCurves);
@@ -327,7 +393,7 @@ export async function restorePWState(app, state) {
   }
 
   if (state.sort && state.sort.lastSortVariable) {
-    app.data.lastSortVariable = nameMap[state.sort.lastSortVariable] || state.sort.lastSortVariable;
+    app.data.lastSortVariable = curveNameMap[state.sort.lastSortVariable] || state.sort.lastSortVariable;
   }
   app.data.lastSortDirection = state.sort?.lastSortDirection === 'desc' ? 'desc' : 'asc';
 

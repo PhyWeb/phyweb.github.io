@@ -233,8 +233,14 @@ describe('UIManager - Gestion de session, paramètres et sauvegarde (tests de ca
     downloadFileBtn.dispatch('click');
 
     assert.deepEqual(app.savedFiles, [{ name: 'mesures.csv', fmt: 'csv' }]);
-    assert.equal(ui._markedSaved, true);
+    assert.equal(ui._markedSaved, undefined);
     assert.equal(common.modalManager.closedAll, 1);
+
+    pwBtn.dispatch('click');
+    fileNameInput.value = 'session_complete';
+    downloadFileBtn.dispatch('click');
+    assert.deepEqual(app.savedFiles[1], { name: 'session_complete.pw', fmt: 'pw' });
+    assert.equal(ui._markedSaved, true);
   });
 
   it('initNewSessionModal crée les grandeurs et paramètres saisis puis ouvre le tableur', () => {

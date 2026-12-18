@@ -146,12 +146,23 @@ export default class ExchangeManager {
     } else {
       // Mode Web : On ouvre l'onglet de manière synchrone pour préserver le geste utilisateur (anti bloqueur de pop-ups)
       const newTab = window.open('', '_blank');
+      const hasDedicatedTab = Boolean(newTab && !newTab.closed);
+      const transferId = hasDedicatedTab
+        ? ((typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
+        : null;
+      const storageKey = transferId ? `${this.STORAGE_KEY}:${transferId}` : this.STORAGE_KEY;
+
       try {
-        await this._withStore((store) => store.put(payload, this.STORAGE_KEY));
+        await this._withStore((store) => store.put(payload, storageKey));
 
         // Une fois l'écriture terminée, on redirige l'onglet ouvert (ou on tente une ouverture directe)
         const targetUrl = normalizeWebUrl(relativePathToGrapher);
         if (newTab && !newTab.closed) {
+          if (transferId) {
+            newTab.name = `phyweb-transfer:${transferId}`;
+          }
           newTab.location.href = targetUrl;
         } else {
           const fallbackTab = window.open(targetUrl, '_blank');
@@ -187,13 +198,22 @@ export default class ExchangeManager {
     // Cas 2 : Web / PWA (IndexedDB + window.launchQueue)
     else {
       try {
+        let storageKey = this.STORAGE_KEY;
+        if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.startsWith('phyweb-transfer:')) {
+          const transferId = window.name.slice('phyweb-transfer:'.length);
+          window.name = '';
+          if (transferId) {
+            storageKey = `${this.STORAGE_KEY}:${transferId}`;
+          }
+        }
+
         const stored = await this._withStore((store, setResult) => {
-          const request = store.get(this.STORAGE_KEY);
+          const request = store.get(storageKey);
           request.onsuccess = () => {
             setResult(request.result);
             if (request.result) {
               // On nettoie tout de suite le storage pour ne pas recharger ces données au prochain F5
-              store.delete(this.STORAGE_KEY);
+              store.delete(storageKey);
             }
           };
           return request;
