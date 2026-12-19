@@ -1,4 +1,5 @@
 import { formatNumber } from '../../common/formatter.js';
+import { showToast } from '../../common/common.js';
 import { parseCellValue } from './data.js';
 
 const FR_NUMBER_FORMAT = new Intl.NumberFormat('fr-FR');
@@ -321,6 +322,8 @@ class Spreadsheet {
     if (!changes || changes.length === 0) return;
 
     let hasValidChange = false;
+    let invalidClearedCount = 0;
+    let lastInvalidValue = '';
 
     for (let i = 0; i < changes.length; i++) {
       const entry = changes[i];
@@ -335,6 +338,7 @@ class Spreadsheet {
 
       const parsed = parseCellValue(newVal);
       const isOldEmpty = oldVal === null || oldVal === undefined || oldVal === '';
+      const isNewEmpty = newVal === null || newVal === undefined || (typeof newVal === 'string' && newVal.trim() === '');
 
       // Annule la modification avant écriture si la cellule vide reçoit une saisie vide/invalide (ex: "abc")
       // afin d'empêcher Handsontable (minSpareRows) d'ajouter une ligne vide supplémentaire.
@@ -343,8 +347,20 @@ class Spreadsheet {
         continue;
       }
 
+      if (parsed === null && !isNewEmpty && !isOldEmpty) {
+        invalidClearedCount++;
+        lastInvalidValue = String(newVal).trim();
+      }
+
       entry[3] = parsed;
       hasValidChange = true;
+    }
+
+    if (invalidClearedCount > 0) {
+      const msg = invalidClearedCount === 1
+        ? `Valeur non numérique ignorée (« ${lastInvalidValue} ») : la cellule a été vidée.`
+        : `${invalidClearedCount} valeurs non numériques ont été remplacées par des cellules vides.`;
+      showToast(msg, 'is-warning', 3500);
     }
 
     if (!hasValidChange) {
