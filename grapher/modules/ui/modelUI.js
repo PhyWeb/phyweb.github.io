@@ -350,9 +350,8 @@ export default class ModelUI {
 
     // Gère le calcul
     $('#compute-model-confirm-button').onclick = () => {
-      const cleaned = (xInput.value || '').replace(/\s+/g, '').replace(',', '.');
-      const xValue = cleaned !== '' ? Number(cleaned) : NaN;
-      if (Number.isFinite(xValue)) {
+      const xValue = parseCellValue(xInput.value);
+      if (xValue !== null) {
         const yValue = model.calculate(xValue);
         yOutput.value = formatNumber(yValue, this.ui.data?.settings?.significantDigits ?? 4);
       } else {
@@ -610,11 +609,10 @@ export default class ModelUI {
 
     // Fonction générique pour corriger une borne
     const clampBorne = (inputElement, min, max) => {
-      const valueStr = inputElement.value.trim().replace(',', '.');
-      if (valueStr === '') return; // Ne rien faire si le champ est vide
+      if (inputElement.value.trim() === '') return; // Ne rien faire si le champ est vide
 
-      let value = parseFloat(valueStr);
-      if (isNaN(value)) { // Si la saisie n'est pas un nombre
+      const value = parseCellValue(inputElement.value);
+      if (value === null) { // Si la saisie n'est pas un nombre fini
         inputElement.value = '';
         return;
       }
@@ -664,10 +662,8 @@ export default class ModelUI {
 
       // Si la case "Tout" n'est PAS cochée, on lit les valeurs des champs
       if (!borneToutCheckbox.checked) {
-        const newBorneDebutStr = borneDebutInput.value.trim();
-        const newBorneFinStr = borneFinInput.value.trim();
-        newBorneDebut = newBorneDebutStr === '' ? null : parseFloat(newBorneDebutStr.replace(',', '.'));
-        newBorneFin = newBorneFinStr === '' ? null : parseFloat(newBorneFinStr.replace(',', '.'));
+        newBorneDebut = parseCellValue(borneDebutInput.value);
+        newBorneFin = parseCellValue(borneFinInput.value);
       }
 
       // Validation : s'il y a des bornes, on vérifie qu'il y a assez de points valides (x ET y) dans l'intervalle

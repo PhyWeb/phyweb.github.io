@@ -11,6 +11,7 @@ import {
   attachChartInteractionListeners
 } from './grapher/highchartsSetup.js';
 import { computeAxisExponent } from './grapher/axisFormatting.js';
+import { parseCellValue } from './models/parseCellValue.js';
 import AnnotationsRenderer from './grapher/annotationsRenderer.js';
 import AnnotationInteractionUI from './grapher/annotationInteractionUI.js';
 import ToolsController from './grapher/toolsController.js';
@@ -110,15 +111,11 @@ export default class Grapher {
     const MAX_POINTS = 100000; 
     let step = length > MAX_POINTS ? Math.ceil(length / MAX_POINTS) : 1;
 
-    for(let i = 0; i < length; i += step){
-      if(xCurve && yCurve && xCurve[i] !== "" && yCurve[i] !== "" && xCurve[i] !== undefined && yCurve[i] !== undefined && xCurve[i] !== null && yCurve[i] !== null){
-        let rawX = xCurve[i];
-        let rawY = yCurve[i];
-        let xVal = typeof rawX === 'number' ? rawX : (typeof rawX === 'string' ? Number(rawX.trim().replace(',', '.')) : Number(rawX));
-        let yVal = typeof rawY === 'number' ? rawY : (typeof rawY === 'string' ? Number(rawY.trim().replace(',', '.')) : Number(rawY));
-        if (Number.isFinite(xVal) && Number.isFinite(yVal)) {
-
-
+    for (let i = 0; i < length; i += step) {
+      if (xCurve && yCurve) {
+        const xVal = parseCellValue(xCurve[i]);
+        const yVal = parseCellValue(yCurve[i]);
+        if (xVal !== null && yVal !== null) {
           data.push([xVal, yVal]);
           rowIndices.push(i);
         }
