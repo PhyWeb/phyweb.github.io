@@ -996,6 +996,11 @@ export default class SessionUI {
 
     initSessionModal.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.altKey) {
+        const target = event.target;
+        const tagName = target?.tagName ? String(target.tagName).toUpperCase() : '';
+        if (tagName === 'BUTTON' || (typeof target?.closest === 'function' && target.closest('button'))) {
+          return;
+        }
         event.preventDefault();
         confirmBtn.click();
       }
